@@ -2761,21 +2761,44 @@ div.report-layout .selectable-report-table tbody tr td.day-col {
     box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.12);
 }
 
-/* Add Log (02-12-2026): what the times typed count, under the two fields. */
-.report-fix-count {
-    margin: -8px 0 16px;
-    font-size: 13px;
-    font-weight: 600;
-    line-height: 1.5;
+/* Add Log (02-12-2026): the result of the times typed, over the two fields, as the Report
+   writes a day: "8h / 2h". The one figure to read, so it is the larger and the blue one. */
+.report-fix-summary .report-fix-result {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-color: #BFD7EE;
+    background: var(--feriiz-primary-soft);
+}
+
+.report-fix-summary .report-fix-result span {
+    margin-bottom: 0;
     color: var(--feriiz-primary-dark);
 }
 
-.report-fix-count:empty {
-    display: none;
+.report-fix-summary .report-fix-result strong {
+    color: var(--feriiz-primary-dark);
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
 }
 
-.report-fix-count.is-warning {
+.report-fix-summary .report-fix-result.is-warning {
+    border-color: #F3C4BE;
+    background: #FDEDEB;
+}
+
+.report-fix-summary .report-fix-result.is-warning span,
+.report-fix-summary .report-fix-result.is-warning strong {
     color: #B42318;
+}
+
+.report-fix-summary .report-fix-result.is-warning strong {
+    font-size: 14px;
 }
 
 .report-fix-hint {

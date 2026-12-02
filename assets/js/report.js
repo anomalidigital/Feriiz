@@ -1530,40 +1530,56 @@
        end gave an Out before the In. Those versions still play from the History. */
     function minuteOf(t) { return String(t || '').slice(0, 5); }
 
-    // "08:00" as the logs keep it: "08:00:00". '' for an empty field, null for one not a time.
+    // "08:00" as the logs keep it: "08:00:00". '' for an empty field, and for one still showing the
+    // log the ticked days already have (data-keep, to the minute): each day keeps its own then,
+    // seconds and all. null for one that is not a time.
     function clockField(input) {
         var text = input ? input.value.trim() : '';
-        if (!text) return '';
+        if (!text || text === input.dataset.keep) return '';
         var c = window.FeriizTime ? window.FeriizTime.clock(text) : (/^\d{2}:\d{2}$/.test(text) ? text : null);
         return c ? c + ':00' : null;
     }
 
-    // What the ticked days would count with the times typed, said under the fields.
+    // What a ticked day would show with the times typed, as the Report writes it: "8h / 2h" (the
+    // hours stop at the project's working day, the rest is overtime). '' without both logs,
+    // 'reversed' when the log out would be before the log in. The Default Hours count over it
+    // where the project uses them, as in the table.
+    function addLogResult(code, date, inValue, outValue) {
+        var batches = projectImports().batches;
+        var s = dayState(code, date, batches.length ? batches[batches.length - 1] : null);
+        var setIn = Boolean(inValue && inValue !== s.inTime);
+        var setOut = Boolean(outValue && outValue !== s.outTime);
+        var i = setIn ? inValue : s.inTime, o = setOut ? outValue : s.outTime;
+        if (!i || !o) return '';
+        if (toSeconds(o) <= toSeconds(i)) return 'reversed';
+        var next = {};
+        Object.keys(s).forEach(function (k) { next[k] = s[k]; });
+        if (setIn || setOut) { next.inTime = i; next.outTime = o; next.numbers = null; }
+        applyDefault(next, code, date);
+        var employee = (window.FERIIZ_DATA && window.FERIIZ_DATA.findEmployeeByCode(code)) || { code: code };
+        var c = stateCount(employee, date, next);
+        return formatHour(c.work) + ' / ' + formatHour(c.ot);
+    }
+
+    // The result over the fields, as the times are typed.
     function refreshAddLogCount() {
-        var line = document.getElementById('batchUpdateCount');
-        if (!line) return;
+        var out = document.getElementById('batchUpdateResult');
+        var box = document.getElementById('batchUpdateResultBox');
+        if (!out) return;
         var inValue = clockField(document.getElementById('batchUpdateIn'));
         var outValue = clockField(document.getElementById('batchUpdateOut'));
-        var cells = getSelectedCells();
-        var counts = {};
-        var reversed = 0;
+        var results = {};
         if (inValue !== null && outValue !== null) {
-            cells.forEach(function (cell) {
-                var code = cell.closest('tr').dataset.employeeCode;
-                var now = dayState(code, cell.dataset.date);
-                var i = inValue || now.inTime, o = outValue || now.outTime;
-                if (!i || !o) { counts['-'] = true; return; }
-                if (toSeconds(o) <= toSeconds(i)) { reversed++; return; }
-                var c = logCount(code, cell.dataset.date, i, o);
-                counts[round2(c.work) + ' hours and ' + c.ot + ' overtime'] = true;
+            getSelectedCells().forEach(function (cell) {
+                results[addLogResult(cell.closest('tr').dataset.employeeCode, cell.dataset.date, inValue, outValue)] = true;
             });
         }
-        var list = Object.keys(counts).filter(function (k) { return k !== '-'; });
-        line.classList.toggle('is-warning', reversed > 0);
-        line.textContent = inValue === null || outValue === null ? ''
-            : reversed ? (reversed === cells.length ? 'The log out is before the log in.' : reversed + ' of the ticked days would have the log out before the log in; they are left as they are.')
-            : list.length === 1 ? 'Counts ' + list[0] + (cells.length > 1 ? ' a day.' : '.')
-            : list.length > 1 ? 'The ticked days count different hours, each by its own working day.' : '';
+        var reversed = Boolean(results.reversed);
+        var list = Object.keys(results).filter(function (k) { return k && k !== 'reversed'; });
+        if (box) box.classList.toggle('is-warning', reversed);
+        out.textContent = reversed ? 'Log out is before log in'
+            : list.length === 1 && !results[''] ? list[0]
+            : list.length && (inValue || outValue) ? 'Different per day' : '-';
     }
 
     // A field starts with the log every ticked day has (to the minute), or the working time when
@@ -1576,14 +1592,15 @@
         var start = ((projectContext && projectContext.workStart) || '08:00');
         var end = ((projectContext && projectContext.workEnd) || '17:00');
         var states = cells.map(function (cell) { return dayState(cell.closest('tr').dataset.employeeCode, cell.dataset.date); });
-        function shared(field, fallback) {
+        function shared(field) {
             var seen = {};
             states.forEach(function (s) { seen[minuteOf(s[field])] = true; });
             var list = Object.keys(seen);
-            return list.length !== 1 ? '' : list[0] || fallback;
+            return list.length === 1 ? list[0] : null;      // '' when every day misses it
         }
-        var inValue = shared('inTime', start);
-        var outValue = shared('outTime', end);
+        var haveIn = shared('inTime'), haveOut = shared('outTime');
+        var inValue = haveIn === '' ? start : haveIn || '';
+        var outValue = haveOut === '' ? end : haveOut || '';
         var fits = states.every(function (s) {
             var i = inValue ? inValue + ':00' : s.inTime, o = outValue ? outValue + ':00' : s.outTime;
             return !i || !o || toSeconds(o) > toSeconds(i);
@@ -1592,12 +1609,9 @@
             if (states.every(function (s) { return !s.outTime; })) outValue = '';
             if (states.every(function (s) { return !s.inTime; })) inValue = '';
         }
-        if (inInput) { inInput.value = inValue; inInput.classList.remove('is-invalid'); }
-        if (outInput) { outInput.value = outValue; outInput.classList.remove('is-invalid'); }
-        var hint = document.getElementById('batchUpdateHint');
-        if (hint) hint.textContent = 'The hours count up to the working day (' + start + ' - ' + end + ', less a 1-hour break); what is worked beyond it is overtime, in whole hours. ' +
-            'For more overtime, set a later log out. A time you set replaces the log a day has, an empty one keeps it; the original stays in the History.' +
-            (usesDefault() ? ' Occupations ticked on this project\'s Work Hours page count their Default Hours on a day with a log in, over Add Log.' : '');
+        // A field showing the days' own log keeps it until the admin types another time.
+        if (inInput) { inInput.value = inValue; inInput.dataset.keep = haveIn && inValue === haveIn ? haveIn : ''; inInput.classList.remove('is-invalid'); }
+        if (outInput) { outInput.value = outValue; outInput.dataset.keep = haveOut && outValue === haveOut ? haveOut : ''; outInput.classList.remove('is-invalid'); }
         refreshAddLogCount();
     }
 
@@ -1620,7 +1634,11 @@
         if (title) title.textContent = 'Add Log';
         prefillAddLog(selected);
         if (note) note.value = '';
-        if (cellSum) cellSum.textContent = selected.length + (selected.length === 1 ? ' day' : ' days');
+        // Selected Days are the dates ticked: one date for 134 employees is 1 day (Baldy, 02-12-2026).
+        var dates = {};
+        selected.forEach(function (cell) { dates[cell.dataset.date] = true; });
+        var dayCount = Object.keys(dates).length;
+        if (cellSum) cellSum.textContent = dayCount + (dayCount === 1 ? ' day' : ' days');
         if (empSum) empSum.textContent = getAffectedEmployeeCount() + ' employee';
         if (modal) modal.classList.add('show');
     }
@@ -1705,8 +1723,12 @@
             return;
         }
         if (!inValue && !outValue) {
+            var untouched = (inInput && inInput.value.trim()) || (outInput && outInput.value.trim());
             if (inInput) inInput.focus();
-            if (window.FeriizNotify) FeriizNotify.warning('Set a log in or a log out time before saving.', 'Log not saved');
+            if (window.FeriizNotify) {
+                if (untouched) FeriizNotify.info('These are the times the ticked days already have, so nothing was changed.', 'Nothing to change');
+                else FeriizNotify.warning('Set a log in or a log out time before saving.', 'Log not saved');
+            }
             return;
         }
         if (inValue && outValue && toSeconds(outValue) <= toSeconds(inValue)) {
@@ -1724,11 +1746,11 @@
             var code = cell.closest('tr').dataset.employeeCode;
             var date = cell.dataset.date;
             var s = dayState(code, date);
-            // Each time set adds that log or replaces it (to the minute: 08:03 leaves a machine's
-            // 08:03:27 as it is); the machine's original stays in the History and in Show history
+            // Each time typed adds that log or replaces it, exactly (08:00 is 08:00:00 on every
+            // ticked day); the machine's original stays in the History and in Show history
             // (Arcon: machine times are never lost).
-            var setIn = Boolean(inValue && minuteOf(inValue) !== minuteOf(s.inTime));
-            var setOut = Boolean(outValue && minuteOf(outValue) !== minuteOf(s.outTime));
+            var setIn = Boolean(inValue && inValue !== s.inTime);
+            var setOut = Boolean(outValue && outValue !== s.outTime);
             var i = setIn ? inValue : s.inTime, o = setOut ? outValue : s.outTime;
             // Never an Out before the In: such a day is left as it is.
             if (i && o && toSeconds(o) <= toSeconds(i)) { reversed++; return; }
@@ -1765,8 +1787,8 @@
         var count = Object.keys(people).length;
         var who = count + (count === 1 ? ' employee' : ' employees');
         var times = [inValue ? 'log in ' + minuteOf(inValue) : '', outValue ? 'log out ' + minuteOf(outValue) : ''].filter(Boolean).join(' and ');
-        FeriizNotify.success(times.charAt(0).toUpperCase() + times.slice(1) + ' set on ' + updated + (updated === 1 ? ' day' : ' days') +
-            ' for ' + who + ' on ' + dateSummary + '; hours and overtime follow the times.' +
+        FeriizNotify.success(times.charAt(0).toUpperCase() + times.slice(1) + ' set for ' + who + ' on ' + dateSummary +
+            '; hours and overtime follow the times.' +
             (replaced ? ' The originals stay in the History.' : '') +
             (noteValue ? ' A note was attached.' : '') +
             (kept === 1 ? ' 1 day already had these times.' : kept ? ' ' + kept + ' days already had these times.' : '') +
@@ -2541,7 +2563,7 @@
             });
         }
 
-        // Add Log window; what the times count is said as they are typed.
+        // Add Log window; the result over the fields follows the times as they are typed.
         ['batchUpdateIn', 'batchUpdateOut'].forEach(function (id) {
             var field = document.getElementById(id);
             if (!field) return;

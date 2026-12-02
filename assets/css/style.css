@@ -2749,7 +2749,7 @@ div.report-layout .selectable-report-table tbody tr td.day-col {
 }
 
 /* Add Log: what a set time and an empty time do (Baldy, 05-11-2026). */
-/* Add Log: Total Hour and Total Overtime side by side (13-11-2026). */
+/* Add Log: Log In and Log Out side by side (Total Hour and Total Overtime from 13-11 to 02-12-2026). */
 .report-fix-pair {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -2759,6 +2759,23 @@ div.report-layout .selectable-report-table tbody tr td.day-col {
 .report-fix-input.is-invalid {
     border-color: #E74C3C;
     box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.12);
+}
+
+/* Add Log (02-12-2026): what the times typed count, under the two fields. */
+.report-fix-count {
+    margin: -8px 0 16px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--feriiz-primary-dark);
+}
+
+.report-fix-count:empty {
+    display: none;
+}
+
+.report-fix-count.is-warning {
+    color: #B42318;
 }
 
 .report-fix-hint {

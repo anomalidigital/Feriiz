@@ -1540,53 +1540,28 @@
         return c ? c + ':00' : null;
     }
 
-    // What a ticked day would show with the times typed, as the Report writes it: "8h / 2h" (the
-    // hours stop at the project's working day, the rest is overtime). '' without both logs,
-    // 'reversed' when the log out would be before the log in. The Default Hours count over it
-    // where the project uses them, as in the table.
-    function addLogResult(code, date, inValue, outValue) {
-        var batches = projectImports().batches;
-        var s = dayState(code, date, batches.length ? batches[batches.length - 1] : null);
-        var setIn = Boolean(inValue && inValue !== s.inTime);
-        var setOut = Boolean(outValue && outValue !== s.outTime);
-        var i = setIn ? inValue : s.inTime, o = setOut ? outValue : s.outTime;
-        if (!i || !o) return '';
-        if (toSeconds(o) <= toSeconds(i)) return 'reversed';
-        var next = {};
-        Object.keys(s).forEach(function (k) { next[k] = s[k]; });
-        if (setIn || setOut) { next.inTime = i; next.outTime = o; next.numbers = null; }
-        applyDefault(next, code, date);
-        var employee = (window.FERIIZ_DATA && window.FERIIZ_DATA.findEmployeeByCode(code)) || { code: code };
-        var c = stateCount(employee, date, next);
-        return formatHour(c.work) + ' / ' + formatHour(c.ot);
-    }
-
-    // The result over the fields, as the times are typed.
+    // The result over the fields: what the two times typed count by the project's working time,
+    // as the Report writes a day. It starts at "0h / 0h" and follows the typing (Baldy,
+    // 02-12-2026: "hour nya itu 0 dan overtime nya 0 dulu, nanti dia bakal mengikuti yang di
+    // input"); the hours stop at the project's working hours, the rest is overtime in whole
+    // hours. Red when the hours are under the project's working hours ("7h / 0h… dia kaya merah
+    // karna kurang dari jam kerja nya"), or the log out is not after the log in.
     function refreshAddLogCount() {
         var out = document.getElementById('batchUpdateResult');
         var box = document.getElementById('batchUpdateResultBox');
         if (!out) return;
-        var inValue = clockField(document.getElementById('batchUpdateIn'));
-        var outValue = clockField(document.getElementById('batchUpdateOut'));
-        var results = {};
-        var total = 0;
-        if (inValue !== null && outValue !== null) {
-            getSelectedCells().forEach(function (cell) {
-                var k = addLogResult(cell.closest('tr').dataset.employeeCode, cell.dataset.date, inValue, outValue);
-                results[k] = (results[k] || 0) + 1;
-                total++;
-            });
+        function typed(id) {
+            var el = document.getElementById(id);
+            var c = el && window.FeriizTime ? window.FeriizTime.clock(el.value.trim()) : null;
+            return c ? c + ':00' : '';
         }
-        var reversed = Boolean(results.reversed);
-        // The total most ticked days count; the label says how many count another (an occupation
-        // with its own Default Hours, a day still missing a log).
-        var list = Object.keys(results).filter(function (k) { return k && k !== 'reversed'; })
-            .sort(function (a, b) { return results[b] - results[a]; });
-        var others = list.length ? total - results[list[0]] : 0;
-        var label = box && box.querySelector('span');
-        if (box) box.classList.toggle('is-warning', reversed);
-        out.textContent = reversed ? 'Log out is before log in' : list.length ? list[0] : '-';
-        if (label) label.textContent = 'Hours / Overtime' + (!reversed && others ? ' (' + others + ' of ' + total + ' differ)' : '');
+        var i = typed('batchUpdateIn'), o = typed('batchUpdateOut');
+        var day = window.FERIIZ_DATA && window.FERIIZ_DATA.projectWorkingDay ? window.FERIIZ_DATA.projectWorkingDay(projectContext) : null;
+        var period = (day && day.work) || periodOf('');
+        var hours = i && o ? computeHours(i, o, period, spanOf('')) : { work: 0, ot: 0 };
+        var work = round2(hours.work);
+        out.textContent = formatHour(work) + ' / ' + formatHour(wholeHours(hours.ot));
+        if (box) box.classList.toggle('is-warning', Boolean(i && o) && work < round2(period));
     }
 
     // A field starts with the log every ticked day has (to the minute), or the working time when

@@ -2797,10 +2797,6 @@ div.report-layout .selectable-report-table tbody tr td.day-col {
     color: #B42318;
 }
 
-.report-fix-summary .report-fix-result.is-warning strong {
-    font-size: 14px;
-}
-
 .report-fix-hint {
     margin: -8px 0 16px;
     font-size: 12px;

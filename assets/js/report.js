@@ -1569,17 +1569,24 @@
         var inValue = clockField(document.getElementById('batchUpdateIn'));
         var outValue = clockField(document.getElementById('batchUpdateOut'));
         var results = {};
+        var total = 0;
         if (inValue !== null && outValue !== null) {
             getSelectedCells().forEach(function (cell) {
-                results[addLogResult(cell.closest('tr').dataset.employeeCode, cell.dataset.date, inValue, outValue)] = true;
+                var k = addLogResult(cell.closest('tr').dataset.employeeCode, cell.dataset.date, inValue, outValue);
+                results[k] = (results[k] || 0) + 1;
+                total++;
             });
         }
         var reversed = Boolean(results.reversed);
-        var list = Object.keys(results).filter(function (k) { return k && k !== 'reversed'; });
+        // The total most ticked days count; the label says how many count another (an occupation
+        // with its own Default Hours, a day still missing a log).
+        var list = Object.keys(results).filter(function (k) { return k && k !== 'reversed'; })
+            .sort(function (a, b) { return results[b] - results[a]; });
+        var others = list.length ? total - results[list[0]] : 0;
+        var label = box && box.querySelector('span');
         if (box) box.classList.toggle('is-warning', reversed);
-        out.textContent = reversed ? 'Log out is before log in'
-            : list.length === 1 && !results[''] ? list[0]
-            : list.length && (inValue || outValue) ? 'Different per day' : '-';
+        out.textContent = reversed ? 'Log out is before log in' : list.length ? list[0] : '-';
+        if (label) label.textContent = 'Hours / Overtime' + (!reversed && others ? ' (' + others + ' of ' + total + ' differ)' : '');
     }
 
     // A field starts with the log every ticked day has (to the minute), or the working time when

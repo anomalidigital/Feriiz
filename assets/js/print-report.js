@@ -187,7 +187,8 @@
     // One person's day as the Report has it: d = the Daily (0, 0.5 or 1), ot = overtime hours,
     // w = came in (Jumlah Orang Per Hari counts it), req = the requests given that day (Uang Makan…) for their
     // columns, r = the name of an accepted request on a day off work, off = a day off, and for a
-    // day with data s = [hours, overtime, Daily] of the client print's Set Default.
+    // day with data s = [hours, overtime, Daily] of the client print's Set Default, where the
+    // Default Hours count that day (the Occupation page's ticks, since 07-12-2026).
     function dayEntry(tr, date, idx) {
         var e = { d: 0, ot: 0, w: false, req: [], r: '', off: false };
         var dayTd = tr.querySelector('td.day-col[data-date="' + date + '"]');

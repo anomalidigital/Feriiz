@@ -332,7 +332,8 @@
         //   the Report's Add Log takes them (07-12-2026).
         // - A day saved in hours before 07-12-2026 ("8/2") keeps those hours; its in / out are the
         //   times that make them. 0 hours there is a day without Default Hours (off: true).
-        // The Client print counts the hours on every day, ticked or not, as it always did.
+        // The Client print follows the ticks as well (07-12-2026; until then it counted the hours
+        // on every day, ticked or not).
         defaultDayOf: function (project, occupation, dayName) {
             var dh = (project && project.defaultHours) || {};
             var rows = dh.occupations || [];

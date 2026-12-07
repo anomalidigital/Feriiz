@@ -262,7 +262,14 @@
     }
 
     // For the print: the Set Default of a day, and the admin who prints (named under the sheet).
-    window.FeriizReport = { setDefaultFor: setDefaultFor, account: function () { return currentAccount(); } };
+    // The Client print takes a day's Set Default only where the Default Hours count, the project's
+    // tick and that weekday's on the Occupation page (Baldy, 07-12-2026: the Client print follows
+    // the ticks too; until then it printed them on every day with data); other days print their
+    // real data, as the Internal print does.
+    window.FeriizReport = {
+        setDefaultFor: function (date, code) { return usesDefaultFor(code, date) ? setDefaultFor(date, code) : null; },
+        account: function () { return currentAccount(); }
+    };
 
     function showOriginal() { return appliedReportFilters.original; }
 

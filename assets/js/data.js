@@ -410,19 +410,30 @@
                 return occupation !== (e.occupation || '') ? Object.assign({}, e, { occupation: occupation, masterOccupation: e.occupation || '' }) : e;
             });
         },
+        // Does the project use its Default Hours at all? Its own tick on the Occupation page, "Use
+        // these hours for the project" (Baldy, 07-12-2026: "tombol centang use this hour for
+        // project, jadi ini yang buat jadi yang di report aseli sistem nya jadi nya lansung segitu"),
+        // defaultHours.useInProject. Saved before that tick existed, the days' ticks (and before
+        // them the older ticks) decided alone, so it counts as ticked; never saved, not ticked.
+        usesProjectDefaultHours: function (project) {
+            var dh = project && project.defaultHours;
+            if (!dh) return false;
+            return typeof dh.useInProject === 'boolean' ? dh.useInProject : true;
+        },
         // Does the occupation count its Default Hours in the project's attendance (the Report and
-        // both prints) on that weekday ('Mon')? Its tick for the day on the Occupation page
-        // (07-12-2026). Without a day: on any day (before 07-12 the tick was per occupation, Pak
-        // Stef, 24-11-2026, and before that one for the whole project, defaultHours.useInReport).
+        // both prints) on that weekday ('Mon')? The project's tick, and the occupation's tick for
+        // the day on the Occupation page (07-12-2026). Without a day: on any day (before 07-12 the
+        // tick was per occupation, Pak Stef, 24-11-2026, and before that one for the whole project,
+        // defaultHours.useInReport).
         usesDefaultHours: function (project, occupation, dayName) {
-            if (!project || !project.defaultHours) return false;
+            if (!project || !project.defaultHours || !API.usesProjectDefaultHours(project)) return false;
             if (dayName) return API.defaultDayOf(project, occupation, dayName).use;
             return DAY_KEYS.some(function (d) { return API.defaultDayOf(project, occupation, d).use; });
         },
         // Does any occupation of the project count its Default Hours on any day?
         anyUsesDefaultHours: function (project) {
             var dh = project && project.defaultHours;
-            if (!dh) return false;
+            if (!dh || !API.usesProjectDefaultHours(project)) return false;
             if (dh.useInReport) return true;
             return (dh.occupations || []).some(function (r) {
                 return r.use === true || DAY_KEYS.some(function (d) { return Boolean(r.days && r.days[d] && r.days[d].use === true); });

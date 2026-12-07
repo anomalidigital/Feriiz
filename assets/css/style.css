@@ -7320,6 +7320,60 @@ div.report-layout .report-search-input {
     background: var(--feriiz-card);
 }
 
+/* Use these hours for the project (07-12-2026): the project's own tick, over the table. Blue
+   while it is changed and not saved, as a changed day. */
+.occ-card-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 4px 0 4px;
+    padding: 10px 12px;
+    border: 1px solid var(--feriiz-border-soft);
+    border-radius: 8px;
+    background: #F8FAFC;
+}
+
+.occ-card-bar[hidden] {
+    display: none;
+}
+
+.occ-card-bar.is-dirty {
+    border-color: var(--feriiz-primary);
+    background: var(--feriiz-primary-soft);
+}
+
+.occ-use-project {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--feriiz-text);
+    cursor: pointer;
+}
+
+.occ-use-project input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--feriiz-primary);
+    cursor: pointer;
+}
+
+.occ-use-project input:focus-visible {
+    outline: 2px solid var(--feriiz-primary);
+    outline-offset: 2px;
+}
+
+.occ-card-bar .tpl-help {
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+}
+
 /* The table: the names in a column that fits them, the seven days beside. It scrolls sideways
    on a narrow screen with the names held at the left. */
 .occ-hours {

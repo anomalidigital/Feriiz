@@ -7284,11 +7284,12 @@ div.report-layout .report-search-input {
 /* ============================================
    PROJECT > OCCUPATION (07-12-2026, the whiteboard; the page was "Settings" from 10-11-2026 and
    "Work Hours" from 24-11, and its styles of those weeks went with this one)
-   The title with Manage Occupations beside it; a row per occupation: its name with how many
-   people have it (a count that opens them), then a box per weekday. A box is its tick; ticked,
-   it shows the day as the Report draws one: hours / overtime with the edit beside them, over a
-   log in and a log out. The weekday's own tick, in the head, ticks it for every occupation.
-   What changed and is not saved yet is blue; the bar with Save and Cancel is there only then.
+   The title with Manage Occupations beside it; a row per occupation: its tick (the week), its
+   name with how many people have it (a count that opens them), then a box per weekday. A day
+   with Default Hours is drawn as the Report draws one: hours / overtime and its tick, over a log
+   in and a log out; a day without is a dashed box with a + and its tick. Days selected are blue,
+   as in the Report; the bar over the table then shows how many and Batch Update. Everything is
+   kept at once (07-12-2026), so nothing waits for a Save.
    Spacing on the 4/8px grid; colours from the --feriiz tokens.
    ============================================ */
 .occ-page-title {
@@ -7320,14 +7321,16 @@ div.report-layout .report-search-input {
     background: var(--feriiz-card);
 }
 
-/* Use these hours for the project (07-12-2026): the project's own tick, over the table. Blue
-   while it is changed and not saved, as a changed day. */
+/* Use these hours for the project (07-12-2026): the project's own tick, over the table; at the
+   right, with days selected, how many and Batch Update. It keeps its height either way. */
 .occ-card-bar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
+    min-height: 50px;
     margin: 4px 0 4px;
-    padding: 10px 12px;
+    padding: 6px 8px 6px 12px;
     border: 1px solid var(--feriiz-border-soft);
     border-radius: 8px;
     background: #F8FAFC;
@@ -7335,11 +7338,6 @@ div.report-layout .report-search-input {
 
 .occ-card-bar[hidden] {
     display: none;
-}
-
-.occ-card-bar.is-dirty {
-    border-color: var(--feriiz-primary);
-    background: var(--feriiz-primary-soft);
 }
 
 .occ-use-project {
@@ -7372,6 +7370,28 @@ div.report-layout .report-search-input {
     width: 24px;
     height: 24px;
     border-radius: 50%;
+}
+
+/* The Report's count and Batch Update, a size smaller to sit in the bar. */
+.occ-card-bar .occ-bulk-wrap {
+    margin-left: auto;
+    gap: 8px;
+}
+
+.occ-card-bar .report-bulk-summary {
+    min-height: 36px;
+    padding: 0 10px;
+}
+
+.occ-card-bar .report-actions .btn-action {
+    min-height: 36px;
+    padding: 6px 14px;
+}
+
+.occ-card-bar .report-actions .btn-action:focus-visible,
+.occ-card-bar .batch-update-dropdown button:focus-visible {
+    outline: 2px solid var(--feriiz-primary);
+    outline-offset: 2px;
 }
 
 /* The table: the names in a column that fits them, the seven days beside. It scrolls sideways
@@ -7429,7 +7449,10 @@ div.report-layout .report-search-input {
     align-self: stretch;
     display: flex;
     align-items: center;
+    gap: 10px;
+    margin: 0;
     background: var(--feriiz-card);
+    cursor: pointer;
     font-size: 12px;
     font-weight: 700;
     color: var(--feriiz-text-hint);
@@ -7455,7 +7478,8 @@ div.report-layout .report-search-input {
 }
 
 .occ-day-head input,
-.occ-cell-use {
+.occ-cell-select,
+.occ-row-select {
     flex: 0 0 auto;
     width: 16px;
     height: 16px;
@@ -7465,7 +7489,8 @@ div.report-layout .report-search-input {
 }
 
 .occ-day-head input:focus-visible,
-.occ-cell-use:focus-visible {
+.occ-cell-select:focus-visible,
+.occ-row-select:focus-visible {
     outline: 2px solid var(--feriiz-primary);
     outline-offset: 2px;
 }
@@ -7478,9 +7503,15 @@ div.report-layout .report-search-input {
     z-index: 1;
     display: flex;
     align-items: flex-start;
+    gap: 10px;
     min-width: 0;
     padding: 9px 8px 9px 0;
     background: var(--feriiz-card);
+}
+
+/* An occupation's tick, level with its name: its whole week. */
+.occ-hours-name .occ-row-select {
+    margin-top: 2px;
 }
 
 .occ-hours-name-line {
@@ -7545,8 +7576,10 @@ div.report-layout .report-search-input {
     line-height: 1.2;
 }
 
-/* A day. Not ticked: an empty box with its tick, the whole box takes the click. */
+/* A day. Without Default Hours: a dashed box with a + in the middle and its tick at the
+   top right, as a Report day's. */
 .occ-cell {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -7559,18 +7592,53 @@ div.report-layout .report-search-input {
     transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-label.occ-cell {
-    align-items: flex-end;
-    cursor: pointer;
+.occ-cell:not(.is-on) {
+    align-items: center;
+    justify-content: center;
 }
 
-label.occ-cell:hover {
+.occ-cell:not(.is-on):hover {
     border-color: #A9B4C0;
     background: #F8FAFC;
 }
 
-/* Ticked: the Report's day. Hours / overtime, the edit beside them, the tick at the right;
-   under them the log in and the log out. */
+.occ-cell:not(.is-on) > .occ-cell-select {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+}
+
+/* The +: adds the day at once, at the project's Working Day. A 32px target. */
+.occ-cell-add {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 1px dashed #A9B4C0;
+    border-radius: 8px;
+    background: var(--feriiz-card);
+    color: var(--feriiz-primary);
+    font-size: 13px;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.occ-cell-add:hover {
+    border-style: solid;
+    border-color: var(--feriiz-primary);
+    background: var(--feriiz-primary-soft);
+    color: var(--feriiz-primary-dark);
+}
+
+.occ-cell-add:focus-visible {
+    outline: 2px solid var(--feriiz-primary);
+    outline-offset: 2px;
+}
+
+/* With Default Hours: the Report's day. Hours / overtime, the tick at the right; under them the
+   log in and the log out. */
 .occ-cell.is-on {
     border-style: solid;
     border-color: var(--feriiz-border-soft);
@@ -7597,36 +7665,7 @@ label.occ-cell:hover {
     font-variant-numeric: tabular-nums;
 }
 
-/* The edit: a square with a pencil, a 24px target inside the 16px line. */
-.occ-cell-edit {
-    flex: 0 0 auto;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    margin: -4px 0;
-    padding: 0;
-    border: 0;
-    border-radius: 6px;
-    background: none;
-    color: var(--feriiz-primary);
-    font-size: 13px;
-    cursor: pointer;
-    transition: background-color 0.15s ease;
-}
-
-.occ-cell-edit:hover {
-    background: var(--feriiz-primary-soft);
-    color: var(--feriiz-primary-dark);
-}
-
-.occ-cell-edit:focus-visible {
-    outline: 2px solid var(--feriiz-primary);
-    outline-offset: 0;
-}
-
-.occ-cell-top .occ-cell-use {
+.occ-cell-top .occ-cell-select {
     margin-left: auto;
 }
 
@@ -7635,15 +7674,35 @@ label.occ-cell:hover {
     font-variant-numeric: tabular-nums;
 }
 
-/* Changed and not saved yet: blue, its log boxes on white. */
-.occ-cell.is-dirty {
+/* Selected: as a Report day selected, a blue line around it on soft blue, its log boxes on
+   white. */
+.occ-cell.is-selected {
     border-style: solid;
     border-color: var(--feriiz-primary);
+    box-shadow: inset 0 0 0 1px var(--feriiz-primary);
     background: var(--feriiz-primary-soft);
 }
 
-.occ-cell.is-dirty .feriiz-u-141 {
+.occ-cell.is-selected .feriiz-u-141 {
     background: var(--feriiz-card);
+}
+
+/* Just added or set: the day pulses once. */
+.occ-cell.is-added {
+    animation: occ-cell-pulse 1s ease-out;
+}
+
+@keyframes occ-cell-pulse {
+    0% { background-color: #D6E6F5; }
+    100% { background-color: var(--feriiz-card); }
+}
+
+/* Delete Hours: what deleting does, under the two boxes. */
+.occ-delete-text {
+    margin: 16px 0 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--feriiz-text-hint);
 }
 
 /* After people were assigned: the row they went to pulses once. */
@@ -7721,56 +7780,6 @@ label.occ-cell:hover {
     font-size: 13px;
     line-height: 1.5;
     color: var(--feriiz-text-hint);
-}
-
-/* The save bar: under the table, held at the bottom of the screen while the rows go on; there
-   only with a change (Baldy, 18-11-2026: "nice ide, boleh kaya gitu deh"). */
-.occ-savebar {
-    position: sticky;
-    bottom: 0;
-    z-index: 2;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 16px;
-    padding: 12px 16px;
-    border: 1px solid var(--feriiz-border-soft);
-    border-radius: var(--feriiz-radius-lg);
-    background: var(--feriiz-card);
-    box-shadow: 0 -4px 16px rgba(16, 24, 40, 0.08);
-    animation: occ-savebar-in 0.2s ease-out;
-}
-
-.occ-savebar[hidden] {
-    display: none;
-}
-
-@keyframes occ-savebar-in {
-    from { transform: translateY(8px); opacity: 0; }
-    to { transform: none; opacity: 1; }
-}
-
-.occ-savebar-status {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    margin-right: auto;
-    font-size: 13px;
-    color: var(--feriiz-text-hint);
-}
-
-/* Something waiting: a blue dot, the count in blue. */
-.occ-savebar.is-dirty .occ-savebar-status::before {
-    content: "";
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--feriiz-primary);
-}
-
-.occ-savebar.is-dirty .occ-savebar-status {
-    font-weight: 600;
-    color: var(--feriiz-primary-dark);
 }
 
 /* THE PEOPLE OF AN OCCUPATION (occupation-assign.js; 01-12-2026, opened from the count since
@@ -7992,7 +8001,7 @@ label.occ-cell:hover {
 @media (prefers-reduced-motion: reduce) {
     .occ-skeleton-row span,
     .occp-skeleton span,
-    .occ-savebar,
+    .occ-cell.is-added,
     .occ-hours-row.is-pulse,
     .occ-hours-row.is-pulse .occ-hours-name {
         animation: none;

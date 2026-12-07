@@ -467,7 +467,13 @@
     // One version b, its cell c, on a day's state s, as dayState plays them.
     function stepDay(s, b, c, code, date) {
         var kind = kindOf(b);
-        if (kind === 'add' && c.hours != null) {
+        if (kind === 'add' && c.logs) {
+            // Add Log with Working Hour and Overtime (07-12-2026): the times it sets replace the
+            // day's logs, and hours typed there are the day's own; without them the logs count.
+            if (c.inTime) { s.inTime = c.inTime; s.inNote = b.note || ''; }
+            if (c.outTime) { s.outTime = c.outTime; s.outNote = b.note || ''; }
+            s.numbers = c.hours != null ? { daily: c.daily, ot: c.ot, work: c.hours } : null;
+        } else if (kind === 'add' && c.hours != null) {
             // Add Log by totals (13-11-2026): the numbers count, and a missing log in or log out
             // takes the working time; a log the day has stays.
             if (c.hours > 0) {
@@ -560,7 +566,7 @@
     // Add Hours (13-11-2026) keeps a day's totals; an Add Log of before kept clock times, and a
     // Delete Log of before emptied the logs (both still play from the History).
     function hoursVersion(b) {
-        return Object.keys(b.cells || {}).some(function (k) { return b.cells[k] && b.cells[k].hours != null; });
+        return Object.keys(b.cells || {}).some(function (k) { return b.cells[k] && b.cells[k].hours != null && !b.cells[k].logs; });
     }
 
     function versionName(b) {
@@ -1540,28 +1546,60 @@
         return c ? c + ':00' : null;
     }
 
-    // The result over the fields: what the two times typed count by the project's working time,
-    // as the Report writes a day. It starts at "0h / 0h" and follows the typing (Baldy,
-    // 02-12-2026: "hour nya itu 0 dan overtime nya 0 dulu, nanti dia bakal mengikuti yang di
-    // input"); the hours stop at the project's working hours, the rest is overtime in whole
-    // hours. Red when the hours are under the project's working hours ("7h / 0h… dia kaya merah
-    // karna kurang dari jam kerja nya"), or the log out is not after the log in.
-    function refreshAddLogCount() {
-        var out = document.getElementById('batchUpdateResult');
-        var box = document.getElementById('batchUpdateResultBox');
-        if (!out) return;
-        function typed(id) {
-            var el = document.getElementById(id);
-            var c = el && window.FeriizTime ? window.FeriizTime.clock(el.value.trim()) : null;
-            return c ? c + ':00' : '';
-        }
-        var i = typed('batchUpdateIn'), o = typed('batchUpdateOut');
+    /* Working Hour and Overtime, under the times (Baldy, 07-12-2026, drawn: "in dan out nya bisa
+       menotalkan lansung working hour dan overtime, namun working hour dan overtime tidak
+       menotalkan in dan out"; from 02-12 a box over the times only said what they counted). The
+       log in and log out fill them as the Report counts logs: the hours up to the project's working
+       hours, the rest overtime in whole hours (08:00 - 19:00 = 8 and 2). Typed in, they are the
+       day's own hours and overtime (as Add Hours took them, 13-11 to 02-12), and the times stay as
+       they are. Working Hour is red under the project's working hours ("7h / 0h… dia kaya merah
+       karna kurang dari jam kerja nya"). */
+    var addLogHoursTyped = false;          // Working Hour or Overtime typed since the times last changed
+
+    function addLogTyped(id) {
+        var el = document.getElementById(id);
+        var c = el && window.FeriizTime ? window.FeriizTime.clock(el.value.trim()) : null;
+        return c ? c + ':00' : '';
+    }
+
+    function addLogPeriod() {
         var day = window.FERIIZ_DATA && window.FERIIZ_DATA.projectWorkingDay ? window.FERIIZ_DATA.projectWorkingDay(projectContext) : null;
-        var period = (day && day.work) || periodOf('');
-        var hours = i && o ? computeHours(i, o, period, spanOf('')) : { work: 0, ot: 0 };
-        var work = round2(hours.work);
-        out.textContent = formatHour(work) + ' / ' + formatHour(wholeHours(hours.ot));
-        if (box) box.classList.toggle('is-warning', Boolean(i && o) && work < round2(period));
+        return (day && day.work) || periodOf('');
+    }
+
+    // '' for an empty field, a number, or null for one that is not a number.
+    function numberField(el) {
+        var text = el ? el.value.trim().replace(',', '.') : '';
+        if (!text) return '';
+        return /^\d+(\.\d+)?$/.test(text) ? Number(text) : null;
+    }
+
+    function refreshAddLogShort() {
+        var hoursInput = document.getElementById('batchUpdateHours');
+        if (!hoursInput) return;
+        var h = numberField(hoursInput);
+        hoursInput.classList.toggle('is-short', typeof h === 'number' && round2(h) < round2(addLogPeriod()));
+    }
+
+    // The times typed fill Working Hour and Overtime; incomplete, they empty them (each day then
+    // counts its own logs), unless those were typed.
+    function refreshAddLogCount() {
+        var hoursInput = document.getElementById('batchUpdateHours');
+        var otInput = document.getElementById('batchUpdateOT');
+        if (!hoursInput || !otInput) return;
+        var i = addLogTyped('batchUpdateIn'), o = addLogTyped('batchUpdateOut');
+        if (i && o && toSeconds(o) > toSeconds(i)) {
+            var hours = computeHours(i, o, addLogPeriod(), spanOf(''));
+            hoursInput.value = String(round2(hours.work));
+            otInput.value = String(wholeHours(hours.ot));
+            addLogHoursTyped = false;
+        } else if (!addLogHoursTyped) {
+            hoursInput.value = '';
+            otInput.value = '';
+        }
+        hoursInput.classList.remove('is-invalid');
+        otInput.classList.remove('is-invalid');
+        refreshAddLogShort();
     }
 
     // A field starts with the log every ticked day has (to the minute), or the working time when
@@ -1594,6 +1632,7 @@
         // A field showing the days' own log keeps it until the admin types another time.
         if (inInput) { inInput.value = inValue; inInput.dataset.keep = haveIn && inValue === haveIn ? haveIn : ''; inInput.classList.remove('is-invalid'); }
         if (outInput) { outInput.value = outValue; outInput.dataset.keep = haveOut && outValue === haveOut ? haveOut : ''; outInput.classList.remove('is-invalid'); }
+        addLogHoursTyped = false;
         refreshAddLogCount();
     }
 
@@ -1704,7 +1743,28 @@
             if (window.FeriizNotify) FeriizNotify.warning('Write the time as hours:minutes, like 08:00.', 'Log not saved');
             return;
         }
-        if (!inValue && !outValue) {
+        // Working Hour and Overtime count when they were typed (else the times count).
+        var hoursInput = document.getElementById('batchUpdateHours');
+        var otInput = document.getElementById('batchUpdateOT');
+        var ownHours = null;
+        if (addLogHoursTyped) {
+            var h = numberField(hoursInput);
+            var ot = numberField(otInput);
+            if (ot === '') ot = 0;
+            var badHours = !(typeof h === 'number' && h <= 24);
+            var badOt = !(typeof ot === 'number' && ot <= 24 && Math.floor(ot) === ot);
+            if (hoursInput) hoursInput.classList.toggle('is-invalid', badHours);
+            if (otInput) otInput.classList.toggle('is-invalid', badOt);
+            if (badHours || badOt) {
+                (badHours ? hoursInput : otInput).focus();
+                if (window.FeriizNotify) {
+                    FeriizNotify.warning(badHours ? 'Fill in the Working Hour, from 0 to 24.' : 'Overtime is whole hours, from 0 to 24: 1 or 2, not 1.5.', 'Log not saved');
+                }
+                return;
+            }
+            ownHours = { work: h, ot: ot };
+        }
+        if (!inValue && !outValue && !ownHours) {
             var untouched = (inInput && inInput.value.trim()) || (outInput && outInput.value.trim());
             if (inInput) inInput.focus();
             if (window.FeriizNotify) {
@@ -1734,11 +1794,26 @@
             var setIn = Boolean(inValue && inValue !== s.inTime);
             var setOut = Boolean(outValue && outValue !== s.outTime);
             var i = setIn ? inValue : s.inTime, o = setOut ? outValue : s.outTime;
+            // Hours typed for a day missing a log: that log is the working time, so the day counts.
+            if (ownHours && ownHours.work > 0) {
+                var work = workTimeOf(code);
+                if (!i) { i = work.start; setIn = true; }
+                if (!o) { o = work.end; setOut = true; }
+            }
             // Never an Out before the In: such a day is left as it is.
             if (i && o && toSeconds(o) <= toSeconds(i)) { reversed++; return; }
-            var added = {};
-            if (setIn) added.inTime = inValue;
-            if (setOut) added.outTime = outValue;
+            var added = { logs: true };
+            if (setIn) added.inTime = i;
+            if (setOut) added.outTime = o;
+            // Hours typed are the day's own when they are not what its times count.
+            if (ownHours) {
+                var counted = i && o ? logCount(code, date, i, o) : null;
+                if (!counted || round2(counted.work) !== round2(ownHours.work) || counted.ot !== ownHours.ot) {
+                    added.hours = ownHours.work;
+                    added.ot = ownHours.ot;
+                    added.daily = ownHours.work >= periodOf(code, date) - 1e-9 ? 1 : ownHours.work > 0 ? 0.5 : 0;
+                }
+            }
             // A day these times would not change gets no version.
             var employee = (window.FERIIZ_DATA && window.FERIIZ_DATA.findEmployeeByCode(code)) || { code: code };
             if (!afterVersion(employee, date, s, version, added)) { kept++; return; }
@@ -1769,8 +1844,9 @@
         var count = Object.keys(people).length;
         var who = count + (count === 1 ? ' employee' : ' employees');
         var times = [inValue ? 'log in ' + minuteOf(inValue) : '', outValue ? 'log out ' + minuteOf(outValue) : ''].filter(Boolean).join(' and ');
-        FeriizNotify.success(times.charAt(0).toUpperCase() + times.slice(1) + ' set for ' + who + ' on ' + dateSummary +
-            '; hours and overtime follow the times.' +
+        var what = ownHours ? formatHour(ownHours.work) + ' / ' + formatHour(ownHours.ot) + (times ? ' and ' + times : '') : times;
+        FeriizNotify.success(what.charAt(0).toUpperCase() + what.slice(1) + ' set for ' + who + ' on ' + dateSummary +
+            (ownHours ? '.' : '; hours and overtime follow the times.') +
             (replaced ? ' The originals stay in the History.' : '') +
             (noteValue ? ' A note was attached.' : '') +
             (kept === 1 ? ' 1 day already had these times.' : kept ? ' ' + kept + ' days already had these times.' : '') +
@@ -2546,10 +2622,16 @@
         }
 
         // Add Log window; the result over the fields follows the times as they are typed.
-        ['batchUpdateIn', 'batchUpdateOut'].forEach(function (id) {
+        ['batchUpdateIn', 'batchUpdateOut', 'batchUpdateHours', 'batchUpdateOT'].forEach(function (id) {
             var field = document.getElementById(id);
             if (!field) return;
-            field.addEventListener('input', function () { field.classList.remove('is-invalid'); refreshAddLogCount(); });
+            var isTime = id === 'batchUpdateIn' || id === 'batchUpdateOut';
+            field.addEventListener('input', function () {
+                field.classList.remove('is-invalid');
+                if (isTime) { refreshAddLogCount(); return; }
+                addLogHoursTyped = true;
+                refreshAddLogShort();
+            });
             field.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); applyBatchUpdate(); } });
         });
         var closeBtn = document.getElementById('batchUpdateClose');

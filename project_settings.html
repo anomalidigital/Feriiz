@@ -7,12 +7,12 @@
     <title>Feriiz - Occupation</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.156">
-    <link rel="stylesheet" href="assets/css/style.css?v=3.7.156">
+    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.157">
+    <link rel="stylesheet" href="assets/css/style.css?v=3.7.157">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" defer></script>
-    <script src="assets/js/data.js?v=3.7.156" defer></script>
-    <script src="assets/js/app.js?v=3.7.156" defer></script>
-    <script src="assets/js/occupation-assign.js?v=3.7.156" defer></script>
+    <script src="assets/js/data.js?v=3.7.157" defer></script>
+    <script src="assets/js/app.js?v=3.7.157" defer></script>
+    <script src="assets/js/occupation-assign.js?v=3.7.157" defer></script>
 </head>
 
 <!-- A project's Occupation page (Projects > a project > Occupation). "Settings" from 10-11-2026,
@@ -75,6 +75,9 @@
                  jadi ini yang buat jadi yang di report aseli sistem nya jadi nya lansung segitu"):
                  ticked, the Report counts the hours of the days ticked below as its numbers;
                  not ticked, the real logs. It waits for Save with the rest. -->
+            <!-- The tick and the weekdays' heads stay at the top while the rows scroll (Baldy,
+                 07-12-2026: "ketika di scroll mereka ngikutin dong kaya di report"). -->
+            <div class="occ-sticky" id="occSticky">
             <div class="occ-card-bar" id="occUseBar" hidden>
                 <label class="occ-use-project" for="occUseProject">
                     <input type="checkbox" id="occUseProject">
@@ -83,6 +86,8 @@
                 <button type="button" class="tpl-help" data-bs-toggle="tooltip" aria-label="About Use these hours for the project"
                     data-bs-title="Ticked, the Report and its print count the hours of the days ticked below on every day with a log in, over an import or Add Log; the machine&#39;s own hours stay under Show history. Not ticked, the Report counts the real logs.">
                     <i class="fa-regular fa-circle-question" aria-hidden="true"></i></button>
+            </div>
+            <div class="occ-head" id="occHead"></div>
             </div>
             <div class="occ-hours" id="occHours" aria-busy="true">
                 <div class="occ-skeleton" aria-hidden="true">
@@ -100,7 +105,7 @@
             <button class="btn btn-outline btn-sm" type="button" id="occDiscardBtn">Cancel</button>
             <button class="btn btn-primary btn-sm" type="button" id="occSaveBtn">Save</button>
         </div>
-        <div class="feriiz-u-032">version : 3.7.156</div>
+        <div class="feriiz-u-032">version : 3.7.157</div>
     </main>
 
     <!-- A ticked day's edit, laid out as the Report's Add Log (07-12-2026): its log in and log out,
@@ -411,12 +416,15 @@
                 var box = $('occHours');
                 box.removeAttribute('aria-busy');
                 if (!projectOccupations.length) {
+                    $('occHead').innerHTML = '';
                     box.innerHTML = emptyState();
                     refreshBars();
                     return;
                 }
                 var anySaved = Object.keys(savedOccupations()).length > 0;
-                box.innerHTML = headHTML() + projectOccupations.map(function (occ) { return occupationRow(occ, anySaved); }).join('');
+                $('occHead').innerHTML = headHTML();
+                box.innerHTML = projectOccupations.map(function (occ) { return occupationRow(occ, anySaved); }).join('');
+                $('occHead').scrollLeft = box.scrollLeft;
                 refreshHead();
                 refreshBars();
             }
@@ -441,7 +449,7 @@
             // Each weekday's own tick: all, some (a line) or none of the occupations.
             function refreshHead() {
                 DAYS.forEach(function (d) {
-                    var box = document.querySelector('#occHours [data-day-all="' + d + '"]');
+                    var box = document.querySelector('#occHead [data-day-all="' + d + '"]');
                     if (!box) return;
                     var ticks = dayTicks(d);
                     box.checked = ticks.all;
@@ -983,10 +991,24 @@
                     draftUseProject = this.checked;
                     refreshBars();
                 });
+                // The weekdays' heads, over the rows: a tick there ticks that day for every
+                // occupation; they move sideways with the rows.
+                $('occHead').addEventListener('change', function (e) {
+                    if (project && e.target.matches('[data-day-all]')) tickDay(e.target.dataset.dayAll, e.target.checked);
+                });
+                table.addEventListener('scroll', function () { $('occHead').scrollLeft = table.scrollLeft; }, { passive: true });
+                // Stuck at the top of the screen, the heads say so (on a phone a strip covers the rows
+                // that pass under the menu button).
+                var sticky = $('occSticky');
+                function markStuck() {
+                    var top = parseFloat(getComputedStyle(sticky).top) || 0;
+                    sticky.classList.toggle('is-stuck', window.scrollY > 0 && sticky.getBoundingClientRect().top <= top + 0.5);
+                }
+                window.addEventListener('scroll', markStuck, { passive: true });
+                window.addEventListener('resize', markStuck);
                 table.addEventListener('change', function (e) {
                     if (!project) return;
                     var box = e.target;
-                    if (box.matches('[data-day-all]')) { tickDay(box.dataset.dayAll, box.checked); return; }
                     if (!box.matches('[data-use]')) return;
                     tickCell(box.closest('.occ-hours-row').dataset.occupation, box.closest('.occ-cell').dataset.day, box.checked);
                 });

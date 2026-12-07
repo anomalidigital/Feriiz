@@ -7380,6 +7380,28 @@ div.report-layout .report-search-input {
     overflow-x: auto;
 }
 
+/* The project's tick and the weekdays' heads stay at the top of the screen while the rows scroll
+   under them, as the Report's column titles (07-12-2026). The heads sit in their own box, which
+   follows the rows sideways (the rows' box scrolls sideways, so it cannot hold a sticky part). */
+.occ-sticky {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    margin: -8px -16px 0;
+    padding: 8px 16px 0;
+    border-radius: var(--feriiz-radius-lg) var(--feriiz-radius-lg) 0 0;
+    background: var(--feriiz-card);
+    box-shadow: 0 1px 0 var(--feriiz-border-soft);
+}
+
+.occ-head {
+    overflow: hidden;
+}
+
+.occ-head:empty {
+    display: none;
+}
+
 .occ-hours-row {
     display: grid;
     grid-template-columns: minmax(200px, 1.2fr) repeat(7, minmax(118px, 1fr));
@@ -7987,6 +8009,11 @@ label.occ-cell:hover {
 
     .occ-card {
         padding: 4px 12px 8px;
+    }
+
+    .occ-sticky {
+        margin: -4px -12px 0;
+        padding: 4px 12px 0;
     }
 
     .occp-card .feriiz-u-268,
@@ -8648,6 +8675,22 @@ div.report-layout .report-table thead th.col-cli-addtotal {
 
 /* From 768px down the menu button floats at the top left, so the header starts under it. */
 @media (max-width: 768px) {
+    .occ-sticky {
+        top: 72px;
+    }
+
+    /* stuck at the top: the strip over them, where the menu button floats, in the page's grey */
+    .occ-sticky.is-stuck::before {
+        content: "";
+        position: absolute;
+        left: -1px;
+        right: -1px;
+        bottom: 100%;
+        height: 72px;
+        background: #F2F2F2;
+        pointer-events: none;
+    }
+
     div.report-layout .fixed-toolbar {
         padding-top: 64px !important;
     }

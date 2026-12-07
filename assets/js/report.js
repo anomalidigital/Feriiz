@@ -237,21 +237,24 @@
        aseli"). */
     var DEFAULT_VERSION = { id: 'DEFAULT', kind: 'default', cells: {} };
 
-    // Per occupation since 24-11-2026 (Pak Stef: a tick per occupation on the Work Hours page):
-    // only the people of a ticked occupation count its Default Hours; the others their logs.
+    // Per occupation since 24-11-2026 (Pak Stef: a tick per occupation), and per weekday since
+    // 07-12-2026 (the Occupation page's whiteboard: a tick in each day of each occupation): only
+    // the people of an occupation ticked on that weekday count its Default Hours there; the
+    // others, and the other days, their logs.
     function usesDefault() {
         return Boolean(projectContext && window.FERIIZ_DATA && window.FERIIZ_DATA.anyUsesDefaultHours(projectContext));
     }
 
-    function usesDefaultFor(code) {
+    function usesDefaultFor(code, date) {
         var data = window.FERIIZ_DATA;
         if (!projectContext || !data) return false;
         var emp = data.findEmployeeByCode(code);
-        return Boolean(emp && data.usesDefaultHours(projectContext, data.projectOccupationOf(projectContext, emp)));
+        return Boolean(emp && data.usesDefaultHours(projectContext, data.projectOccupationOf(projectContext, emp),
+            date ? DAY_NAMES[fromISO(date).getDay()] : ''));
     }
 
     function applyDefault(s, code, date) {
-        if (!usesDefaultFor(code) || s.off || !s.inTime) return;
+        if (!usesDefaultFor(code, date) || s.off || !s.inTime) return;
         var def = setDefaultFor(date, code);
         if (!def) return;
         s.numbers = { daily: def.daily, ot: def.ot, work: def.work };
@@ -577,7 +580,7 @@
 
     // Who changed a day last, and how: the tooltip of a changed day.
     function versionText(b) {
-        if (b === DEFAULT_VERSION) return 'Default Hours of this project (Work Hours). The machine\'s own hours are under Filter > Show history.';
+        if (b === DEFAULT_VERSION) return 'Default Hours of this project (Occupation). The machine\'s own hours are under Filter > Show history.';
         var who = accountOf(b.by, b.role);
         var what = kindOf(b) === 'import' ? 'Imported' + (b.file ? ' from ' + b.file : '') : versionName(b);
         return what + ' by ' + who.name + ' · ' + who.role + (b.at ? ', ' + stampText(b.at) : '') + '.' + (b.note ? ' Note: ' + b.note : '');
@@ -683,7 +686,7 @@
     // they count for someone the Report shows.
     function historyOn(date) {
         var batches = versionsOn(date);
-        if (usesDefault() && peopleInOccupations().some(function (e) { return usesDefaultFor(e.code) && touchedBy(e, date, DEFAULT_VERSION); })) batches = batches.concat([DEFAULT_VERSION]);
+        if (usesDefault() && peopleInOccupations().some(function (e) { return usesDefaultFor(e.code, date) && touchedBy(e, date, DEFAULT_VERSION); })) batches = batches.concat([DEFAULT_VERSION]);
         return batches;
     }
 
@@ -745,7 +748,7 @@
             DAY_NAMES[fromISO(date).getDay()] + ', ' + shortDate(date) + ' · ' + batches.length + ' changes' + (occ ? ' · ' + occ : '');
         historyModal.querySelector('#importHistoryHead').innerHTML = '<tr><th>Name</th>' + batches.map(function (b, i) {
             if (b === DEFAULT_VERSION) {
-                return '<th class="is-current">#' + (i + 1) + ' · Default Hours · now<small>Project Work Hours</small></th>';
+                return '<th class="is-current">#' + (i + 1) + ' · Default Hours · now<small>Project Occupation</small></th>';
             }
             var who = accountOf(b.by, b.role);
             var tip = b.file || (b.note ? 'Note: ' + b.note : '');
@@ -2731,7 +2734,7 @@
         }
         resolveToday(data);
 
-        // With the occupation each has in this project (moved on its Work Hours page, else their own).
+        // With the occupation each has in this project (moved on its Occupation page, else their own).
         reportEmployees = data.projectEmployees(projectContext);
         // Employee report: the same table, narrowed to one person.
         if (employeeCode) {

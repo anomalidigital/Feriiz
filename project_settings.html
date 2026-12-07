@@ -4,139 +4,145 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Feriiz - Work Hours</title>
+    <title>Feriiz - Occupation</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.154">
-    <link rel="stylesheet" href="assets/css/style.css?v=3.7.154">
+    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.155">
+    <link rel="stylesheet" href="assets/css/style.css?v=3.7.155">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" defer></script>
-    <script src="assets/js/data.js?v=3.7.154" defer></script>
-    <script src="assets/js/app.js?v=3.7.154" defer></script>
+    <script src="assets/js/data.js?v=3.7.155" defer></script>
+    <script src="assets/js/app.js?v=3.7.155" defer></script>
+    <script src="assets/js/occupation-assign.js?v=3.7.155" defer></script>
 </head>
 
-<!-- A project's Settings (Baldy, 10-11-2026): its Default Hours. The Public Holidays panel beside them
-     (09-11 to 10-11-2026) is gone: red dates are Request Templates again, given with Assign
-     Request ("yang holiday itu di apus, dan ini kita kembaliin lagi ke assign request").
-     - Default Hours ("Per occupations" taken off the title, 10-11-2026): every occupation of the employees assigned to the project, a
-       row each and a field per day written hours/overtime, as Arcon's sheet (Baldy, 10-11-2026:
-       "jangan all occupation… tunjukin semua aja… berdasarkan employee yang di assign di project").
-       An occupation never set here, e.g. a new employee's, starts at 8/2 every day ("ketika
-       occupations nya ada yang baru dia set default nya 8/2 semua dari minggu sampe sabtu"); since
-       18-11-2026 at the project's Working Day (Project Detail: the Working Hour from its Working
-       Time and its Overtime; "ketika ada occupation baru di sana dia waktu nya lansung mengikuti
-       working day dari project nya"), 8/2 for 08:00-17:00.
-       Saved as defaultHours.occupations; the Report, its print and Attendance read them through
-       FERIIZ_DATA.defaultHoursOf. The project form has none since 10-11-2026 ("karna udah ada di
-       dalam setiap project, maka ini di hapus yang ada di form nya").
-     - Manage Occupations (17-11-2026; Baldy: "di project setting tambahin manage occupation, jadi
-       bisa add occupation, nah ini sistem nya kita buat sama seperti manage employee di project
-       activity, nah bedanya paling ini ga bisa import code aja"): the Manage Employee dialog of
-       Activity for occupations, without Import Code. The rows are the project's occupations
-       (FERIIZ_DATA.projectOccupations): the ones saved there and always those of its employees.
-       One its employees have can be unticked, but Save Changes does not take it off: the footer
-       says to take those employees off first ("kalau misal ada yang di unassign itu tinggal kasih
-       peringatan ketika dia save", then "menurutku ga bisa di remove ya, paling take off dulu
-       employee nya, baru occupation nya"), and OK ticks it again. An employee assigned on
-       Activity whose occupation the project does not have adds it here (addProjectOccupations),
-       a row at the project's Working Day.
-     - Use Default Hours in this project (13-11-2026; the meeting of 10-11-2026, 00:28:02 and
-       01:11:50: "paling bawah nanti ada checklist… use this default", per project; Baldy: "buat
-       internal juga mereka mau ada default juga bukan hanya untuk client"): saved with the hours
-       as defaultHours.useInReport. Ticked, every day with a log in counts its occupation's hours
-       and overtime here as its newest data, over any import or Add Hours ("set default itu yang
-       paling teratas"), in the Report and in both prints (report.js, applyDefault). -->
-<!-- Work Hours (24-11-2026; "Settings" until then). Baldy, after briefing Pak Stef: "sub page nya
-     pertama coba kamu ubah dari settings ke > Time atau apa yang bagus ya"; the page holds the
-     project's hours, so Work Hours (jam kerja), plainer than Time. Not loud ("gausah blak blakan
-     secara desain"): the project form's grey section bars, the same fields.
-     - Project Detail is as it was (Baldy, 24-11-2026: "ini working time dan working day itu
-       balikin ke form project detail", then "tampilan awal kayanya ga gini deh coba cek yang
-       lama... makesure"): Working Time, Working Day, Check In/Out Tolerance and Penalty &
-       Config are there, as live. Here: the Default Hours, which start at that Working Day.
-     - Default Hours: a tick per occupation (Pak Stef: "chclist per occupation, jadi yang di
-       chechlist dia lah occupation yang akan menggunakan set default untuk sistem absensi"),
-       instead of one "Use Default Hours in this project" for all. A ticked occupation counts its
-       hours in attendance (the Report and both prints) on every day with a log in; the others
-       count their real logs. Every row's hours still go to the Client print.
-     - Each occupation lists its people ("tambahin dropdown di setiap occupations nya itu kaya ada
-       daftar orang nya"), and a person can be moved to another occupation in this project only
-       ("secara master nya dia tetep misal nya sebagai tukang kayu… tapi dia di assign ke tukang
-       baru"): occupationOverrides, read through FERIIZ_DATA.projectOccupationOf by the Report,
-       its print, Activity and Attendance. Their own occupation on Employees stays.
-     Everything waits for Save in the save bar, as before. -->
+<!-- A project's Occupation page (Projects > a project > Occupation). "Settings" from 10-11-2026,
+     "Work Hours" from 24-11, Occupation since 30-11 (Baldy: "ini name sub pages nya ubah jadi
+     occupation aja deh").
+     Laid out as the whiteboard of 07-12-2026 drew it (Baldy: "di pages occupation ada revisi ni,
+     dan tampilan nya jadi seperti ini"):
+     - The title with Manage Occupations beside it ("bisa assign + create occupation"): which
+       occupations the project has, with a Create Occupation button inside it ("untuk create new
+       occupation itu ada di dalam manage occupation dan ada botton nya").
+     - A row per occupation: its name and how many of the project's employees have it, a count
+       that opens them ("tampilin tukang2 sama bisa assign tukang tp nggak bisa add baru":
+       assets/js/occupation-assign.js).
+     - A column per weekday, with a tick in its head and in every day. A ticked day shows the
+       occupation's Default Hours as the Report draws a day: hours / overtime over a log in and a
+       log out, and an edit beside the hours ("tombol edit di sebelah 8H/2H pakai icon kotak yang
+       ada pensil nya") that sets the log in and the log out; the hours and overtime come from
+       them, as with the Report's Add Log (02-12-2026). A day not ticked shows its box only. The
+       tick in a weekday's head ticks that day for every occupation.
+     What a tick does: on a ticked weekday, every day with a log in counts the occupation's
+     Default Hours in the Report and its prints, over an import or Add Log (report.js,
+     applyDefault); a day not ticked counts its real logs. Until 07-12-2026 that was one tick for
+     the project (13-11), then one per occupation (Pak Stef, 24-11), and the hours were typed as
+     8/2 per day. The Client print counts the hours on every day, ticked or not, as before.
+     Saved as defaultHours.occupations; FERIIZ_DATA.defaultDayOf reads them, and the older shapes.
+     The ticks and the edited hours wait for Save in the bar at the bottom, which is there only
+     with a change, and Cancel puts them back (Baldy, 30-11-2026: "kalau emang admin ada yang dia
+     edit… maka tombol save nya muncul, kalau misal cancel… maka berubah seperti semula").
+     Manage Occupations and the people of an occupation save in their own windows.
+     An occupation never saved here, e.g. one an employee brought (Activity > Manage Employees),
+     has no day ticked; a day ticked starts at the project's Working Day (Project Detail: its
+     Working Time, the log out later by its Overtime) and follows it until it is edited. -->
 <body data-page="project-settings">
     <!-- Sidebar -->
     <aside class="sidebar"></aside>
 
     <main class="main-content">
-        <div class="page-header">
-            <div>
-                <div class="breadcrumb feriiz-u-150">
-                    <a href="projects.html">Projects</a>
-                    <span>&gt;</span>
-                    <a href="project_employees.html" id="settingsProjectLink" data-project-name>Project</a>
-                    <span>&gt;</span>
-                    <span class="feriiz-u-057">Work Hours</span>
-                </div>
-                <h1 class="page-title">Work Hours</h1>
+        <div class="breadcrumb">
+            <a href="projects.html">Projects</a>
+            <span>&gt;</span>
+            <a href="project_employees.html" id="settingsProjectLink" data-project-name>Project</a>
+            <span>&gt;</span>
+            <span class="feriiz-u-057">Occupation</span>
+        </div>
+
+        <!-- The title and, beside it, Manage Occupations: the page's one action, as Manage Employees
+             on Activity. -->
+        <div class="page-header flex-wrap">
+            <h1 class="page-title occ-page-title">Occupation
+                <button type="button" class="tpl-help" data-bs-toggle="tooltip" aria-label="About this page"
+                    data-bs-title="Tick a day for an occupation to count its Default Hours there: every day with a log in then counts these hours and overtime in the Report and its print, over an import or Add Log. A day not ticked counts its real logs. The Client print counts Default Hours on every day.">
+                    <i class="fa-regular fa-circle-question" aria-hidden="true"></i></button></h1>
+            <div class="page-actions feriiz-u-065">
+                <button class="btn btn-primary feriiz-u-245" type="button" id="occManageBtn" hidden>Manage Occupations</button>
             </div>
         </div>
 
-        <!-- Laid out again on 18-11-2026 (Baldy: "secara Ui kaya ada project settings ini kaya kurang
-             rapi"; the hours are the project's, a sub page because they do not fit in Project Detail:
-             "harusnya juga mau di project detail cuma ga muat... jadi di jadiin sub pages"). Four
-             groups: the title with the project's Working Day; the option and a key to the figures;
-             the table, as wide as its columns; a save bar at the bottom of the screen that comes only
-             with unsaved changes (Polaris' contextual save bar: Save / Discard, a warning on leaving).
-             One blue button (Save); a figure the same as the Working Day is grey, a row's own dark
-             with a reset to the Working Day on its row (the inherited-value pattern), what is not
-             saved yet blue. Up / Down / Enter move between rows as in a sheet. No link to here from
-             Project Detail: the project's own menu (Settings) is the way in (Baldy, 18-11-2026:
-             "ini harusnya tidak ada disini sih, secara design sistem ini aneh"). -->
-        <!-- The project's settings on one page (Baldy, 18-11-2026: "Check In/Out Tolerance, working time,
-             dan working day nya kamu taro di settings coba deh karna biar selaras, jadi nanti di project
-             detail nya cuma yang seadanya"). Laid out as Baldy drew it (18-11-2026: "kiri atas itu
-             working time dan day, nah terus kanan nya tolerance, dan bawah paling default hour nya
-             aja... biar tidak ada space yang kosong"): the two small cards side by side on top, the
-             Default Hours across the whole width under them; stacked on a phone. One save bar for the whole page, at the bottom of the screen
-             only while something is not saved (Polaris' contextual save bar): how many changes wait,
-             Discard, Save. Baldy missed it at first ("di settigs tidak ada save nya, kamu lupa ?")
-             and, told why, kept it: "nice ide, boleh kaya gitu deh" (18-11-2026). -->
-        <div class="settings-layout wh-layout">
-            <section class="settings-panel wh-card occ-panel" aria-labelledby="occHoursTitle">
-                <div class="wh-bar occ-bar">
-                    <h2 class="wh-bar-title" id="occHoursTitle">Default Hours
-                        <button type="button" class="tpl-help" data-bs-toggle="tooltip" aria-label="About Default Hours"
-                            data-bs-title="Each occupation&#39;s hours and overtime per weekday, written hours/overtime, like 8/2; 0 leaves that day to its real logs. Grey figures are the Working Day; dark ones are the occupation&#39;s own.">
-                            <i class="fa-regular fa-circle-question" aria-hidden="true"></i></button></h2>
-                    <button class="btn btn-outline btn-sm occ-manage-btn" type="button" id="occManageBtn" hidden>
-                        <i class="fa-solid fa-list-check" aria-hidden="true"></i> Manage Occupations</button>
+        <section class="occ-card" aria-label="Default Hours of each occupation, per weekday">
+            <div class="occ-hours" id="occHours" aria-busy="true">
+                <div class="occ-skeleton" aria-hidden="true">
+                    <div class="occ-skeleton-row"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+                    <div class="occ-skeleton-row"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+                    <div class="occ-skeleton-row"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+                    <div class="occ-skeleton-row"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
                 </div>
-                <div class="occ-intro" id="occIntro" hidden>
-                    <p class="occ-intro-text">Every occupation starts at the project&#39;s Working Day (Project Detail). A ticked occupation counts these hours in attendance on each day with a log in; the others count their real logs. The Client print always uses them.</p>
-                    <span class="occ-use-count" id="occUseCount" aria-live="polite"></span>
-                </div>
-                <div class="occ-hours" id="occHours" aria-busy="true">
-                    <div class="occ-skeleton" aria-hidden="true">
-                        <div class="occ-skeleton-row"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-                        <div class="occ-skeleton-row"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-                        <div class="occ-skeleton-row"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-                        <div class="occ-skeleton-row"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-                    </div>
-                    <span class="visually-hidden">Loading occupations…</span>
-                </div>
-            </section>
-        </div>
-        <div class="occ-savebar settings-savebar" id="occSaveBar" hidden>
-            <span class="occ-savebar-status" id="occSaveStatus" role="status" aria-live="polite">Unsaved changes</span>
-            <button class="btn btn-outline btn-sm" type="button" id="occDiscardBtn">Discard</button>
+                <span class="visually-hidden">Loading occupations…</span>
+            </div>
+        </section>
+        <!-- There only with a change: Cancel puts it all back, Save keeps it (30-11-2026). -->
+        <div class="occ-savebar" id="occSaveBar" hidden>
+            <span class="occ-savebar-status" id="occSaveStatus" role="status" aria-live="polite"></span>
+            <button class="btn btn-outline btn-sm" type="button" id="occDiscardBtn">Cancel</button>
             <button class="btn btn-primary btn-sm" type="button" id="occSaveBtn">Save</button>
         </div>
-        <div class="feriiz-u-032">version : 3.7.154</div>
+        <div class="feriiz-u-032">version : 3.7.155</div>
     </main>
 
+    <!-- A ticked day's edit, laid out as the Report's Add Log (07-12-2026): its log in and log out,
+         then Working Hour and Overtime, which the times fill; typed, they are the day's own and the
+         times stay. Working Hour is red under the project's working hours. Apply puts it in the
+         table; the page's Save keeps it. -->
+    <div class="modal-overlay report-fix-modal" id="occEditModal" role="dialog" aria-modal="true" aria-labelledby="occEditTitle">
+        <div class="report-fix-card">
+            <div class="report-fix-header">
+                <h2 id="occEditTitle">Default Hours</h2>
+                <button class="modal-close-btn" type="button" id="occEditClose" aria-label="Close">&times;</button>
+            </div>
+            <div class="report-fix-body">
+                <div class="report-fix-summary">
+                    <div>
+                        <span>Occupation</span>
+                        <strong id="occEditOcc">-</strong>
+                    </div>
+                    <div>
+                        <span>Day</span>
+                        <strong id="occEditDay">-</strong>
+                    </div>
+                </div>
+                <div class="report-fix-pair">
+                    <div>
+                        <label class="report-fix-label" for="occEditIn">Log In</label>
+                        <input type="text" data-time inputmode="numeric" maxlength="5" autocomplete="off" id="occEditIn" class="report-fix-input" placeholder="08:00">
+                    </div>
+                    <div>
+                        <label class="report-fix-label" for="occEditOut">Log Out</label>
+                        <input type="text" data-time inputmode="numeric" maxlength="5" autocomplete="off" id="occEditOut" class="report-fix-input" placeholder="17:00">
+                    </div>
+                </div>
+                <div class="report-fix-pair">
+                    <div>
+                        <label class="report-fix-label" for="occEditHours">Working Hour</label>
+                        <input type="text" inputmode="decimal" maxlength="5" autocomplete="off" id="occEditHours" class="report-fix-input" placeholder="0">
+                    </div>
+                    <div>
+                        <label class="report-fix-label" for="occEditOt">Overtime</label>
+                        <input type="text" inputmode="numeric" maxlength="2" autocomplete="off" id="occEditOt" class="report-fix-input" placeholder="0">
+                    </div>
+                </div>
+            </div>
+            <div class="report-fix-footer">
+                <button class="btn btn-outline" type="button" id="occEditCancel">Cancel</button>
+                <button class="btn btn-primary" type="button" id="occEditApply">Apply</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Manage Occupation: the Manage Employee dialog of Activity (project_employees.html), its
-         classes and words, for the project's occupations; no Import Code. -->
+         classes and words, for the project's occupations. Where that one has Import Code, this
+         one has Create Occupation (07-12-2026): a button of its own, not a line that only shows
+         while typing in the search. -->
     <div class="modal-overlay" id="manageOccModal" role="dialog" aria-modal="true" aria-labelledby="manageOccTitle">
         <div class="modal-card feriiz-u-267">
             <div class="modal-header feriiz-u-268">
@@ -144,7 +150,7 @@
                 <button class="modal-close feriiz-u-195" type="button" id="manageOccClose" aria-label="Close">&times;</button>
             </div>
             <div class="modal-body feriiz-u-269">
-                <div class="feriiz-u-270">
+                <div class="feriiz-u-270 manage-toolbar">
                     <select id="occAssignedFilter" class="feriiz-u-271" aria-label="Show">
                         <option value="all" class="feriiz-u-044">All</option>
                         <option value="assigned" class="feriiz-u-044">Assigned</option>
@@ -156,6 +162,19 @@
                             autocomplete="off" class="feriiz-u-274">
                         <div class="search-autocomplete" id="occSearchAutocomplete"></div>
                     </div>
+                    <button type="button" id="occCreateBtn" class="feriiz-u-275 manage-add-btn" aria-expanded="false" aria-controls="occCreatePanel">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i> Create Occupation</button>
+                </div>
+                <!-- Create Occupation: the name, right here; the new occupation is ticked in the list. -->
+                <div class="manage-create" id="occCreatePanel" hidden>
+                    <label class="manage-create-label" for="occCreateName">New occupation</label>
+                    <div class="manage-create-row">
+                        <input type="text" id="occCreateName" class="manage-create-input" placeholder="Occupation name" maxlength="60" autocomplete="off"
+                            aria-describedby="occCreateError">
+                        <button type="button" class="btn btn-primary" id="occCreateAdd">Create</button>
+                        <button type="button" class="btn btn-outline" id="occCreateCancel">Cancel</button>
+                    </div>
+                    <p class="manage-create-error" id="occCreateError" role="alert" hidden></p>
                 </div>
                 <div class="feriiz-u-276">
                     <div class="feriiz-u-277">
@@ -195,24 +214,28 @@
                 if (window.FeriizNotify) FeriizNotify.warning(text, title || 'Not saved');
             }
 
-            /* ---------- Default Hours per Occupation ---------- */
+            function $(id) { return document.getElementById(id); }
+
+            /* ---------- The table: an occupation's Default Hours, a tick per weekday ----------
+               The whiteboard of 07-12-2026. Each day of each occupation is a tick; ticked, it shows
+               its hours / overtime, an edit, and its log in over its log out, as the Report draws a
+               day. The hours and overtime come from the two times (FERIIZ_DATA.hoursFromTimes: up
+               to the project's working hours, the rest overtime). The tick in a weekday's head
+               ticks that day for every occupation. Nothing is kept until Save. */
             var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
             var DAY_NAMES = { Sun: 'Sunday', Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday' };
             var projectOccupations = [];          // [{ name, people }]: the project's occupations
             var people = {};                      // occupation (lower-case) -> how many of its employees have it
             var projectPeople = [];               // the project's employees, their own records
-            var draftMoves = {};                  // employee code -> occupation chosen here, not saved yet
-            var openPeople = {};                  // occupation -> true while its people are shown
+            var cells = {};                       // occupation -> { Sun: { use, in, out, work?, ot? }, ... } as the page shows them
+            var editHoursTyped = false;           // Working Hour or Overtime typed in the edit since its times changed
+            var saved = {};                       // occupation -> { Sun: FERIIZ_DATA.defaultDayOf(...) }: the same as saved
+            var editing = null;                   // { name, d }: the day whose edit window is open
 
             function lowerName(s) { return String(s || '').trim().toLowerCase(); }
 
-            // A person's occupation in this project as saved (moved here, else their own) and as the
-            // page shows it now, with what is chosen and not saved yet.
-            function savedOccupationOf(emp) { return window.FERIIZ_DATA.projectOccupationOf(project, emp); }
-
-            function occupationOf(emp) {
-                return Object.prototype.hasOwnProperty.call(draftMoves, emp.code) ? draftMoves[emp.code] : savedOccupationOf(emp);
-            }
+            // A person's occupation in this project: where the project moved them, else their own.
+            function occupationOf(emp) { return window.FERIIZ_DATA.projectOccupationOf(project, emp); }
 
             function countPeople() {
                 people = {};
@@ -226,18 +249,8 @@
 
             function peopleText(n) { return n + (n === 1 ? ' employee' : ' employees'); }
 
-            function peopleIn(name) {
-                return projectPeople.filter(function (e) { return lowerName(occupationOf(e)) === lowerName(name); })
-                    .sort(function (a, b) { return a.name.localeCompare(b.name); });
-            }
-
-            // How many people are in another occupation than saved.
-            function movesChanged() {
-                return projectPeople.filter(function (e) { return occupationOf(e) !== savedOccupationOf(e); }).length;
-            }
-
-            // The rows: the project's occupations (the ones ticked in Manage Occupations and those its
-            // employees have here, moves not saved yet too), A to Z, each with its people.
+            // The rows: the project's occupations (Manage Occupations, and those its employees have
+            // here), A to Z, each with how many people.
             function loadProjectOccupations() {
                 countPeople();
                 var seen = {};
@@ -252,397 +265,420 @@
             }
 
             function savedOccupations() {
-                var saved = {};
-                ((project.defaultHours || {}).occupations || []).forEach(function (o) { saved[o.occupation] = o; });
-                return saved;
+                var rows = {};
+                ((project.defaultHours || {}).occupations || []).forEach(function (o) { rows[o.occupation] = o; });
+                return rows;
             }
 
-            // "8/2" -> { work: 8, ot: 2 }; "8" -> 8 and no overtime; empty -> 0; anything else -> null.
-            function readDayPair(text) {
-                var t = String(text || '').trim().replace(/,/g, '.');
-                if (!t) return { work: 0, ot: 0 };
-                var m = /^(\d+(?:\.\d+)?)(?:\s*\/\s*(\d+(?:\.\d+)?))?$/.exec(t);
-                return m ? { work: Number(m[1]), ot: m[2] ? Number(m[2]) : 0 } : null;
+            // "8h", "7.5h": as the Report writes hours.
+            function hourText(h) {
+                var n = Math.round((Number(h) || 0) * 100) / 100;
+                return (n > 0 ? String(n) : '0') + 'h';
             }
 
-            // The project's Working Day as "8/2", as the Working Time card has it now (typed, not
-            // saved yet, counts; what cannot be read keeps the saved one).
-            function workingDayText() { return dayPairText(currentWorkingDay()); }
+            function hoursText(h) { return hourText(h.work) + ' / ' + hourText(h.ot); }
 
-            function dayPairText(d) {
-                var work = Number(d && d.work) || 0;
-                var ot = Number(d && d.ot) || 0;
-                return work ? work + (ot ? '/' + ot : '') : '0';
+            // An occupation's seven days as the page shows them, read from what is saved the first
+            // time (one never saved: no day ticked, each at the project's Working Day).
+            function modelFor(name) {
+                if (!cells[name]) {
+                    cells[name] = {};
+                    saved[name] = {};
+                    DAYS.forEach(function (d) {
+                        var day = window.FERIIZ_DATA.defaultDayOf(project, name, d);
+                        saved[name][d] = day;
+                        cells[name][d] = { use: day.use, in: day.in, out: day.out };
+                        if (day.own) { cells[name][d].work = day.work; cells[name][d].ot = day.ot; }
+                    });
+                }
+                return cells[name];
             }
 
-            // What is typed and not saved yet: occupation -> { day: text }, and occupation -> its tick.
-            // It outlives a new render, e.g. after Manage Occupations.
-            var draft = {};
-            var draftUse = {};
-
-            // Does the occupation count its Default Hours in attendance, as saved / as ticked now?
-            function savedUseOf(name) { return window.FERIIZ_DATA.usesDefaultHours(project, name); }
-
-            function useOf(name) {
-                return Object.prototype.hasOwnProperty.call(draftUse, name) ? draftUse[name] : savedUseOf(name);
+            function cellChanged(name, d) {
+                var c = modelFor(name)[d];
+                var s = saved[name][d];
+                var ownNow = c.work != null ? c.work + '/' + c.ot : '';
+                var ownSaved = s.own ? s.work + '/' + s.ot : '';
+                return c.use !== s.use || c.in !== s.in || c.out !== s.out || ownNow !== ownSaved;
             }
 
-            function setUse(name, on) {
-                if (on === savedUseOf(name)) delete draftUse[name];
-                else draftUse[name] = on;
+            // How many days of the occupations shown are not as saved.
+            function changesCount() {
+                var n = 0;
+                projectOccupations.forEach(function (o) { DAYS.forEach(function (d) { if (cellChanged(o.name, d)) n++; }); });
+                return n;
             }
 
-            // A figure is grey when it is the project's Working Day, dark when the row has its own.
-            function followsWorkingDay(text) {
-                var pair = readDayPair(text);
-                var day = currentWorkingDay();
-                return Boolean(pair && pair.work === day.work && pair.ot === day.ot);
+            // What a day counts: its log in and log out by the project's working time. A day saved
+            // in hours before 07-12-2026 ("8/2") keeps them until its times are edited.
+            function hoursOfCell(name, d) {
+                var c = modelFor(name)[d];
+                var s = saved[name][d];
+                if (c.work != null) return { work: c.work, ot: c.ot };
+                if (s.hours && c.in === s.in && c.out === s.out) return { work: s.work, ot: s.ot };
+                return window.FERIIZ_DATA.hoursFromTimes(project, c.in, c.out);
             }
 
-            // The occupations a person can be moved to: the project's, then the rest of the list on
-            // Employees > Occupations (one of those joins the project with the person).
-            function moveOptions(selected) {
-                var have = {};
-                var inProject = projectOccupations.map(function (o) { have[lowerName(o.name)] = true; return o.name; });
-                var others = window.FERIIZ_DATA.occupationList().map(function (o) { return o.name; })
-                    .filter(function (n) { return !have[lowerName(n)]; });
-                function opt(n) { return '<option value="' + esc(n) + '"' + (n === selected ? ' selected' : '') + '>' + esc(n) + '</option>'; }
-                return '<optgroup label="In this project">' + inProject.map(opt).join('') + '</optgroup>' +
-                    (others.length ? '<optgroup label="Other occupations">' + others.map(opt).join('') + '</optgroup>' : '');
+            // A weekday over the occupations shown: ticked for all, for some, for none.
+            function dayTicks(d) {
+                var on = 0;
+                projectOccupations.forEach(function (o) { if (modelFor(o.name)[d].use) on++; });
+                return { all: on > 0 && on === projectOccupations.length, some: on > 0 && on < projectOccupations.length };
             }
 
-            // A person in an occupation's list: who, their own occupation when moved here (yellow, as
-            // a change), the way back to it, and where they are in this project (blue while not saved).
-            function personRow(e) {
-                var now = occupationOf(e);
-                var own = e.occupation || '';
-                var moved = now !== own;
-                return '<div class="occ-person' + (moved ? ' is-moved' : '') + (now !== savedOccupationOf(e) ? ' is-dirty' : '') + '">' +
-                    '<img class="occ-person-avatar" src="' + window.FERIIZ_DATA.initialsAvatar(e.name) + '" alt="">' +
-                    '<span class="occ-person-name">' + esc(e.name) + '<small>' + esc(e.code) + '</small>' +
-                        (moved ? '<span class="occ-person-meta"><span class="occ-person-own">Own: ' + esc(own || 'none') + '</span>' +
-                            (own ? '<button type="button" class="occ-person-back" data-unmove="' + esc(e.code) + '" title="Back to ' + esc(own) + '"' +
-                                ' aria-label="Move ' + esc(e.name) + ' back to ' + esc(own) + '"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>' : '') +
-                        '</span>' : '') + '</span>' +
-                    '<select class="occ-person-move" data-move="' + esc(e.code) + '" aria-label="Occupation of ' + esc(e.name) + ' in this project">' +
-                        moveOptions(now) + '</select>' +
+            /* drawing */
+            function clockLine(kind, time) {
+                return '<div class="feriiz-u-141"><span>' +
+                    '<i class="fa-solid ' + (kind === 'in' ? 'fa-arrow-right-to-bracket feriiz-u-142' : 'fa-arrow-right-from-bracket feriiz-u-144') + '" aria-hidden="true"></i>' +
+                    '<span class="visually-hidden">' + (kind === 'in' ? 'Log in ' : 'Log out ') + '</span>' + esc(time) + '</span></div>';
+            }
+
+            // A day: its tick alone, or, ticked, its hours / overtime with the edit beside them and
+            // the tick, over its log in and its log out (the Report's day).
+            function cellHTML(name, d) {
+                var c = modelFor(name)[d];
+                var where = esc(name) + ', ' + DAY_NAMES[d];
+                var dirty = cellChanged(name, d) ? ' is-dirty' : '';
+                var tick = '<input type="checkbox" class="occ-cell-use" data-use' + (c.use ? ' checked' : '') +
+                    ' aria-label="Use Default Hours: ' + where + '" title="Use Default Hours on ' + DAY_NAMES[d] + '">';
+                if (!c.use) return '<label class="occ-cell' + dirty + '" data-day="' + d + '">' + tick + '</label>';
+                return '<div class="occ-cell is-on' + dirty + '" data-day="' + d + '">' +
+                    '<div class="occ-cell-top">' +
+                        '<span class="occ-cell-hours" title="Hours / overtime">' + hoursText(hoursOfCell(name, d)) + '</span>' +
+                        '<button type="button" class="occ-cell-edit" data-edit aria-haspopup="dialog" title="Edit"' +
+                            ' aria-label="Edit the Default Hours: ' + where + '"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></button>' +
+                        tick +
+                    '</div>' +
+                    '<div class="feriiz-u-140 occ-cell-logs">' + clockLine('in', c.in) + clockLine('out', c.out) + '</div>' +
                 '</div>';
             }
 
-            function peoplePanel(occ, id) {
-                var list = peopleIn(occ.name);
-                return '<div class="occ-people" id="' + id + '" role="group" aria-label="Employees in ' + esc(occ.name) + '">' +
-                    '<p class="occ-people-note">Moving someone changes their occupation in this project only. On Employees they keep their own.</p>' +
-                    (list.length ? '<div class="occ-people-list">' + list.map(personRow).join('') + '</div>'
-                                 : '<p class="occ-people-empty">No one has this occupation in this project. Move someone here from another occupation\'s list.</p>') +
+            // A row: the occupation, how many people have it here (the count opens them), its days.
+            function occupationRow(occ, anySaved) {
+                var name = occ.name;
+                var isNew = !savedOccupations()[name] && anySaved;
+                return '<div class="occ-hours-row is-occupation" data-occupation="' + esc(name) + '">' +
+                    '<div class="occ-hours-name"><span class="occ-hours-name-line">' +
+                        '<span class="occ-hours-name-text">' + esc(name) + '</span>' +
+                        '<button type="button" class="occ-count" data-people aria-haspopup="dialog" title="' + peopleText(occ.people) + ': show and assign"' +
+                            ' aria-label="' + peopleText(occ.people) + ' in ' + esc(name) + '. Show and assign">' +
+                            '<i class="fa-solid fa-user-group" aria-hidden="true"></i><span>' + occ.people + '</span></button>' +
+                        (isNew ? '<span class="occ-hours-new">New</span>' : '') +
+                    '</span></div>' +
+                    DAYS.map(function (d) { return cellHTML(name, d); }).join('') +
                 '</div>';
             }
 
-            // A row per occupation: its tick, its name and people (a list that opens), then a field per
-            // day. One never saved here starts at the project's Working Day every day and says "New",
-            // once the project has saved any.
-            function occupationRow(occ, saved, anySaved, index) {
-                var entry = saved[occ.name];
-                var isNew = !entry && anySaved;
-                var typed = draft[occ.name] || {};
-                var used = useOf(occ.name);
-                var open = Boolean(openPeople[occ.name]);
-                var panelId = 'occPeople' + index;
-                return '<div class="occ-hours-row is-occupation' + (used ? ' is-used' : '') + '" data-occupation="' + esc(occ.name) + '">' +
-                    '<label class="occ-hours-use" title="Count these hours in attendance">' +
-                        '<input class="form-check-input" type="checkbox" data-use' + (used ? ' checked' : '') +
-                        ' aria-label="' + esc(occ.name) + ' counts its Default Hours in attendance"></label>' +
-                    '<div class="occ-hours-name"><span class="occ-hours-name-line"><span class="occ-hours-name-text">' + esc(occ.name) + '</span>' +
-                        (isNew ? '<span class="occ-hours-new">New</span>' : '') + '</span>' +
-                        '<button type="button" class="occ-people-btn" data-people aria-expanded="' + open + '" aria-controls="' + panelId + '">' +
-                            (occ.people ? peopleText(occ.people) : 'No employees') +
-                            ' <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button></div>' +
-                    DAYS.map(function (day) {
-                        // a row never saved follows the Working Day, also one typed and not saved yet
-                        var savedText = entry ? dayPairText(window.FERIIZ_DATA.defaultHoursOf(project, occ.name, day)) : workingDayText();
-                        var value = Object.prototype.hasOwnProperty.call(typed, day) ? typed[day] : savedText;
-                        return '<input type="text" class="occ-hours-day" data-day="' + day + '" value="' + esc(value) +
-                            '" data-saved="' + esc(savedText) + '" placeholder="' + workingDayText() + '" inputmode="decimal" autocomplete="off"' +
-                            ' aria-label="' + esc(occ.name) + ', ' + DAY_NAMES[day] + ', hours/overtime">';
+            function headHTML() {
+                return '<div class="occ-hours-row is-head">' +
+                    '<span class="occ-hours-head-name">Name</span>' +
+                    DAYS.map(function (d) {
+                        return '<label class="occ-day-head"><span>' + d + '</span>' +
+                            '<input type="checkbox" data-day-all="' + d + '" title="Tick ' + DAY_NAMES[d] + ' for every occupation"' +
+                            ' aria-label="Use Default Hours on ' + DAY_NAMES[d] + ' for every occupation"></label>';
                     }).join('') +
-                    '<span class="occ-hours-action"><button type="button" class="occ-reset" data-reset hidden' +
-                        ' aria-label="Reset ' + esc(occ.name) + ' to the Working Day" title="Reset to the Working Day">' +
-                        '<i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button></span>' +
-                '</div>' + (open ? peoplePanel(occ, panelId) : '');
+                '</div>';
             }
 
             function emptyState() {
                 return '<div class="occ-empty">' +
                     '<span class="occ-empty-icon" aria-hidden="true"><i class="fa-solid fa-briefcase"></i></span>' +
                     '<p class="occ-empty-title">No occupations in this project yet</p>' +
-                    '<p class="occ-empty-text">Add the occupations this project uses. An employee assigned here brings theirs too, at the project\'s Working Day.</p>' +
-                    '<button class="btn btn-primary btn-sm" type="button" data-manage-occupations>' +
-                        '<i class="fa-solid fa-list-check" aria-hidden="true"></i> Manage Occupations</button>' +
+                    '<p class="occ-empty-text">Add the occupations this project uses. An employee assigned to it brings theirs too.</p>' +
+                    '<button class="btn btn-primary btn-sm" type="button" data-manage-occupations>Manage Occupations</button>' +
                 '</div>';
             }
 
-            function renderOccupationHours() {
-                var box = document.getElementById('occHours');
+            function renderTable() {
+                var box = $('occHours');
                 box.removeAttribute('aria-busy');
-                // Empty, the one way on is the button in the middle; the head's would say it twice.
-                document.getElementById('occManageBtn').hidden = !projectOccupations.length;
-                document.getElementById('occIntro').hidden = !projectOccupations.length;
                 if (!projectOccupations.length) {
                     box.innerHTML = emptyState();
-                    refreshFields();
+                    refreshBars();
                     return;
                 }
-                var saved = savedOccupations();
-                var anySaved = Object.keys(saved).length > 0;
-                var head = '<div class="occ-hours-row is-head">' +
-                    '<label class="occ-hours-use" title="Tick or untick every occupation">' +
-                        '<input class="form-check-input" type="checkbox" data-use-all aria-label="Every occupation counts its Default Hours in attendance"></label>' +
-                    '<span class="occ-hours-head-name" aria-hidden="true">' + projectOccupations.length + (projectOccupations.length === 1 ? ' occupation' : ' occupations') + '</span>' +
-                    DAYS.map(function (d) { return '<span aria-hidden="true">' + d + '</span>'; }).join('') + '<span></span></div>';
-                box.innerHTML = head + projectOccupations.map(function (occ, i) { return occupationRow(occ, saved, anySaved, i); }).join('');
-                refreshFields();
+                var anySaved = Object.keys(savedOccupations()).length > 0;
+                box.innerHTML = headHTML() + projectOccupations.map(function (occ) { return occupationRow(occ, anySaved); }).join('');
+                refreshHead();
+                refreshBars();
             }
 
-            // The box over the ticks (all, none or some) and how many occupations count their hours.
-            function refreshUse() {
-                var all = document.querySelector('#occHours [data-use-all]');
-                var on = projectOccupations.filter(function (o) { return useOf(o.name); }).length;
-                if (all) {
-                    all.checked = on > 0 && on === projectOccupations.length;
-                    all.indeterminate = on > 0 && on < projectOccupations.length;
-                }
-                document.getElementById('occUseCount').textContent = on
-                    ? on + ' of ' + projectOccupations.length + ' use them in attendance'
-                    : 'None use them in attendance';
+            function rowOf(name) {
+                return document.querySelector('#occHours .occ-hours-row[data-occupation="' + CSS.escape(name) + '"]');
             }
 
-            // Each field grey or dark and blue while not saved; a row with its own hours offers its
-            // reset; the save bar comes with the first change and says how many wait.
-            function refreshFields() {
-                var changes = 0;
-                document.querySelectorAll('#occHours .occ-hours-row.is-occupation').forEach(function (row) {
-                    var own = false;
-                    row.querySelectorAll('.occ-hours-day').forEach(function (input) {
-                        var dirty = !samePair(input.value, input.dataset.saved);
-                        var same = followsWorkingDay(input.value);
-                        if (dirty) changes++;
-                        if (!same) own = true;
-                        input.classList.toggle('is-dirty', dirty);
-                        input.classList.toggle('is-working-day', same);
-                    });
-                    row.querySelector('[data-reset]').hidden = !own;
+            // One day drawn again after a change; the cursor back on its tick or its edit.
+            function refreshCell(name, d, focus) {
+                var row = rowOf(name);
+                var old = row && row.querySelector('.occ-cell[data-day="' + d + '"]');
+                if (!old) return;
+                var holder = document.createElement('div');
+                holder.innerHTML = cellHTML(name, d);
+                var cell = holder.firstChild;
+                old.parentNode.replaceChild(cell, old);
+                var target = focus === 'edit' ? cell.querySelector('[data-edit]') : focus === 'use' ? cell.querySelector('[data-use]') : null;
+                if (target) target.focus();
+            }
+
+            // Each weekday's own tick: all, some (a line) or none of the occupations.
+            function refreshHead() {
+                DAYS.forEach(function (d) {
+                    var box = document.querySelector('#occHours [data-day-all="' + d + '"]');
+                    if (!box) return;
+                    var ticks = dayTicks(d);
+                    box.checked = ticks.all;
+                    box.indeterminate = ticks.some;
                 });
-                projectOccupations.forEach(function (o) { if (useOf(o.name) !== savedUseOf(o.name)) changes++; });
-                changes += movesChanged();
-                refreshUse();
-                var bar = document.getElementById('occSaveBar');
-                bar.classList.toggle('is-dirty', changes > 0);
-                bar.hidden = changes === 0;
-                document.getElementById('occSaveStatus').textContent =
-                    changes + (changes === 1 ? ' change not saved' : ' changes not saved');
-                return changes;
             }
 
-            // Reset: the row's days back to the Working Day (to save like any change).
-            function resetRow(button) {
-                var row = button.closest('.occ-hours-row');
-                var occupation = row.dataset.occupation;
-                var day = workingDayText();
-                var typed = draft[occupation] || (draft[occupation] = {});
-                row.querySelectorAll('.occ-hours-day').forEach(function (input) {
-                    input.value = day;
-                    input.classList.remove('is-invalid');
-                    typed[input.dataset.day] = day;
+            // Manage Occupations in the head (the empty page has its own), and the bar at the
+            // bottom: there only with a change.
+            function refreshBars() {
+                $('occManageBtn').hidden = !projectOccupations.length;
+                var n = changesCount();
+                var bar = $('occSaveBar');
+                bar.hidden = !n;
+                bar.classList.toggle('is-dirty', n > 0);
+                $('occSaveStatus').textContent = n + (n === 1 ? ' change not saved' : ' changes not saved');
+            }
+
+            function unsavedChanges() { return changesCount() > 0; }
+
+            /* ticking */
+            function tickCell(name, d, on) {
+                modelFor(name)[d].use = on;
+                refreshCell(name, d, 'use');
+                refreshHead();
+                refreshBars();
+            }
+
+            // The tick in a weekday's head: that day for every occupation.
+            function tickDay(d, on) {
+                projectOccupations.forEach(function (o) {
+                    if (modelFor(o.name)[d].use === on) return;
+                    modelFor(o.name)[d].use = on;
+                    refreshCell(o.name, d);
                 });
-                refreshFields();
-                var first = row.querySelector('.occ-hours-day');
-                if (first) first.focus();
+                refreshHead();
+                refreshBars();
             }
 
-            // Up / Down / Enter go to the same day on the row above or below, as in a sheet; a
-            // field's figure is selected when it is reached, so typing replaces it.
-            function onHoursKeydown(e) {
-                var input = e.target.closest('.occ-hours-day');
-                if (!input) return;
-                var down = e.key === 'ArrowDown' || (e.key === 'Enter' && !e.shiftKey);
-                var up = e.key === 'ArrowUp' || (e.key === 'Enter' && e.shiftKey);
-                if (!down && !up) return;
-                // the next occupation's row, past an open list of people
-                var next = input.closest('.occ-hours-row');
-                do { next = down ? next.nextElementSibling : next.previousElementSibling; }
-                while (next && !next.classList.contains('is-occupation'));
-                var target = next ? next.querySelector('[data-day="' + input.dataset.day + '"]') : null;
-                if (!target) return;
-                e.preventDefault();
-                target.focus();
+            /* a day's edit: its log in and log out */
+            function typedTime(id) {
+                return (window.FeriizTime && window.FeriizTime.clock($(id).value.trim())) || '';
             }
 
-            // "8 / 2" is the same as "8/2"; what cannot be read is compared as typed.
-            function samePair(a, b) {
-                var x = readDayPair(a);
-                var y = readDayPair(b);
-                if (!x || !y) return String(a || '').trim() === String(b || '').trim();
-                return x.work === y.work && x.ot === y.ot;
+            // '' for an empty field, a number, or null for one that is not a number.
+            function numberField(el) {
+                var text = el.value.trim().replace(',', '.');
+                if (!text) return '';
+                return /^\d+(\.\d+)?$/.test(text) ? Number(text) : null;
             }
 
-            function unsavedChanges() {
-                return document.getElementById('occSaveBar').classList.contains('is-dirty');
+            // Working Hour red under the project's working hours.
+            function refreshEditShort() {
+                var h = numberField($('occEditHours'));
+                $('occEditHours').classList.toggle('is-short', typeof h === 'number' && h < window.FERIIZ_DATA.projectWorkingDay(project).work);
             }
 
-            function onHoursInput(e) {
-                var input = e.target.closest('.occ-hours-day');
-                if (!input) return;
-                input.classList.remove('is-invalid');
-                var occupation = input.closest('.occ-hours-row').dataset.occupation;
-                (draft[occupation] || (draft[occupation] = {}))[input.dataset.day] = input.value;
-                refreshFields();
-            }
-
-            function discardChanges() {
-                draft = {};
-                draftUse = {};
-                draftMoves = {};
-                loadProjectOccupations();
-                renderOccupationHours();
-                if (window.FeriizNotify) FeriizNotify.info('The work hours are back as they were saved.', 'Changes discarded');
-            }
-
-            // A person to another occupation in this project (not saved yet); back to their own
-            // takes the move away.
-            function moveTo(code, occupation) {
-                var emp = null;
-                projectPeople.forEach(function (e) { if (e.code === code) emp = e; });
-                if (!emp || !occupation) return;
-                var from = occupationOf(emp);
-                if (occupation === savedOccupationOf(emp)) delete draftMoves[code];
-                else draftMoves[code] = occupation;
-                loadProjectOccupations();
-                renderOccupationHours();
-                // The focus stays in the list it left: the next person there, else its button.
-                var row = document.querySelector('#occHours .occ-hours-row[data-occupation="' + CSS.escape(from) + '"]');
-                var panel = row && row.nextElementSibling && row.nextElementSibling.classList.contains('occ-people') ? row.nextElementSibling : null;
-                var next = panel && panel.querySelector('select[data-move]');
-                (next || (row && row.querySelector('[data-people]')) || document.getElementById('occSaveBtn')).focus();
-                if (window.FeriizNotify) {
-                    FeriizNotify.info(emp.name + (occupation === (emp.occupation || '') ? ' is back in ' : ' moves to ') + occupation +
-                        ' in this project. Save to keep it.', 'Moved, not saved yet');
+            // The two times fill Working Hour and Overtime (as Add Log does); typed, those stay.
+            function refreshEditResult() {
+                var i = typedTime('occEditIn');
+                var o = typedTime('occEditOut');
+                if (i && o && o > i) {
+                    var h = window.FERIIZ_DATA.hoursFromTimes(project, i, o);
+                    $('occEditHours').value = String(h.work);
+                    $('occEditOt').value = String(h.ot);
+                    editHoursTyped = false;
+                } else if (!editHoursTyped) {
+                    $('occEditHours').value = '';
+                    $('occEditOt').value = '';
                 }
+                $('occEditHours').classList.remove('is-invalid');
+                $('occEditOt').classList.remove('is-invalid');
+                refreshEditShort();
             }
 
-            function togglePeople(button) {
-                var name = button.closest('.occ-hours-row').dataset.occupation;
-                openPeople[name] = !openPeople[name];
-                renderOccupationHours();
-                var again = document.querySelector('#occHours .occ-hours-row[data-occupation="' + CSS.escape(name) + '"] [data-people]');
-                if (again) again.focus();
+            function openEdit(name, d) {
+                var c = modelFor(name)[d];
+                editing = { name: name, d: d };
+                $('occEditOcc').textContent = name;
+                $('occEditDay').textContent = DAY_NAMES[d];
+                $('occEditIn').value = c.in;
+                $('occEditOut').value = c.out;
+                $('occEditIn').classList.remove('is-invalid');
+                $('occEditOut').classList.remove('is-invalid');
+                editHoursTyped = false;
+                refreshEditResult();
+                // A day with its own hours shows them, not what its times count.
+                var own = hoursOfCell(name, d);
+                $('occEditHours').value = String(own.work);
+                $('occEditOt').value = String(own.ot);
+                editHoursTyped = c.work != null;
+                refreshEditShort();
+                $('occEditModal').classList.add('show');
+                document.body.style.overflow = 'hidden';
+                $('occEditIn').focus();
+                $('occEditIn').select();
             }
 
-            // { value: [...] } to save, or { input, message } for the first field that is wrong.
-            function readOccupationHours() {
-                var value = [];
-                var rows = document.querySelectorAll('#occHours .occ-hours-row.is-occupation');
-                for (var r = 0; r < rows.length; r++) {
-                    var occupation = rows[r].dataset.occupation;
-                    var entry = { occupation: occupation, use: useOf(occupation), custom: true, daily: null, days: {} };
-                    for (var i = 0; i < DAYS.length; i++) {
-                        var input = rows[r].querySelector('[data-day="' + DAYS[i] + '"]');
-                        var pair = readDayPair(input.value);
-                        var name = occupation + ', ' + DAY_NAMES[DAYS[i]];
-                        if (!pair) return { input: input, message: name + ': write it as hours/overtime, like 8/2.' };
-                        if (pair.work + pair.ot > 24) return { input: input, message: name + ': hours and overtime add up to more than 24.' };
-                        if (!pair.work && pair.ot) return { input: input, message: name + ' has overtime but no hours.' };
-                        entry.days[DAYS[i]] = pair;
+            function closeEdit() {
+                if (!editing) return;
+                var at = editing;
+                editing = null;
+                $('occEditModal').classList.remove('show');
+                document.body.style.overflow = '';
+                var row = rowOf(at.name);
+                var button = row && row.querySelector('.occ-cell[data-day="' + at.d + '"] [data-edit]');
+                if (button) button.focus();
+            }
+
+            // Apply: the day takes the two times, in the table; the page's Save keeps it.
+            function applyEdit() {
+                if (!editing) return;
+                var inEl = $('occEditIn');
+                var outEl = $('occEditOut');
+                var i = typedTime('occEditIn');
+                var o = typedTime('occEditOut');
+                inEl.classList.toggle('is-invalid', !i);
+                outEl.classList.toggle('is-invalid', !o);
+                if (!i || !o) {
+                    (!i ? inEl : outEl).focus();
+                    warn('Write the time as hours:minutes, like 08:00.', 'Not set');
+                    return;
+                }
+                if (o <= i) {
+                    outEl.classList.add('is-invalid');
+                    outEl.focus();
+                    warn('The log out must be after the log in.', 'Not set');
+                    return;
+                }
+                // Working Hour and Overtime typed: the day's own when they are not what the times count.
+                var own = null;
+                if (editHoursTyped) {
+                    var hEl = $('occEditHours');
+                    var otEl = $('occEditOt');
+                    var h = numberField(hEl);
+                    var ot = numberField(otEl);
+                    if (ot === '') ot = 0;
+                    var badH = !(typeof h === 'number' && h <= 24);
+                    var badOt = !(typeof ot === 'number' && ot <= 24 && Math.floor(ot) === ot);
+                    hEl.classList.toggle('is-invalid', badH);
+                    otEl.classList.toggle('is-invalid', badOt);
+                    if (badH || badOt) {
+                        (badH ? hEl : otEl).focus();
+                        warn(badH ? 'Fill in the Working Hour, from 0 to 24.' : 'Overtime is whole hours, from 0 to 24: 1 or 2, not 1.5.', 'Not set');
+                        return;
                     }
-                    entry.daily = entry.days.Mon;
-                    value.push(entry);
+                    var counted = window.FERIIZ_DATA.hoursFromTimes(project, i, o);
+                    if (counted.work !== h || counted.ot !== ot) own = { work: h, ot: ot };
                 }
-                return { value: value };
+                var at = editing;
+                var c = modelFor(at.name)[at.d];
+                c.in = i;
+                c.out = o;
+                c.use = true;
+                if (own) { c.work = own.work; c.ot = own.ot; } else { delete c.work; delete c.ot; }
+                closeEdit();
+                refreshCell(at.name, at.d, 'edit');
+                refreshHead();
+                refreshBars();
             }
 
-            // Did the Default Hours (a figure or a tick) change?
-            function defaultHoursChanged() {
-                if (projectOccupations.some(function (o) { return useOf(o.name) !== savedUseOf(o.name); })) return true;
-                return Array.prototype.some.call(document.querySelectorAll('#occHours .occ-hours-day'), function (input) {
-                    return !samePair(input.value, input.dataset.saved);
-                });
-            }
-
-            function markInvalid(input, message, title) {
-                input.classList.add('is-invalid');
-                input.focus();
-                warn(message, title || 'Settings not saved');
-            }
-
-            // Save: the cards and, when they changed, the Default Hours; the first thing that is wrong
-            // stops it and gets the focus. Rows that were never saved here and are not touched keep
-            // following the Working Day unless the Default Hours themselves are saved.
-            function saveAll() {
-                if (!unsavedChanges()) {
-                    if (window.FeriizNotify) FeriizNotify.info('Nothing has changed since the last save.', 'All changes saved');
-                    return;
-                }
-                document.querySelectorAll('.settings-layout .is-invalid').forEach(function (el) { el.classList.remove('is-invalid'); });
-                var settings = {};
-                var hoursChanged = defaultHoursChanged();
-                var moved = movesChanged();
-                var count = 0;
-                var using = 0;
-                if (hoursChanged) {
-                    var read = readOccupationHours();
-                    if (read.input) { markInvalid(read.input, read.message, 'Default hours not saved'); return; }
-                    // Only the occupations change; an occupation saved before whose employees left the
-                    // project keeps its hours, in case one comes back.
-                    var shown = {};
-                    read.value.forEach(function (o) { shown[o.occupation] = true; });
-                    // Those kept say their tick too, as the one tick for all (useInReport) goes.
-                    var legacyUse = Boolean((project.defaultHours || {}).useInReport);
-                    var kept = ((project.defaultHours || {}).occupations || []).filter(function (o) { return !shown[o.occupation]; })
-                        .map(function (o) { return Object.assign({}, o, { use: typeof o.use === 'boolean' ? o.use : legacyUse }); });
-                    settings.defaultHours = Object.assign({}, project.defaultHours || {}, { occupations: read.value.concat(kept) });
-                    delete settings.defaultHours.useInReport;
-                    count = read.value.length;
-                    using = read.value.filter(function (o) { return o.use; }).length;
-                }
-                if (moved) {
-                    // Only who is not in their own occupation; their own on Employees stays.
-                    var overrides = {};
-                    projectPeople.forEach(function (e) {
-                        var occ = occupationOf(e);
-                        if (occ && occ !== (e.occupation || '')) overrides[e.code] = occ;
-                    });
-                    settings.occupationOverrides = overrides;
-                }
-                if (window.FERIIZ_DATA && window.FERIIZ_DATA.saveProjectSettings) {
-                    window.FERIIZ_DATA.saveProjectSettings(project.code, settings);
-                }
-                Object.keys(settings).forEach(function (k) { project[k] = settings[k]; });
-                draft = {};
-                draftUse = {};
-                draftMoves = {};
+            /* Save, Cancel */
+            // Back to as saved: the ticks and the hours.
+            function resetDrafts() {
+                cells = {};
+                saved = {};
                 loadProjectOccupations();
-                renderOccupationHours();
+                renderTable();
+            }
+
+            // Cancel: everything changed goes back as it was.
+            function cancelChanges() {
+                var n = changesCount();
+                resetDrafts();
+                if (n && window.FeriizNotify) FeriizNotify.info('The ticks and the hours are back as they were saved.', 'Changes cancelled');
+            }
+
+            // A day as it is kept: its tick; its log in and log out when they are its own (a day at
+            // the project's Working Day keeps none, so it follows the project). A day saved in
+            // hours before 07-12-2026 and not edited keeps those hours.
+            function dayToSave(name, d) {
+                var c = modelFor(name)[d];
+                var s = saved[name][d];
+                var sameTimes = c.in === s.in && c.out === s.out;
+                if (c.work != null) return { use: c.use, in: c.in, out: c.out, work: c.work, ot: c.ot };
+                if (sameTimes && s.hours) return { use: c.use, work: s.work, ot: s.ot };
+                if (sameTimes && s.off && !c.use) return { use: false, work: 0, ot: 0 };
+                var base = window.FERIIZ_DATA.projectDefaultTimes(project);
+                return c.in === base.in && c.out === base.out ? { use: c.use } : { use: c.use, in: c.in, out: c.out };
+            }
+
+            function saveAll() {
+                var n = changesCount();
+                if (!n) return;
+                var before = project.defaultHours || {};
+                var shown = {};
+                var ticked = false;
+                var entries = projectOccupations.map(function (o) {
+                    shown[o.name] = true;
+                    var days = {};
+                    DAYS.forEach(function (d) {
+                        days[d] = dayToSave(o.name, d);
+                        if (days[d].use) ticked = true;
+                    });
+                    return { occupation: o.name, custom: true, days: days };
+                });
+                // An occupation saved before whose employees left the project keeps its row, in
+                // case one comes back, with the tick it had (its own, or the project's one tick).
+                var kept = (before.occupations || []).filter(function (o) { return !shown[o.occupation]; }).map(function (o) {
+                    return Object.assign({}, o, { use: typeof o.use === 'boolean' ? o.use : Boolean(before.useInReport) });
+                });
+                var settings = { defaultHours: { occupations: entries.concat(kept), useInReport: false } };
+                window.FERIIZ_DATA.saveProjectSettings(project.code, settings);
+                project.defaultHours = settings.defaultHours;
+                resetDrafts();
                 if (window.FeriizNotify) {
-                    FeriizNotify.success('The default hours are saved.' +
-                        (hoursChanged ? ' Default hours for ' + count + (count === 1 ? ' occupation' : ' occupations') +
-                            (using ? ', ' + using + ' of them in attendance.' : ', none of them in attendance.') : '') +
-                        (moved ? ' ' + peopleText(moved) + ' in another occupation in this project.' : ''), 'Work hours saved');
+                    FeriizNotify.success(ticked
+                        ? 'On the days ticked, the Report counts the Default Hours; on the others, the real logs.'
+                        : 'No day is ticked, so the Report counts the real logs.', 'Saved');
                 }
             }
 
-            // The project's Working Day, as Project Detail saved it (its Working Time and Overtime).
-            function currentWorkingDay() {
-                if (!project || !window.FERIIZ_DATA) return { work: 8, ot: 2 };
-                return window.FERIIZ_DATA.projectWorkingDay(project);
+            // The people window saved: who is in another occupation in this project is kept at once
+            // (only who is not in their own; their own on Employees stays). The ticks and hours
+            // not saved yet stay as they are in the table.
+            function saveMoves(moves) {
+                var overrides = Object.assign({}, project.occupationOverrides || {});
+                moves.forEach(function (m) {
+                    var e = null;
+                    projectPeople.forEach(function (p) { if (p.code === m.code) e = p; });
+                    if (!e) return;
+                    if (lowerName(m.to) === lowerName(e.occupation)) delete overrides[m.code];
+                    else overrides[m.code] = m.to;
+                });
+                window.FERIIZ_DATA.saveProjectSettings(project.code, { occupationOverrides: overrides });
+                project.occupationOverrides = overrides;
+                loadProjectOccupations();
+                renderTable();
+                var to = moves.length ? moves[0].to : '';
+                var row = to && rowOf(to);
+                if (row) {
+                    row.classList.add('is-pulse');
+                    setTimeout(function () { row.classList.remove('is-pulse'); }, 1000);
+                }
             }
 
             /* ---------- Manage Occupations ---------- */
-            // Works as Manage Employee on Activity: All / Assigned / Unassigned, a search whose
-            // suggestions find a row and end with "+ Add New Occupation", the list with a tick per
-            // occupation, Selected, Cancel and Save Changes. Nothing changes until Save Changes.
+            // Works as Manage Employee on Activity: All / Assigned / Unassigned, a search that finds
+            // a row, the list with a tick per occupation, Selected, Cancel and Save Changes. Nothing
+            // changes until Save Changes. Create Occupation, a button beside the search (07-12-2026:
+            // "untuk create new occupation itu ada di dalam manage occupation dan ada botton nya"),
+            // opens a line for the new name; until then it was "+ Add New Occupation" at the end of
+            // the search's suggestions, which only showed while typing.
             var ticked = {};                      // name -> true while the dialog is open
             var asking = [];                      // unticked occupations that still have employees, held on Save
-
-            function $(id) { return document.getElementById(id); }
 
             // Every occupation to choose from: the list on Employees > Occupations and any other
             // the project already has (an employee's that is not on that list).
@@ -711,37 +747,72 @@
 
             function closeOccSuggestions() { $('occSearchAutocomplete').classList.remove('show'); }
 
-            // Up to 6 occupations with the typed text, then "+ Add New Occupation".
+            // Up to 6 occupations with the typed text; none: where a new one is made.
             function renderOccSuggestions() {
                 var box = $('occSearchAutocomplete');
                 var query = $('manageOccSearch').value.trim();
                 if (!query) { closeOccSuggestions(); return; }
                 var q = query.toLowerCase();
-                var names = choosableOccupations();
-                var html = names.filter(function (n) { return n.toLowerCase().indexOf(q) >= 0; }).slice(0, 6).map(function (n) {
+                var hits = choosableOccupations().filter(function (n) { return n.toLowerCase().indexOf(q) >= 0; });
+                box.innerHTML = hits.length ? hits.slice(0, 6).map(function (n) {
                     var at = n.toLowerCase().indexOf(q);
                     return '<div class="ac-item" data-name="' + esc(n) + '">' + esc(n.slice(0, at)) + '<strong>' +
                         esc(n.slice(at, at + q.length)) + '</strong>' + esc(n.slice(at + q.length)) + '</div>';
-                }).join('');
-                var exact = names.some(function (n) { return n.toLowerCase() === q; });
-                if (!exact) html += '<div class="ac-add" data-add="' + esc(query) + '"><i class="fa-solid fa-plus"></i> Add New Occupation "' + esc(query) + '"</div>';
-                box.innerHTML = html;
+                }).join('') : '<div class="ac-empty">No occupation has “' + esc(query) + '”. Create Occupation makes a new one.</div>';
                 box.classList.add('show');
+            }
+
+            /* Create Occupation */
+            // The line for the new name opens under the search; a name searched for and not found
+            // is already in it.
+            function openCreate() {
+                var typed = $('manageOccSearch').value.trim();
+                var known = typed && choosableOccupations().some(function (n) { return n.toLowerCase().indexOf(typed.toLowerCase()) >= 0; });
+                closeOccSuggestions();
+                $('occCreatePanel').hidden = false;
+                $('occCreateBtn').hidden = true;
+                $('occCreateBtn').setAttribute('aria-expanded', 'true');
+                $('occCreateName').value = typed && !known ? typed : '';
+                createProblem('');
+                $('occCreateName').focus();
+            }
+
+            function closeCreate(focusBack) {
+                if ($('occCreatePanel').hidden) return;
+                $('occCreatePanel').hidden = true;
+                $('occCreateBtn').hidden = false;
+                $('occCreateBtn').setAttribute('aria-expanded', 'false');
+                createProblem('');
+                if (focusBack) $('occCreateBtn').focus();
+            }
+
+            // What is wrong with the name, under it; '' takes it away.
+            function createProblem(text) {
+                $('occCreateError').textContent = text;
+                $('occCreateError').hidden = !text;
+                $('occCreateName').classList.toggle('is-invalid', Boolean(text));
             }
 
             // A new occupation goes on the list of Employees > Occupations at once and is ticked
             // here; the project keeps it with Save Changes.
-            function addNewOccupation(text) {
+            function createOccupation() {
+                var text = $('occCreateName').value;
                 var problem = window.FERIIZ_DATA.addOccupation(text);
-                if (problem) { warn(problem, 'Occupation not added'); return; }
+                if (problem) {
+                    createProblem(problem);
+                    $('occCreateName').focus();
+                    return;
+                }
                 var name = '';
                 window.FERIIZ_DATA.occupationList().forEach(function (o) { if (lowerName(o.name) === lowerName(text)) name = o.name; });
                 ticked[name] = true;
                 $('manageOccSearch').value = '';
-                closeOccSuggestions();
+                closeCreate(false);
+                if (asking.length) showAsk([]);
                 renderOccList();
                 highlightOcc(name);
-                if (window.FeriizNotify) FeriizNotify.success(name + ' is on the occupation list now and ticked here. Save Changes to keep it in this project.', 'Occupation added');
+                $('occCreateBtn').focus();
+                if (window.FeriizNotify) FeriizNotify.success(name + ' is on the occupation list now and ticked here. Save Changes to keep it in this project.', 'Occupation created');
             }
 
             function andList(names) {
@@ -790,12 +861,16 @@
                 $('manageOccSave').focus();
             }
 
+            var manageOpener = null;              // what opened the dialog, for the cursor to go back to
+
             function openManageOccupations() {
+                manageOpener = document.activeElement;
                 ticked = {};
                 projectOccupations.forEach(function (o) { ticked[o.name] = true; });
                 $('occAssignedFilter').value = 'all';
                 $('manageOccSearch').value = '';
                 closeOccSuggestions();
+                closeCreate(false);
                 renderOccList();
                 showAsk([]);
                 $('manageOccModal').classList.add('show');
@@ -807,7 +882,9 @@
                 $('manageOccModal').classList.remove('show');
                 document.body.style.overflow = '';
                 closeOccSuggestions();
-                $('occManageBtn').focus();
+                closeCreate(false);
+                var back = manageOpener && document.contains(manageOpener) && !manageOpener.hidden ? manageOpener : $('occManageBtn');
+                if (back && !back.hidden) back.focus();
             }
 
             function saveManagedOccupations() {
@@ -818,12 +895,12 @@
                 var added = names.filter(function (n) { return !before[n]; });
                 var removed = Object.keys(before).filter(function (n) { return names.indexOf(n) < 0; });
                 window.FERIIZ_DATA.saveProjectOccupations(project.code, names);
-                loadProjectOccupations();   // people moved here and not saved keep their row
-                renderOccupationHours();
+                loadProjectOccupations();
+                renderTable();              // the ticks and hours not saved yet stay in the table
                 closeManageOccupations();
                 if (window.FeriizNotify) {
                     FeriizNotify.success(projectOccupations.length + (projectOccupations.length === 1 ? ' occupation' : ' occupations') + ' in this project.' +
-                        (added.length ? ' Added: ' + added.join(', ') + ', at the Working Day ' + workingDayText() + ' until you set them.' : '') +
+                        (added.length ? ' Added: ' + added.join(', ') + '.' : '') +
                         (removed.length ? ' Taken off: ' + removed.join(', ') + '.' : ''), 'Occupations saved');
                 }
             }
@@ -835,9 +912,11 @@
                 $('manageOccSave').addEventListener('click', onSaveClick);
                 $('manageOccKeep').addEventListener('click', keepAsked);
                 $('manageOccModal').addEventListener('click', function (e) { if (e.target === this) closeManageOccupations(); });
+                // Esc closes what is open on top first: the suggestions, the new name's line, the dialog.
                 $('manageOccModal').addEventListener('keydown', function (e) {
                     if (e.key !== 'Escape') return;
                     if ($('occSearchAutocomplete').classList.contains('show')) closeOccSuggestions();
+                    else if (!$('occCreatePanel').hidden) closeCreate(true);
                     else closeManageOccupations();
                 });
                 $('occAssignedFilter').addEventListener('change', applyOccFilters);
@@ -850,8 +929,6 @@
                 });
                 $('manageOccSearch').addEventListener('input', renderOccSuggestions);
                 $('occSearchAutocomplete').addEventListener('click', function (e) {
-                    var add = e.target.closest('.ac-add');
-                    if (add) { addNewOccupation(add.dataset.add); return; }
                     var item = e.target.closest('.ac-item');
                     if (!item) return;
                     $('manageOccSearch').value = '';
@@ -861,63 +938,65 @@
                 document.addEventListener('click', function (e) {
                     if (!$('manageOccSearch').contains(e.target) && !$('occSearchAutocomplete').contains(e.target)) closeOccSuggestions();
                 });
+                $('occCreateBtn').addEventListener('click', openCreate);
+                $('occCreateCancel').addEventListener('click', function () { closeCreate(true); });
+                $('occCreateAdd').addEventListener('click', createOccupation);
+                $('occCreateName').addEventListener('input', function () { createProblem(''); });
+                $('occCreateName').addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter') { e.preventDefault(); createOccupation(); }
+                });
             }
 
             document.addEventListener('DOMContentLoaded', function () {
-                document.getElementById('occSaveBtn').addEventListener('click', function () { if (project) saveAll(); });
-                document.getElementById('occDiscardBtn').addEventListener('click', function () { if (project) discardChanges(); });
-                document.getElementById('occHours').addEventListener('input', onHoursInput);
-                document.getElementById('occHours').addEventListener('click', function (e) {
-                    if (e.target.closest('[data-manage-occupations]')) openManageOccupations();
-                    var reset = e.target.closest('[data-reset]');
-                    if (reset) resetRow(reset);
-                    var peopleBtn = e.target.closest('[data-people]');
-                    if (peopleBtn) togglePeople(peopleBtn);
-                    var back = e.target.closest('[data-unmove]');
-                    if (back) {
-                        projectPeople.forEach(function (p) { if (p.code === back.dataset.unmove) moveTo(p.code, p.occupation || ''); });
-                    }
-                });
-                document.getElementById('occHours').addEventListener('change', function (e) {
+                $('occSaveBtn').addEventListener('click', function () { if (project) saveAll(); });
+                $('occDiscardBtn').addEventListener('click', function () { if (project) cancelChanges(); });
+
+                // The table: a day's tick, a weekday's tick for every occupation, a day's edit, an
+                // occupation's people.
+                var table = $('occHours');
+                table.addEventListener('change', function (e) {
                     if (!project) return;
-                    var t = e.target;
-                    if (t.matches('[data-use-all]')) {
-                        var on = t.checked;
-                        projectOccupations.forEach(function (o) { setUse(o.name, on); });
-                        document.querySelectorAll('#occHours [data-use]').forEach(function (cb) {
-                            cb.checked = on;
-                            cb.closest('.occ-hours-row').classList.toggle('is-used', on);
-                        });
-                        refreshFields();
-                    } else if (t.matches('[data-use]')) {
-                        var row = t.closest('.occ-hours-row');
-                        setUse(row.dataset.occupation, t.checked);
-                        row.classList.toggle('is-used', t.checked);
-                        refreshFields();
-                    } else if (t.matches('select[data-move]')) {
-                        moveTo(t.dataset.move, t.value);
-                    }
+                    var box = e.target;
+                    if (box.matches('[data-day-all]')) { tickDay(box.dataset.dayAll, box.checked); return; }
+                    if (!box.matches('[data-use]')) return;
+                    tickCell(box.closest('.occ-hours-row').dataset.occupation, box.closest('.occ-cell').dataset.day, box.checked);
                 });
-                document.getElementById('occHours').addEventListener('keydown', onHoursKeydown);
-                // A click keeps the selection the focus made (the mouse up would drop it).
-                var selectedByFocus = null;
-                document.getElementById('occHours').addEventListener('focusin', function (e) {
-                    if (!e.target.classList.contains('occ-hours-day')) return;
-                    e.target.select();
-                    selectedByFocus = e.target;
+                table.addEventListener('click', function (e) {
+                    if (!project) return;
+                    if (e.target.closest('[data-manage-occupations]')) { openManageOccupations(); return; }
+                    var row = e.target.closest('.occ-hours-row.is-occupation');
+                    if (!row) return;
+                    var edit = e.target.closest('[data-edit]');
+                    if (edit) { openEdit(row.dataset.occupation, edit.closest('.occ-cell').dataset.day); return; }
+                    // The count: the occupation's people first, then the others to assign.
+                    if (e.target.closest('[data-people]')) window.FeriizOccupationAssign.open(row.dataset.occupation, { filter: 'all' });
                 });
-                document.getElementById('occHours').addEventListener('mouseup', function (e) {
-                    if (e.target === selectedByFocus) e.preventDefault();
-                    selectedByFocus = null;
+
+                // A day's edit window.
+                $('occEditClose').addEventListener('click', closeEdit);
+                $('occEditCancel').addEventListener('click', closeEdit);
+                $('occEditApply').addEventListener('click', applyEdit);
+                $('occEditModal').addEventListener('click', function (e) { if (e.target === this) closeEdit(); });
+                $('occEditModal').addEventListener('keydown', function (e) { if (e.key === 'Escape') closeEdit(); });
+                ['occEditIn', 'occEditOut', 'occEditHours', 'occEditOt'].forEach(function (id) {
+                    var isTime = id === 'occEditIn' || id === 'occEditOut';
+                    $(id).addEventListener('input', function () {
+                        this.classList.remove('is-invalid');
+                        if (isTime) { refreshEditResult(); return; }
+                        editHoursTyped = true;
+                        refreshEditShort();
+                    });
+                    $(id).addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); applyEdit(); } });
                 });
-                // Leaving with hours typed and not saved asks first.
+
+                // Leaving with ticks or hours not saved asks first.
                 window.addEventListener('beforeunload', function (e) {
                     if (!project || !unsavedChanges()) return;
                     e.preventDefault();
                     e.returnValue = '';
                 });
                 if (window.bootstrap && window.bootstrap.Tooltip) {
-                    document.querySelectorAll('.settings-layout [data-bs-toggle="tooltip"]').forEach(function (el) {
+                    document.querySelectorAll('.main-content [data-bs-toggle="tooltip"]').forEach(function (el) {
                         window.bootstrap.Tooltip.getOrCreateInstance(el);
                     });
                 }
@@ -928,13 +1007,18 @@
                 window.FERIIZ_DATA.ready.then(function (data) {
                     project = (code && data.findProjectByCode(code)) || data.projects[0];
                     if (!project) return;
-                    var link = document.getElementById('settingsProjectLink');
+                    var link = $('settingsProjectLink');
                     link.textContent = project.name;
                     link.href = 'project_employees.html?project=' + encodeURIComponent(project.code);
-                    document.title = 'Feriiz - ' + project.name + ' - Work Hours';
+                    document.title = 'Feriiz - ' + project.name + ' - Occupation';
                     projectPeople = data.employees.filter(function (e) { return (e.projects || []).indexOf(project.code) >= 0; });
+                    window.FeriizOccupationAssign.init({
+                        people: function () { return projectPeople; },
+                        savedOccupationOf: occupationOf,
+                        save: saveMoves
+                    });
                     loadProjectOccupations();
-                    renderOccupationHours();
+                    renderTable();
                 });
             });
         })();

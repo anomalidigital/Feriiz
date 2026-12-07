@@ -3304,6 +3304,116 @@ div.report-layout .selectable-report-table tbody tr td.day-col {
 .feriiz-u-298.manage-occ-save:enabled { opacity:1; pointer-events:auto; }
 .manage-occ-foot { gap:16px; }
 .manage-occ-ask { flex:1 1 180px; font-size:13px; font-weight:600; color:#B42318; }
+/* Manage Employee and Manage Occupation: what makes a new one is a button of its own beside the
+   search (07-12-2026). Until then it was a line at the end of the search's suggestions, there
+   only while typing (Baldy: "agak membingungkan deh kalau tambah employee di dalam ketika ketik,
+   nah mungkin di taro luar aja"). A search that finds nobody says where the button is. */
+.manage-add-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+}
+
+.manage-add-btn[hidden] {
+    display: none;
+}
+
+.manage-add-btn:hover,
+#importCodeBtn:hover {
+    background: #F0F7FF;
+}
+
+.manage-add-btn:focus-visible {
+    outline: 2px solid var(--feriiz-primary);
+    outline-offset: 2px;
+}
+
+.search-autocomplete .ac-empty {
+    padding: 12px 16px 12px 40px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--feriiz-text-hint);
+}
+
+/* Manage Occupation > Create Occupation: the new name, in a line under the search. */
+.manage-create {
+    margin: -12px 0 28px;
+    padding: 16px;
+    border: 1px solid #BFD7EE;
+    border-radius: 10px;
+    background: var(--feriiz-primary-soft);
+}
+
+.manage-create[hidden] {
+    display: none;
+}
+
+.manage-create-label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--feriiz-primary-dark);
+}
+
+.manage-create-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.manage-create-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 44px;
+    padding: 10px 14px;
+    border: 1px solid #D9D9D9;
+    border-radius: 8px;
+    background: #fff;
+    font-size: 13px;
+    color: var(--feriiz-text);
+    outline: none;
+}
+
+.manage-create-input:focus {
+    border-color: var(--feriiz-primary);
+    box-shadow: 0 0 0 3px rgba(41, 117, 187, 0.15);
+}
+
+.manage-create-input.is-invalid {
+    border-color: var(--feriiz-danger);
+    box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.12);
+}
+
+.manage-create-row .btn {
+    height: 44px;
+    padding: 0 20px;
+    white-space: nowrap;
+}
+
+.manage-create-error {
+    margin: 8px 0 0;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #B42318;
+}
+
+.manage-create-error[hidden] {
+    display: none;
+}
+
+@media (max-width: 575.98px) {
+    .manage-toolbar,
+    .manage-create-row {
+        flex-wrap: wrap;
+    }
+
+    .manage-toolbar .feriiz-u-272,
+    .manage-create-input {
+        flex-basis: 100%;
+    }
+}
 .feriiz-u-288 { display:none; flex-direction:column; height:100%; }
 .feriiz-u-289 { flex:1; width:100%; border:1px solid #e5e5e5; border-radius:10px; padding:20px; font-family:monospace; font-size:13px; color:#333; resize:none; outline:none; margin-bottom:16px; }
 .feriiz-u-290 { display:none; color:#de3a46; font-size:12px; background:#fff2f4; padding:12px; border-radius:8px; margin-bottom:16px; border:1px solid #ffccd3; }
@@ -7171,362 +7281,46 @@ div.report-layout .report-search-input {
     font-weight: 600;
     white-space: nowrap;
 }
-/* Projects > Settings: the Default Hours panel (its Public Holidays panel went on 10-11-2026). */
-.settings-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
-    align-items: start;
-}
-
-.settings-panel {
-    min-width: 0;
-    background: var(--feriiz-card);
-    border: 1px solid var(--feriiz-border-soft);
-    border-radius: var(--feriiz-radius-lg);
-    overflow: hidden;
-}
-
-.settings-panel-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 16px;
-    border-bottom: 1px solid var(--feriiz-border-soft);
-}
-
-.settings-panel-title {
-    margin: 0;
-    font-size: 16px;
-    font-weight: 700;
-    color: var(--feriiz-text);
-}
-
-.settings-panel .table-container {
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-}
-
 /* ============================================
-   PROJECT SETTINGS > DEFAULT HOURS (laid out again 18-11-2026; Baldy: "kurang rapi")
-   Four groups: the title with the project's Working Day; the Use option and a key to the
-   figures; the table, as wide as its columns (no gap between a name and its days); the save
-   bar at the bottom of the screen, only while something is not saved (Polaris' contextual save
-   bar; Baldy: "nice ide, boleh kaya gitu deh"). One blue button, Save. A figure the same as the Working Day is grey, a row's own
-   dark (with a reset on its row), what is not saved yet blue.
+   PROJECT > OCCUPATION (07-12-2026, the whiteboard; the page was "Settings" from 10-11-2026 and
+   "Work Hours" from 24-11, and its styles of those weeks went with this one)
+   The title with Manage Occupations beside it; a row per occupation: its name with how many
+   people have it (a count that opens them), then a box per weekday. A box is its tick; ticked,
+   it shows the day as the Report draws one: hours / overtime with the edit beside them, over a
+   log in and a log out. The weekday's own tick, in the head, ticks it for every occupation.
+   What changed and is not saved yet is blue; the bar with Save and Cancel is there only then.
    Spacing on the 4/8px grid; colours from the --feriiz tokens.
    ============================================ */
-/* The page (18-11-2026, as Baldy drew it): Working Time (with its Working Day) and Check In/Out
-   Tolerance side by side on top, the Default Hours across the whole width under them, so no
-   part of the screen stays empty; one column on a phone. */
-.settings-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
-    align-items: start;
-}
-
-.settings-side {
-    display: grid;
-    gap: 24px;
-    min-width: 0;
-}
-
-@media (min-width: 768px) {
-    .settings-side {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-.settings-card-body {
-    padding: 16px;
-}
-
-.settings-fields {
-    display: grid;
+.occ-page-title {
+    display: flex;
+    align-items: center;
     gap: 12px;
 }
 
-/* Fields as wide as what goes in them, not the card (Baldy, 18-11-2026, of the stretched ones on a
-   wide screen: "jauh banget"): a time or a number of minutes in 120-160px, the unit beside the
-   figure; they line up from the left and wrap. The penalties take words, so wider. */
-.settings-fields.is-2,
-.settings-fields.is-3 {
-    grid-template-columns: repeat(auto-fill, minmax(120px, 160px));
+/* The "?" beside the title: a 24px target. */
+.occ-page-title .tpl-help {
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    font-size: 16px;
 }
 
-.settings-fields.is-wide {
-    grid-template-columns: repeat(auto-fill, minmax(180px, 240px));
+.occ-page-title .tpl-help:focus-visible {
+    outline: 2px solid var(--feriiz-primary);
+    outline-offset: 0;
 }
 
-/* The tolerance: four in a row where they fit, else In over Out (never three and one). */
-.settings-fields.is-pairs {
-    grid-template-columns: repeat(2, minmax(120px, 160px));
-}
-
-@media (min-width: 1280px) {
-    .settings-fields.is-pairs {
-        grid-template-columns: repeat(4, minmax(112px, 160px));
-    }
-}
-
-.settings-field {
+.occ-card {
     min-width: 0;
-}
-
-.settings-field label {
-    display: block;
-    margin-bottom: 4px;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--feriiz-text-hint);
-}
-
-.settings-input {
-    width: 100%;
-    height: 36px;
-    padding: 0 10px;
-    border: 1px solid var(--feriiz-border);
-    border-radius: var(--feriiz-radius);
+    padding: 8px 16px 12px;
+    border: 1px solid var(--feriiz-border-soft);
+    border-radius: var(--feriiz-radius-lg);
     background: var(--feriiz-card);
-    color: var(--feriiz-text);
-    font-size: 13px;
-    font-variant-numeric: tabular-nums;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 
-.unit-input .settings-input {
-    padding-right: 28px;
-}
-
-.settings-input::placeholder {
-    color: #9AA3AE;
-}
-
-.settings-input:hover {
-    border-color: #B8C2CC;
-}
-
-.settings-input:focus {
-    outline: none;
-    border-color: var(--feriiz-primary);
-    box-shadow: 0 0 0 3px rgba(41, 117, 187, 0.15);
-}
-
-/* The Working Hour comes from the Working Time: not a field to click, its figure plain. */
-.settings-input:disabled {
-    border-color: var(--feriiz-border-soft);
-    background: #F4F5F7;
-    color: var(--feriiz-text);
-    -webkit-text-fill-color: var(--feriiz-text);
-    opacity: 1;
-    cursor: default;
-    user-select: none;
-}
-
-.settings-input.is-dirty {
-    border-color: var(--feriiz-primary);
-    background: var(--feriiz-primary-soft);
-}
-
-.settings-input.is-invalid {
-    border-color: var(--feriiz-danger);
-    background: #FDEDEB;
-    box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.15);
-}
-
-/* Working Day under the Working Time it comes from. */
-.settings-subhead {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 16px 0 12px;
-    padding-top: 16px;
-    border-top: 1px solid var(--feriiz-border-soft);
-}
-
-.settings-subtitle {
-    margin: 0;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--feriiz-text);
-}
-
-.settings-layout .tpl-help {
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    margin: -4px;
-    border-radius: 50%;
-}
-
-.settings-layout .tpl-help:focus-visible {
-    outline: 2px solid var(--feriiz-primary);
-    outline-offset: 0;
-}
-
-.settings-checks {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 24px;
-    margin-top: 12px;
-}
-
-.settings-check {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 4px 8px;
-    margin: -4px -8px;
-    border-radius: var(--feriiz-radius);
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--feriiz-text);
-    cursor: pointer;
-}
-
-.settings-check .form-check-input {
-    margin: 0;
-    cursor: pointer;
-}
-
-.settings-check.is-dirty {
-    background: var(--feriiz-primary-soft);
-}
-
-@media (max-width: 575.98px) {
-    .settings-fields.is-2,
-    .settings-fields.is-3,
-    .settings-fields.is-pairs {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-.occ-panel {
-    min-width: 0;
-    overflow: visible;              /* the save bar sticks to the screen, not to the panel */
-}
-
-.occ-panel-head {
-    flex-wrap: wrap;
-}
-
-.occ-panel-heading {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    min-width: 0;
-}
-
-.occ-manage-btn i {
-    color: var(--feriiz-text-hint);
-}
-
-.occ-panel .tpl-help {
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    margin: -4px;
-    border-radius: 50%;
-}
-
-.occ-panel .tpl-help:focus-visible {
-    outline: 2px solid var(--feriiz-primary);
-    outline-offset: 0;
-}
-
-/* WORK HOURS (24-11-2026): the page's sections in the project form's grey bars. Working Time
-   and Working Day are on Project Detail (Baldy: "balikin ke form project detail"). */
-.wh-card {
-    padding: 16px;
-}
-
-.wh-bar {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0 0 14px;
-    padding: 10px 14px;
-    border-radius: 5px;
-    background: #D5D5D5;
-    color: #1a1a1a;
-    font-size: 15px;
-    font-weight: 700;
-    line-height: 1.3;
-}
-
-.wh-bar .tpl-help {
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    margin: -4px;
-    border-radius: 50%;
-    color: #555;
-}
-
-.wh-bar .tpl-help:hover,
-.wh-bar .tpl-help:focus-visible {
-    color: var(--feriiz-primary);
-}
-
-/* Default Hours: its bar holds Manage Occupations; under it what the ticks do and how many. */
-.wh-bar.occ-bar {
-    justify-content: space-between;
-    flex-wrap: wrap;
-    padding: 6px 6px 6px 14px;
-}
-
-.wh-bar-title {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 32px;
-    margin: 0;
-    color: inherit;
-    font-size: 15px;
-    font-weight: 700;
-}
-
-.occ-bar .occ-manage-btn {
-    background: #fff;
-}
-
-.occ-intro {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 4px 24px;
-    margin: -2px 0 4px;
-}
-
-.occ-intro[hidden] {
-    display: none;
-}
-
-.occ-intro-text {
-    max-width: 80ch;
-    margin: 0;
-    font-size: 12.5px;
-    line-height: 1.5;
-    color: var(--feriiz-text-hint);
-}
-
-.occ-use-count {
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--feriiz-text);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-}
-
-/* The table: names in a column that fits them, the seven days right beside. Scrolls sideways
+/* The table: the names in a column that fits them, the seven days beside. It scrolls sideways
    on a narrow screen with the names held at the left. */
 .occ-hours {
     overflow-x: auto;
@@ -7534,269 +7328,134 @@ div.report-layout .report-search-input {
 
 .occ-hours-row {
     display: grid;
-    grid-template-columns: 28px minmax(184px, 1.6fr) repeat(7, minmax(64px, 1fr)) 32px;
+    grid-template-columns: minmax(200px, 1.2fr) repeat(7, minmax(118px, 1fr));
     gap: 8px;
-    align-items: center;
-    min-width: 760px;
+    align-items: stretch;
+    min-width: 1082px;
     padding: 8px 0;
 }
 
-.occ-hours-row + .occ-hours-row,
-.occ-people + .occ-hours-row {
+.occ-hours-row + .occ-hours-row {
     border-top: 1px solid var(--feriiz-border-soft);
 }
 
-/* The tick: does the occupation count these hours in attendance. Held at the left with the name. */
-.occ-hours-use {
+/* The head: "Name", then each weekday with its tick for every occupation, the tick at the
+   right, over the days' own ticks (as a date's in the Report). */
+.occ-hours-row.is-head {
+    align-items: center;
+    padding: 8px 0;
+}
+
+.occ-hours-head-name {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    background: var(--feriiz-card);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--feriiz-text-hint);
+}
+
+.occ-day-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0;
+    padding: 8px 9px;
+    border-radius: 8px;
+    background: #F4F6F8;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--feriiz-text);
+    cursor: pointer;
+}
+
+.occ-day-head:hover {
+    background: #EBEEF2;
+}
+
+.occ-day-head input,
+.occ-cell-use {
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--feriiz-primary);
+    cursor: pointer;
+}
+
+.occ-day-head input:focus-visible,
+.occ-cell-use:focus-visible {
+    outline: 2px solid var(--feriiz-primary);
+    outline-offset: 2px;
+}
+
+/* The occupation and, beside it, how many of the project's people have it: the count opens
+   them (occupation-assign.js). */
+.occ-hours-name {
     position: sticky;
     left: 0;
     z-index: 1;
     display: flex;
-    align-items: center;
-    justify-content: center;
-    align-self: stretch;
-    margin: 0;
-    background: var(--feriiz-card);
-    cursor: pointer;
-    transition: background-color 0.15s ease;
-}
-
-.occ-hours-use .form-check-input {
-    width: 18px;
-    height: 18px;
-    margin: 0;
-    cursor: pointer;
-}
-
-.occ-hours-row.is-head {
-    padding: 12px 0 8px;
-}
-
-.occ-hours-row.is-head span {
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--feriiz-text-hint);
-    text-align: center;
-}
-
-.occ-hours-row.is-head .occ-hours-head-name {
-    position: sticky;
-    left: 36px;
-    z-index: 1;
-    background: var(--feriiz-card);
-    text-align: left;
-}
-
-.occ-hours-row.is-occupation {
-    transition: background-color 0.15s ease;
-}
-
-.occ-hours-row.is-occupation:hover,
-.occ-hours-row.is-occupation:focus-within {
-    background: #F8FAFC;
-}
-
-/* The name, and under it its people: a button that opens their list. */
-.occ-hours-name {
-    position: sticky;
-    left: 36px;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
     align-items: flex-start;
-    gap: 2px;
     min-width: 0;
-    padding-right: 8px;
+    padding: 9px 8px 9px 0;
     background: var(--feriiz-card);
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--feriiz-text);
-    transition: background-color 0.15s ease;
 }
 
 .occ-hours-name-line {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0 8px;
+    gap: 6px 8px;
     min-width: 0;
-}
-
-.occ-hours-row.is-occupation:hover .occ-hours-name,
-.occ-hours-row.is-occupation:focus-within .occ-hours-name,
-.occ-hours-row.is-occupation:hover .occ-hours-use,
-.occ-hours-row.is-occupation:focus-within .occ-hours-use {
-    background: #F8FAFC;
-}
-
-.occ-people-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin: 0 -6px;
-    padding: 2px 6px;
-    border: 0;
-    border-radius: 6px;
-    background: none;
-    color: var(--feriiz-text-hint);
-    font-size: 12px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-.occ-people-btn i {
-    font-size: 10px;
-    transition: transform 0.15s ease;
-}
-
-.occ-people-btn:hover,
-.occ-people-btn[aria-expanded="true"] {
-    background: var(--feriiz-primary-soft);
-    color: var(--feriiz-primary-dark);
-}
-
-.occ-people-btn[aria-expanded="true"] i {
-    transform: rotate(180deg);
-}
-
-.occ-people-btn:focus-visible {
-    outline: 2px solid var(--feriiz-primary);
-    outline-offset: 1px;
-}
-
-/* An occupation's people, under its row: each with where they are in this project. One moved
-   here from their own occupation has it in yellow, as a change, and a way back. */
-.occ-people {
-    margin: 0 0 10px 36px;
-    padding: 12px;
-    border: 1px solid var(--feriiz-border-soft);
-    border-radius: 10px;
-    background: #F6F8FA;
-}
-
-.occ-people-note {
-    margin: 0 0 10px;
-    font-size: 12px;
-    color: var(--feriiz-text-hint);
-}
-
-.occ-people-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
-    gap: 8px;
-}
-
-.occ-person {
-    display: grid;
-    grid-template-columns: 28px minmax(0, 1fr) minmax(128px, 160px);
-    align-items: center;
-    gap: 8px;
-    padding: 6px 8px;
-    border: 1px solid var(--feriiz-border-soft);
-    border-radius: 8px;
-    background: var(--feriiz-card);
-}
-
-.occ-person-avatar {
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    object-fit: cover;
-}
-
-.occ-person-name {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    min-width: 0;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--feriiz-text);
-    overflow-wrap: anywhere;
-}
-
-.occ-person-name small {
-    font-size: 11.5px;
-    font-weight: 400;
-    color: var(--feriiz-text-hint);
-}
-
-.occ-person-meta {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    margin-top: 2px;
-}
-
-.occ-person-own {
-    padding: 1px 6px;
-    border-radius: var(--feriiz-radius-pill);
-    background: var(--feriiz-changed-tint);
-    color: var(--feriiz-changed-ink);
-    font-size: 11px;
-    font-weight: 600;
-}
-
-.occ-person-back {
-    display: grid;
-    place-items: center;
-    width: 24px;
-    height: 24px;
-    padding: 0;
-    border: 0;
-    border-radius: var(--feriiz-radius);
-    background: none;
-    color: var(--feriiz-text-hint);
-    font-size: 12px;
-    cursor: pointer;
-}
-
-.occ-person-back:hover {
-    background: var(--feriiz-primary-soft);
-    color: var(--feriiz-primary-dark);
-}
-
-.occ-person-back:focus-visible,
-.occ-person-move:focus-visible {
-    outline: 2px solid var(--feriiz-primary);
-    outline-offset: 1px;
-}
-
-.occ-person-move {
-    width: 100%;
-    min-width: 0;
-    height: 32px;
-    padding: 0 8px;
-    border: 1px solid var(--feriiz-border);
-    border-radius: var(--feriiz-radius);
-    background: var(--feriiz-card);
-    color: var(--feriiz-text);
-    font-size: 12.5px;
-}
-
-/* Moved and not saved yet: blue, as every unsaved field here. */
-.occ-person.is-dirty .occ-person-move {
-    border-color: var(--feriiz-primary);
-    background: var(--feriiz-primary-soft);
-}
-
-.occ-people-empty {
-    margin: 0;
-    font-size: 12.5px;
-    color: var(--feriiz-text-hint);
 }
 
 .occ-hours-name-text {
     min-width: 0;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--feriiz-text);
     overflow-wrap: anywhere;
 }
 
-.occ-hours-name small {
-    flex-basis: 100%;
+.occ-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 8px;
+    border: 1px solid #BFD0E0;
+    border-radius: var(--feriiz-radius-pill);
+    background: var(--feriiz-card);
+    color: var(--feriiz-primary-dark);
     font-size: 12px;
-    font-weight: 400;
-    color: var(--feriiz-text-hint);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.occ-count i {
+    font-size: 10px;
+}
+
+.occ-count:hover {
+    border-color: var(--feriiz-primary);
+    background: var(--feriiz-primary-soft);
+}
+
+.occ-count:focus-visible {
+    outline: 2px solid var(--feriiz-primary);
+    outline-offset: 2px;
 }
 
 /* An occupation not saved here yet, e.g. one an employee brought. */
@@ -7810,99 +7469,130 @@ div.report-layout .report-search-input {
     line-height: 1.2;
 }
 
-/* A day: dark by default (the row's own hours), grey when it is the Working Day, blue while
-   not saved, red when it cannot be read. */
-.occ-hours-day {
-    justify-self: center;
-    width: 100%;
-    max-width: 120px;
-    height: 36px;
-    padding: 0 4px;
-    border: 1px solid var(--feriiz-border);
-    border-radius: var(--feriiz-radius);
+/* A day. Not ticked: an empty box with its tick, the whole box takes the click. */
+.occ-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    min-height: 34px;
+    margin: 0;
+    padding: 8px;
+    border: 1px dashed #D5DBE2;
+    border-radius: 8px;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+label.occ-cell {
+    align-items: flex-end;
+    cursor: pointer;
+}
+
+label.occ-cell:hover {
+    border-color: #A9B4C0;
+    background: #F8FAFC;
+}
+
+/* Ticked: the Report's day. Hours / overtime, the edit beside them, the tick at the right;
+   under them the log in and the log out. */
+.occ-cell.is-on {
+    border-style: solid;
+    border-color: var(--feriiz-border-soft);
     background: var(--feriiz-card);
-    color: var(--feriiz-text);
+}
+
+.occ-cell-top {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    min-height: 16px;
+}
+
+.occ-cell-hours {
+    min-width: 0;
+    overflow: hidden;
     font-size: 13px;
     font-weight: 700;
-    text-align: center;
+    line-height: 16px;
+    color: #1A1A1A;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     font-variant-numeric: tabular-nums;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 
-.occ-hours-day.is-working-day {
-    color: var(--feriiz-text-hint);
-    font-weight: 400;
-}
-
-.occ-hours-day:hover {
-    border-color: #B8C2CC;
-}
-
-.occ-hours-day:focus {
-    outline: none;
-    border-color: var(--feriiz-primary);
-    box-shadow: 0 0 0 3px rgba(41, 117, 187, 0.15);
-}
-
-.occ-hours-day.is-dirty {
-    border-color: var(--feriiz-primary);
-    background: var(--feriiz-primary-soft);
-}
-
-.occ-hours-day.is-invalid {
-    border-color: var(--feriiz-danger);
-    background: #FDEDEB;
-    box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.15);
-}
-
-/* Reset a row to the Working Day: only on a row with its own hours, quiet until pointed at. */
-.occ-hours-action {
-    display: flex;
-    justify-content: center;
-}
-
-.occ-reset {
+/* The edit: a square with a pencil, a 24px target inside the 16px line. */
+.occ-cell-edit {
+    flex: 0 0 auto;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 32px;
-    height: 32px;
+    width: 24px;
+    height: 24px;
+    margin: -4px 0;
     padding: 0;
     border: 0;
-    border-radius: var(--feriiz-radius);
+    border-radius: 6px;
     background: none;
-    color: var(--feriiz-text-hint);
+    color: var(--feriiz-primary);
     font-size: 13px;
     cursor: pointer;
-    transition: background-color 0.15s ease, color 0.15s ease;
+    transition: background-color 0.15s ease;
 }
 
-.occ-reset[hidden] {
-    display: none;
-}
-
-.occ-reset:hover {
+.occ-cell-edit:hover {
     background: var(--feriiz-primary-soft);
     color: var(--feriiz-primary-dark);
 }
 
-.occ-reset:focus-visible {
+.occ-cell-edit:focus-visible {
     outline: 2px solid var(--feriiz-primary);
     outline-offset: 0;
+}
+
+.occ-cell-top .occ-cell-use {
+    margin-left: auto;
+}
+
+.occ-cell-logs .feriiz-u-141 {
+    padding: 5px 8px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Changed and not saved yet: blue, its log boxes on white. */
+.occ-cell.is-dirty {
+    border-style: solid;
+    border-color: var(--feriiz-primary);
+    background: var(--feriiz-primary-soft);
+}
+
+.occ-cell.is-dirty .feriiz-u-141 {
+    background: var(--feriiz-card);
+}
+
+/* After people were assigned: the row they went to pulses once. */
+.occ-hours-row.is-pulse,
+.occ-hours-row.is-pulse .occ-hours-name {
+    animation: occ-row-pulse 1s ease-out;
+}
+
+@keyframes occ-row-pulse {
+    0% { background-color: #D6E6F5; }
+    100% { background-color: var(--feriiz-card); }
 }
 
 /* Loading: four grey rows until the occupations are read. */
 .occ-skeleton-row {
     display: grid;
-    grid-template-columns: minmax(212px, 1.6fr) repeat(7, minmax(64px, 1fr)) 32px;
+    grid-template-columns: minmax(200px, 1.2fr) repeat(7, minmax(118px, 1fr));
     gap: 8px;
-    min-width: 760px;
-    padding: 12px 0;
+    min-width: 1082px;
+    padding: 8px 0;
 }
 
 .occ-skeleton-row span {
-    height: 36px;
-    border-radius: var(--feriiz-radius);
+    height: 34px;
+    border-radius: 8px;
     background: linear-gradient(90deg, #EEF1F4 0%, #F7F8FA 50%, #EEF1F4 100%);
     background-size: 200% 100%;
     animation: occ-shimmer 1.2s ease-in-out infinite;
@@ -7917,10 +7607,6 @@ div.report-layout .report-search-input {
 @keyframes occ-shimmer {
     from { background-position: 100% 0; }
     to { background-position: -100% 0; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .occ-skeleton-row span { animation: none; }
 }
 
 /* No occupation yet: what the table is for and the one thing to do. */
@@ -7961,7 +7647,8 @@ div.report-layout .report-search-input {
     color: var(--feriiz-text-hint);
 }
 
-/* Save bar: at the end of the panel, held at the bottom of the screen while the rows go on. */
+/* The save bar: under the table, held at the bottom of the screen while the rows go on; there
+   only with a change (Baldy, 18-11-2026: "nice ide, boleh kaya gitu deh"). */
 .occ-savebar {
     position: sticky;
     bottom: 0;
@@ -7969,12 +7656,12 @@ div.report-layout .report-search-input {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-top: 8px;
+    margin-top: 16px;
     padding: 12px 16px;
-    border-top: 1px solid var(--feriiz-border-soft);
-    border-radius: 0 0 var(--feriiz-radius-lg) var(--feriiz-radius-lg);
+    border: 1px solid var(--feriiz-border-soft);
+    border-radius: var(--feriiz-radius-lg);
     background: var(--feriiz-card);
-    box-shadow: 0 -4px 12px rgba(16, 24, 40, 0.06);
+    box-shadow: 0 -4px 16px rgba(16, 24, 40, 0.08);
     animation: occ-savebar-in 0.2s ease-out;
 }
 
@@ -7982,20 +7669,9 @@ div.report-layout .report-search-input {
     display: none;
 }
 
-.settings-savebar {
-    margin-top: 16px;
-    border: 1px solid var(--feriiz-border-soft);
-    border-radius: var(--feriiz-radius-lg);
-    box-shadow: 0 -4px 16px rgba(16, 24, 40, 0.08);
-}
-
 @keyframes occ-savebar-in {
     from { transform: translateY(8px); opacity: 0; }
     to { transform: none; opacity: 1; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .occ-savebar { animation: none; }
 }
 
 .occ-savebar-status {
@@ -8021,33 +7697,266 @@ div.report-layout .report-search-input {
     color: var(--feriiz-primary-dark);
 }
 
+/* THE PEOPLE OF AN OCCUPATION (occupation-assign.js; 01-12-2026, opened from the count since
+   07-12): a window laid out as Manage Employee. Its footer (Selected, Save Changes) stays in
+   view; the body scrolls. */
+.occp-card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.occp-card .modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.occp-card .feriiz-u-292 {
+    padding-top: 20px;
+    border-top: 1px solid #eee;
+}
+
+.occp-card .modal-header {
+    align-items: flex-start;
+}
+
+.occp-head h2 {
+    margin: 0;
+}
+
+.occp-sub {
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: var(--feriiz-text-hint);
+}
+
+.occp-list {
+    max-height: none;
+    overflow: visible;
+}
+
+/* In All: who is in the occupation, then who can be assigned to it, each under its heading. */
+.occp-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--feriiz-text-hint);
+}
+
+.occp-group:first-child {
+    margin-top: 0;
+}
+
+.occp-group-count {
+    padding: 1px 8px;
+    border-radius: var(--feriiz-radius-pill);
+    background: #E8ECF0;
+    color: var(--feriiz-text);
+    font-variant-numeric: tabular-nums;
+}
+
+.occp-none {
+    margin: 0 0 4px;
+    padding: 12px;
+    border: 1px dashed #D5DBE2;
+    border-radius: 6px;
+    font-size: 13px;
+    color: var(--feriiz-text-hint);
+}
+
+.occp-row {
+    border: 1px solid transparent;
+}
+
+.occp-row.is-changed {
+    border-color: #BFD7EE;
+    background: var(--feriiz-primary-soft);
+}
+
+.occp-avatar {
+    flex: 0 0 auto;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+}
+
+.occp-name {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--feriiz-text);
+    line-height: 1.3;
+}
+
+.occp-name small {
+    font-size: 11.5px;
+    font-weight: 400;
+    color: var(--feriiz-text-hint);
+}
+
+/* Where the person is, or what the tick does to them. */
+.occp-where {
+    margin-left: auto;
+    padding: 2px 10px;
+    border-radius: var(--feriiz-radius-pill);
+    background: #EEF1F4;
+    color: var(--feriiz-text-hint);
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.occp-where.is-moved {
+    background: var(--feriiz-changed-tint);
+    color: var(--feriiz-changed-ink);
+}
+
+.occp-where.is-in,
+.occp-where.is-out {
+    background: var(--feriiz-primary);
+    color: #fff;
+    font-weight: 600;
+}
+
+.occp-where.is-held {
+    background: #FDEDEB;
+    color: #B42318;
+    font-weight: 600;
+}
+
+/* A big list comes 20 at a time: "Show 20 more" asks for the next. */
+.occp-more {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 10px 0 4px;
+    font-size: 12.5px;
+    color: var(--feriiz-text-hint);
+}
+
+.occ-more-btn {
+    padding: 4px 10px;
+    border: 1px solid #D9DEE4;
+    border-radius: var(--feriiz-radius-pill);
+    background: var(--feriiz-card);
+    color: var(--feriiz-primary-dark);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.occ-more-btn:hover:not(:disabled) {
+    border-color: var(--feriiz-primary);
+}
+
+.occ-more-btn:focus-visible {
+    outline: 2px solid var(--feriiz-primary);
+    outline-offset: 2px;
+}
+
+.occ-more-btn:disabled {
+    color: var(--feriiz-text-hint);
+    cursor: progress;
+}
+
+.occp-empty {
+    margin: 0;
+    padding: 24px 12px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--feriiz-text-hint);
+}
+
+.occp-skeleton {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 58px;
+    margin-bottom: 4px;
+    padding: 12px;
+    border-radius: 6px;
+    background: var(--feriiz-card);
+}
+
+.occp-skeleton span {
+    height: 12px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, #EEF1F4 0%, #F7F8FA 50%, #EEF1F4 100%);
+    background-size: 200% 100%;
+    animation: occ-shimmer 1.2s ease-in-out infinite;
+}
+
+.occp-skeleton span:first-child {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+}
+
+.occp-skeleton span:last-child {
+    width: 40%;
+}
+
+/* Beside Selected: how many move in, how many go back. */
+.occp-changes {
+    margin-left: 12px;
+    padding: 2px 10px;
+    border-radius: var(--feriiz-radius-pill);
+    background: var(--feriiz-primary-soft);
+    color: var(--feriiz-primary-dark);
+    font-size: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .occ-skeleton-row span,
+    .occp-skeleton span,
+    .occ-savebar,
+    .occ-hours-row.is-pulse,
+    .occ-hours-row.is-pulse .occ-hours-name {
+        animation: none;
+    }
+}
+
 @media (max-width: 575.98px) {
-    .occ-bar .occ-manage-btn {
-        width: 100%;
-        justify-content: center;
-    }
-
-    /* the tick column first, as on a wide screen (24-11-2026) */
-    .occ-hours-row {
-        grid-template-columns: 28px 144px repeat(7, 56px) 32px;
-        min-width: 640px;
-    }
-
+    /* the names held at the left, narrower; the days scroll beside them */
+    .occ-hours-row,
     .occ-skeleton-row {
-        grid-template-columns: 180px repeat(7, 56px) 32px;
-        min-width: 640px;
+        grid-template-columns: 148px repeat(7, 118px);
+        min-width: 1030px;
     }
 
-    .occ-people {
-        margin-left: 0;
+    .occ-card {
+        padding: 4px 12px 8px;
     }
 
-    .occ-people-list {
-        grid-template-columns: minmax(0, 1fr);
+    .occp-card .feriiz-u-268,
+    .occp-card .feriiz-u-269 {
+        padding: 20px;
     }
 
-    .occ-person {
-        grid-template-columns: 28px minmax(0, 1fr) minmax(120px, 150px);
+    .occp-card .feriiz-u-292 {
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 0 20px 20px;
+    }
+
+    .occp-tools {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .occp-row {
+        flex-wrap: wrap;
+    }
+
+    .occp-where {
+        margin-left: 62px;
     }
 }
 

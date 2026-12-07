@@ -33,10 +33,11 @@
     var projectEdits = {};
     try { projectEdits = JSON.parse(localStorage.getItem(PROJECT_KEY) || '{}') || {}; } catch (e) { projectEdits = {}; }
 
-    // The Default Hours of an occupation never saved on its project's Settings page: 8/2 every
+    // The Default Hours of an occupation never saved on its project's Occupation page: 8/2 every
     // day (Baldy, 10-11-2026); since 18-11-2026 the project's Working Day (projectWorkingDay),
     // which is 8/2 for 08:00-17:00 and an Overtime never set. These are its fallbacks.
     var NEW_OCCUPATION_DAY = { work: 8, ot: 2 };
+    var DAY_KEYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
     // "08:00" -> minutes, or null.
     function clockMinutes(text) {
@@ -44,6 +45,23 @@
         if (!m || Number(m[1]) > 23 || Number(m[2]) > 59) return null;
         return Number(m[1]) * 60 + Number(m[2]);
     }
+
+    // Minutes -> "08:00", kept inside the day (23:59 at most).
+    function clockOf(minutes) {
+        var m = Math.max(0, Math.min(24 * 60 - 1, Math.round(minutes)));
+        return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+    }
+
+    // A project's Working Time in minutes: its start and how long it is (08:00-17:00: 480 and 540).
+    function workingSpan(project) {
+        var a = clockMinutes((project && project.workStart) || '08:00');
+        var b = clockMinutes((project && project.workEnd) || '17:00');
+        if (a == null) a = 8 * 60;
+        if (b == null) b = 17 * 60;
+        return { start: a, span: b > a ? b - a : b + 24 * 60 - a };
+    }
+
+    function round2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
 
     // The occupations as Employees > Manage Occupations left them (Baldy, 12-11-2026): { list:
     // the names, steps: ['delete', [names]] in the order they were done }. The steps are done
@@ -232,10 +250,13 @@
         },
         // settings = { workStart, workEnd, cutOff, defaultOvertime, tolerance, penalty } from the
         // project's Work Hours page (Settings until 24-11-2026; on Project Detail until 18-11), or
-        // { defaultHours } from it: { occupations: [{ occupation, use, custom, daily: { work, ot },
-        // days: { Sun: { work, ot }, ... } }] } in hours, or { occupationOverrides: { code:
-        // occupation } } (people moved there), or { occupations: [names] } from its Manage
-        // Occupations.
+        // { defaultHours } from its Occupation page: { occupations: [{ occupation, custom, days: {
+        // Sun: { use, in, out }, ... } }] }: a tick per weekday and, when the day has its own, a
+        // log in and a log out ("08:00"); a day without them follows the project's Working Day
+        // (defaultDayOf reads them, and the rows saved before 07-12-2026: { use, daily, days: {
+        // Sun: { work, ot } } } in hours, with defaultHours.useInReport). Or { occupationOverrides:
+        // { code: occupation } } (people moved there), or { occupations: [names] } from its
+        // Manage Occupations.
         saveProjectSettings: function (code, settings) {
             if (!code || !settings) return;
             var edit = projectEdits[code] || (projectEdits[code] = {});
@@ -259,27 +280,99 @@
         // project itu, cuma cukup 2 coloms aja working hour yang sehari dan overtime nya"). The
         // working hour comes from its Working Time and cannot be typed ("working hour nya itu dia
         // bakal otomatis keisi ketika working time nya di isi... tidak bisa di ganti"); the
-        // overtime is set there (defaultOvertime), 2 until it is. A new occupation on the project's
-        // Settings page starts at it every day ("ketika ada occupation baru di sana dia waktu nya
-        // lansung mengikuti working day dari project nya").
+        // overtime is set there (defaultOvertime), 2 until it is. A day on the project's Occupation
+        // page starts at it ("ketika ada occupation baru di sana dia waktu nya lansung mengikuti
+        // working day dari project nya") and follows it until it is given its own log in and out.
         projectWorkingDay: function (project) {
             var work = API.workingHours((project && project.workStart) || '08:00', (project && project.workEnd) || '17:00');
             var ot = project && project.defaultOvertime != null && project.defaultOvertime !== '' ? Number(project.defaultOvertime) : NEW_OCCUPATION_DAY.ot;
             return { work: work || NEW_OCCUPATION_DAY.work, ot: Math.max(0, ot || 0) };
         },
-        // The Default Hours of an occupation in a project on one weekday ('Mon'): its row on the
-        // project's Settings page, { work, ot } in hours. One never saved there has the project's
-        // Working Day every day; a day saved as 0 hours has none, so its real logs count (null).
-        // The Report, its print, Attendance and Settings itself all read it here.
-        defaultHoursOf: function (project, occupation, dayName) {
-            var rows = (project && project.defaultHours && project.defaultHours.occupations) || [];
+        // What a log in and a log out count in a project, { work, ot } in hours, as the Report counts
+        // any logs (report.js, computeHours; Baldy, 02-12-2026: "8 jam itu di cut sesuai dengan yang
+        // di set di project nya… sisa nya jadi overtime"): the hours up to the project's working
+        // hours, what is worked beyond its Working Time as overtime in whole hours. 08:00 - 19:00 on
+        // a 08:00-17:00 project is 8 and 2. Nothing when either is not a time or the out is not later.
+        hoursFromTimes: function (project, inTime, outTime) {
+            var i = clockMinutes(inTime);
+            var o = clockMinutes(outTime);
+            if (i == null || o == null || o <= i) return { work: 0, ot: 0 };
+            var period = API.projectWorkingDay(project).work;
+            var worked = (o - i) / 60;
+            var over = worked - Math.max(period, workingSpan(project).span / 60);
+            return { work: round2(Math.min(worked, period)), ot: Math.max(0, Math.floor(round2(over) + 1e-9)) };
+        },
+        // The log in and log out that make these hours and overtime in a project: its Working
+        // Time's start, and as long after it as they take (8 and 2 on 08:00-17:00: 08:00 - 19:00).
+        timesFromHours: function (project, work, ot) {
+            var time = workingSpan(project);
+            var period = API.projectWorkingDay(project).work;
+            var hours = Math.max(0, Number(work) || 0);
+            var over = Math.max(0, Number(ot) || 0);
+            var worked = hours >= period ? time.span / 60 + (hours - period) + over : hours + over;
+            return { in: clockOf(time.start), out: clockOf(time.start + worked * 60) };
+        },
+        // The log in and log out of the project's Working Day: its Working Time, the out later by
+        // its Overtime. A ticked day that was never edited has these.
+        projectDefaultTimes: function (project) {
+            var day = API.projectWorkingDay(project);
+            return API.timesFromHours(project, day.work, day.ot);
+        },
+        // The Default Hours of an occupation in a project on one weekday ('Mon'), as its Occupation
+        // page shows and saves them (the whiteboard of 07-12-2026: a tick per day and occupation,
+        // and in a ticked day its hours / overtime over a log in and a log out, with an edit):
+        // { use, in, out, work, ot, custom }.
+        // - use: the tick. Ticked, a day with a log in counts these hours and overtime in the
+        //   Report and its prints; not ticked, its real logs. An occupation never saved has none
+        //   ticked. Saved before 07-12-2026: the occupation's own tick (24-11) or the project's
+        //   one tick (useInReport), on every day that has hours.
+        // - in / out: the day's own, else the project's (projectDefaultTimes), which follow its
+        //   Working Day when that changes. work / ot come from them (hoursFromTimes), unless the
+        //   day was given its own hours as well (saved work / ot beside in / out: own: true), as
+        //   the Report's Add Log takes them (07-12-2026).
+        // - A day saved in hours before 07-12-2026 ("8/2") keeps those hours; its in / out are the
+        //   times that make them. 0 hours there is a day without Default Hours (off: true).
+        // The Client print counts the hours on every day, ticked or not, as it always did.
+        defaultDayOf: function (project, occupation, dayName) {
+            var dh = (project && project.defaultHours) || {};
+            var rows = dh.occupations || [];
             var row = null;
             for (var i = 0; i < rows.length; i++) {
                 if (rows[i].occupation === occupation) { row = rows[i]; break; }
             }
-            var day = row ? (row.days || {})[dayName] || row.daily : API.projectWorkingDay(project);
-            var work = Math.max(0, Number(day && day.work) || 0);
-            return work > 0 ? { work: work, ot: Math.max(0, Number(day.ot) || 0) } : null;
+            var base = API.projectDefaultTimes(project);
+            var std = API.projectWorkingDay(project);
+            var follows = { use: false, in: base.in, out: base.out, work: std.work, ot: std.ot, custom: false };
+            var oldUse = row && typeof row.use === 'boolean' ? row.use : Boolean(dh.useInReport);
+            if (!row) { follows.use = oldUse; return follows; }
+            var saved = (row.days || {})[dayName] || row.daily || null;
+            var use = saved && typeof saved.use === 'boolean' ? saved.use : oldUse;
+            if (saved && clockMinutes(saved.in) != null && clockMinutes(saved.out) != null) {
+                if (saved.work != null) {
+                    return { use: use, in: saved.in, out: saved.out, work: Math.max(0, Number(saved.work) || 0),
+                             ot: Math.max(0, Number(saved.ot) || 0), custom: true, own: true };
+                }
+                var counted = API.hoursFromTimes(project, saved.in, saved.out);
+                return { use: use, in: saved.in, out: saved.out, work: counted.work, ot: counted.ot,
+                         custom: saved.in !== base.in || saved.out !== base.out };
+            }
+            if (saved && saved.work != null) {
+                var work = Math.max(0, Number(saved.work) || 0);
+                var ot = Math.max(0, Number(saved.ot) || 0);
+                if (!work) { follows.work = 0; follows.ot = 0; follows.off = true; return follows; }
+                if (work === std.work && ot === std.ot) { follows.use = use; return follows; }
+                var made = API.timesFromHours(project, work, ot);
+                return { use: use, in: made.in, out: made.out, work: work, ot: ot, custom: true, hours: true };
+            }
+            follows.use = use;
+            return follows;
+        },
+        // The hours of that day, { work, ot }, or null when it has none (a day saved as 0 hours
+        // before 07-12-2026): then its real logs count, in the Client print too. The Report, its
+        // print and Attendance read it here.
+        defaultHoursOf: function (project, occupation, dayName) {
+            var day = API.defaultDayOf(project, occupation, dayName);
+            return day.work > 0 ? { work: day.work, ot: day.ot } : null;
         },
         // A project's occupations, A to Z: the ones saved on its Settings page (Manage Occupations,
         // Baldy, 17-11-2026: "di project setting tambahin manage occupation, jadi bisa add
@@ -318,23 +411,22 @@
             });
         },
         // Does the occupation count its Default Hours in the project's attendance (the Report and
-        // both prints)? Its own tick on the Work Hours page (Pak Stef, 24-11-2026: a checklist per
-        // occupation, "yang di checklist dia lah occupation yang akan menggunakan set default");
-        // saved before that, one tick for the whole project (defaultHours.useInReport).
-        usesDefaultHours: function (project, occupation) {
-            var dh = project && project.defaultHours;
-            if (!dh) return false;
-            var rows = dh.occupations || [];
-            for (var i = 0; i < rows.length; i++) {
-                if (rows[i].occupation === occupation && typeof rows[i].use === 'boolean') return rows[i].use;
-            }
-            return Boolean(dh.useInReport);
+        // both prints) on that weekday ('Mon')? Its tick for the day on the Occupation page
+        // (07-12-2026). Without a day: on any day (before 07-12 the tick was per occupation, Pak
+        // Stef, 24-11-2026, and before that one for the whole project, defaultHours.useInReport).
+        usesDefaultHours: function (project, occupation, dayName) {
+            if (!project || !project.defaultHours) return false;
+            if (dayName) return API.defaultDayOf(project, occupation, dayName).use;
+            return DAY_KEYS.some(function (d) { return API.defaultDayOf(project, occupation, d).use; });
         },
-        // Does any occupation of the project count its Default Hours?
+        // Does any occupation of the project count its Default Hours on any day?
         anyUsesDefaultHours: function (project) {
             var dh = project && project.defaultHours;
             if (!dh) return false;
-            return Boolean(dh.useInReport) || (dh.occupations || []).some(function (r) { return r.use === true; });
+            if (dh.useInReport) return true;
+            return (dh.occupations || []).some(function (r) {
+                return r.use === true || DAY_KEYS.some(function (d) { return Boolean(r.days && r.days[d] && r.days[d].use === true); });
+            });
         },
         // Settings > Manage Occupations: the project's occupations as ticked there.
         saveProjectOccupations: function (code, names) {

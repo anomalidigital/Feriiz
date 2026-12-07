@@ -7,13 +7,13 @@
     <title>Feriiz - Anomali - Activity</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.154">
-    <link rel="stylesheet" href="assets/css/style.css?v=3.7.154">
+    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.155">
+    <link rel="stylesheet" href="assets/css/style.css?v=3.7.155">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" defer></script>
-    <script src="assets/js/data.js?v=3.7.154" defer></script>
-    <script src="assets/js/app.js?v=3.7.154" defer></script>
-    <script src="assets/js/face-data.js?v=3.7.154" defer></script>
-    <script src="assets/js/employee-form.js?v=3.7.154" defer></script>
+    <script src="assets/js/data.js?v=3.7.155" defer></script>
+    <script src="assets/js/app.js?v=3.7.155" defer></script>
+    <script src="assets/js/face-data.js?v=3.7.155" defer></script>
+    <script src="assets/js/employee-form.js?v=3.7.155" defer></script>
 </head>
 
 <body data-page="project-activity">
@@ -220,7 +220,7 @@
                 return target;
             }
 
-            // "+ Add New Employee" (Manage Employees) uses the shared employee form
+            // Add New Employee (Manage Employees) uses the shared employee form
             // (assets/js/employee-form.js); editing an employee is on the Employees page only.
             function openProjectEmployeeForm(emp, prefillName) {
                 window.FeriizEmployeeForm.open({
@@ -241,11 +241,11 @@
                     }
                 });
             }
-            // Manage Employees ("+ Add New Employee") lives outside this closure.
+            // Manage Employees (its Add New Employee button) lives outside this closure.
             window.addProjectEmployee = function (name) { openProjectEmployeeForm(null, name); };
 
             // An employee assigned here whose occupation the project does not have yet adds it to
-            // the project's Settings, a Default Hours row at its Working Day (Baldy, 17-11-2026: "kalau misal
+            // the project's Occupation page, a row with no day ticked (Baldy, 17-11-2026: "kalau misal
             // sebuah employee ketika di tambahin di manage employee dan dia itu occupations nya
             // ketika di assign tidak ada occupations di project itu, maka nanti di project settings
             // nya bertambah ya occupation baru"). Used by Manage Employees too.
@@ -253,11 +253,9 @@
                 if (!state.project || !window.FERIIZ_DATA || !window.FERIIZ_DATA.addProjectOccupations) return [];
                 var added = window.FERIIZ_DATA.addProjectOccupations(state.project.code, names);
                 if (added.length && window.FeriizNotify) {
-                    var day = window.FERIIZ_DATA.projectWorkingDay(state.project);
-                    var dayText = day.work + (day.ot ? '/' + day.ot : '');
                     FeriizNotify.info(added.join(', ') + (added.length === 1 ? ' is' : ' are') + ' new to this project, so ' +
-                        (added.length === 1 ? 'it was' : 'they were') + ' added to its Settings with the project\'s Working Day, ' + dayText + ', until set there.',
-                        added.length === 1 ? 'Occupation added to Settings' : 'Occupations added to Settings');
+                        (added.length === 1 ? 'it was' : 'they were') + ' added to its Occupation page, with no day ticked there yet.',
+                        added.length === 1 ? 'Occupation added to this project' : 'Occupations added to this project');
                 }
                 return added;
             };
@@ -323,7 +321,7 @@
                     if (!state.project) state.project = data.projects[0];
                     document.querySelector('[data-project-name]').textContent = state.project.name;
                     document.title = 'Feriiz - ' + state.project.name + ' - Activity';
-                    // With the occupation each has in this project (Work Hours page), else their own.
+                    // With the occupation each has in this project (its Occupation page), else their own.
                     state.all = data.projectEmployees(state.project);
                     window.FeriizFilters?.setOccupationPeople(state.all);
                     data.attendance.forEach(function (record) {
@@ -372,7 +370,7 @@
         })();
         </script>
 
-        <div class="feriiz-u-032">version : 3.7.154</div>
+        <div class="feriiz-u-032">version : 3.7.155</div>
     </main>
 
     <script>
@@ -426,8 +424,12 @@
                         }
                     });
 
-                    // Always add "+ Add New Employee" at the bottom
-                    html += '<div class="ac-add" id="acAddNewBtn"><i class="fa-solid fa-plus"></i> Add New Employee</div>';
+                    // Nobody with that name: where a new employee is made (a button of its own
+                    // since 07-12-2026, not a line here).
+                    if (!matchCount) {
+                        html = '<div class="ac-empty">No employee has \u201c' + this.value.trim().replace(/&/g, '&amp;').replace(/</g, '&lt;') +
+                            '\u201d. Add New Employee makes a new one.</div>';
+                    }
 
                     acDropdown.innerHTML = html;
                     acDropdown.classList.add('show');
@@ -448,17 +450,6 @@
                             }
                         });
                     });
-
-                    // Click handler for "+ Add New Employee" â†’ open Add Employee form
-                    const addBtn = document.getElementById('acAddNewBtn');
-                    if (addBtn) {
-                        addBtn.addEventListener('click', function () {
-                            const searchText = searchInput.value.trim();
-                            acDropdown.classList.remove('show');
-                            searchInput.value = '';
-                            window.addProjectEmployee(searchText);
-                        });
-                    }
                 });
 
                 // Close autocomplete when clicking outside
@@ -492,7 +483,7 @@
                    >&times;</button>
             </div>
             <div class="modal-body feriiz-u-269">
-                <div class="feriiz-u-270">
+                <div class="feriiz-u-270 manage-toolbar">
                     <select id="assignedFilter" onchange="applyAllEmpFilters()" class="feriiz-u-271">
                         <option value="all" class="feriiz-u-044">All</option>
                         <option value="assigned" class="feriiz-u-044">Assigned</option>
@@ -507,6 +498,12 @@
                     </div>
                     <button id="importCodeBtn" onclick="toggleImportArea()" class="feriiz-u-275">Import
                         Code</button>
+                    <!-- A new employee, someone not on the list yet: a button of its own (07-12-2026). It
+                         was "+ Add New Employee" at the end of the search's suggestions, which only
+                         showed while typing (Baldy: "agak membingungkan… di taro luar aja"). The list
+                         below is for ticking who is in the project. -->
+                    <button type="button" id="addNewEmployeeBtn" onclick="addNewEmployeeFromManage()" class="feriiz-u-275 manage-add-btn">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i> Add New Employee</button>
                 </div>
                 <div id="manageEmpLayout" class="feriiz-u-276">
                     <div class="feriiz-u-277">
@@ -896,6 +893,18 @@
                 // Reset selected count to original assigned count
                 updateSelectedCount();
             }
+        }
+
+        // Add New Employee: the employee form over the dialog. A name searched for and not found
+        // is already in it.
+        function addNewEmployeeFromManage() {
+            const searchInput = document.getElementById('manageEmpSearch');
+            const typed = searchInput ? searchInput.value.trim() : '';
+            const known = typed && Array.from(document.querySelectorAll('.manage-emp-cb'))
+                .some(cb => cb.dataset.name.toLowerCase().includes(typed.toLowerCase()));
+            document.getElementById('searchAutocomplete').classList.remove('show');
+            if (searchInput) searchInput.value = '';
+            window.addProjectEmployee(typed && !known ? typed : '');
         }
 
         // The ticks stay as saved (until the page is left). Each person ticked now who was not

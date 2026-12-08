@@ -7,12 +7,12 @@
     <title>Feriiz - Occupation</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.160">
-    <link rel="stylesheet" href="assets/css/style.css?v=3.7.160">
+    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.161">
+    <link rel="stylesheet" href="assets/css/style.css?v=3.7.161">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" defer></script>
-    <script src="assets/js/data.js?v=3.7.160" defer></script>
-    <script src="assets/js/app.js?v=3.7.160" defer></script>
-    <script src="assets/js/occupation-assign.js?v=3.7.160" defer></script>
+    <script src="assets/js/data.js?v=3.7.161" defer></script>
+    <script src="assets/js/app.js?v=3.7.161" defer></script>
+    <script src="assets/js/occupation-assign.js?v=3.7.161" defer></script>
 </head>
 
 <!-- A project's Occupation page (Projects > a project > Occupation). "Settings" from 10-11-2026,
@@ -27,14 +27,15 @@
        that opens them ("tampilin tukang2 sama bisa assign tukang tp nggak bisa add baru":
        assets/js/occupation-assign.js).
      - A column per weekday. A day with Default Hours is drawn as the Report draws a day: hours /
-       overtime over a log in and a log out. A day without shows a + that adds it at once, at the
-       project's Working Day (Baldy, 07-12-2026: "kalau mau nambahin sebuah kolom di occupation…
-       ada tombol plus, yang dimana ini bakal menciptakan" it).
+       overtime over a log in and a log out. A day without is an empty box ("No hours"). A click
+       anywhere on a day selects it; there is no + any more (Baldy, 08-12-2026: "gausah ada tombol
+       tambah kali ya? pas select aja… kalau mau delete tinggal batch update lagi"; from 07-12 a +
+       added a day at once).
      - Every day has a tick to select it, as a Report day; a weekday's head selects that day of
        every occupation, an occupation's tick its week, the corner's all of them ("yang agak susah
        kalau misal mau nambahin sekaligus banyak"). With days selected, Batch Update in the bar
        over the table: Set Hours (their log in and log out, as the Report's Add Log; days without
-       Default Hours get them) and Delete Hours (back to a +, after a check) ("kalau mau edit isinya
+       Default Hours get them) and Delete Hours (back to empty, after a check) ("kalau mau edit isinya
        itu kita harus select dulu kaya batch update, cuma ini bakal langsung update… ketika mau
        delete ini boleh di pikirin").
      What a day with Default Hours does: with the project's tick on, every such day with a log in
@@ -43,7 +44,7 @@
      tick for the project (13-11), then one per occupation (Pak Stef, 24-11), and the hours were
      typed as 8/2 per day; from 07-12 a tick per day with a pencil to edit it, and a Save bar.
      Saved as defaultHours.occupations (use = the day has Default Hours); FERIIZ_DATA.defaultDayOf
-     reads them, and the older shapes. Everything here is kept at once: the +, Batch Update, the
+     reads them, and the older shapes. Everything here is kept at once: Batch Update and the
      project's tick. Manage Occupations and the people of an occupation save in their own windows.
      An occupation never saved here, e.g. one an employee brought (Activity > Manage Employees),
      has no day with Default Hours; a day added starts at the project's Working Day (Project
@@ -66,7 +67,7 @@
         <div class="page-header flex-wrap">
             <h1 class="page-title occ-page-title">Occupation
                 <button type="button" class="tpl-help" data-bs-toggle="tooltip" aria-label="About this page"
-                    data-bs-title="Each occupation&#39;s Default Hours, per weekday. + adds a day. To change days, tick them (or a weekday, or an occupation&#39;s week) and use Batch Update: Set Hours or Delete Hours. Everything is kept at once. With Use these hours for the project ticked, every day that has Default Hours counts them in the Report and both prints, Internal and Client, over an import or Add Log; the rest count their real logs.">
+                    data-bs-title="Each occupation&#39;s Default Hours, per weekday. Click days to select them (or tick a weekday, or an occupation&#39;s week), then Batch Update: Set Hours adds or changes their hours, Delete Hours takes them off. Everything is kept at once. With Use these hours for the project ticked, every day that has Default Hours counts them in the Report and both prints, Internal and Client, over an import or Add Log; the rest count their real logs.">
                     <i class="fa-regular fa-circle-question" aria-hidden="true"></i></button></h1>
             <div class="page-actions feriiz-u-065">
                 <button class="btn btn-primary feriiz-u-245" type="button" id="occManageBtn" hidden>Manage Occupations</button>
@@ -91,6 +92,8 @@
                     data-bs-title="Ticked, the Report and both prints, Internal and Client, count the Default Hours of the days that have them on every day with a log in, over an import or Add Log; the machine&#39;s own hours stay under Show history. Not ticked, they count the real logs.">
                     <i class="fa-regular fa-circle-question" aria-hidden="true"></i></button>
                 <div class="report-actions occ-bulk-wrap">
+                    <!-- With nothing selected, where to start: there is no + (08-12-2026). -->
+                    <span class="occ-bulk-hint" id="occBulkHint">Select days, then Batch Update</span>
                     <div class="report-bulk-actions" id="occBulk" hidden>
                         <div class="report-bulk-summary">
                             <strong id="occSelectedCount" role="status" aria-live="polite">0 selected</strong>
@@ -121,7 +124,7 @@
                 <span class="visually-hidden">Loading occupations…</span>
             </div>
         </section>
-        <div class="feriiz-u-032">version : 3.7.160</div>
+        <div class="feriiz-u-032">version : 3.7.161</div>
     </main>
 
     <!-- Batch Update > Set Hours, laid out as the Report's Add Log: the days' log in and log out,
@@ -175,7 +178,7 @@
     </div>
 
     <!-- Batch Update > Delete Hours: a check first, since it is kept at once. Only the days
-         selected that have Default Hours; they go back to a + and count their real logs. -->
+         selected that have Default Hours; they go back to empty and count their real logs. -->
     <div class="modal-overlay report-fix-modal" id="occDeleteModal" role="alertdialog" aria-modal="true" aria-labelledby="occDeleteTitle" aria-describedby="occDeleteText">
         <div class="report-fix-card">
             <div class="report-fix-header">
@@ -193,7 +196,7 @@
                         <strong id="occDeleteValueB">-</strong>
                     </div>
                 </div>
-                <p class="occ-delete-text" id="occDeleteText">These days lose their Default Hours: the Report counts their real logs again. The + adds a day back.</p>
+                <p class="occ-delete-text" id="occDeleteText">These days lose their Default Hours: the Report counts their real logs again. Set Hours adds them back.</p>
             </div>
             <div class="report-fix-footer">
                 <button class="btn btn-outline" type="button" id="occDeleteCancel">Cancel</button>
@@ -282,8 +285,8 @@
             /* ---------- The table: an occupation's Default Hours, per weekday ----------
                Laid out as the Report's days (Baldy, 07-12-2026: "hampir sama kaya yang di report").
                A day with Default Hours shows its hours / overtime over its log in and log out. A
-               day without shows a + that adds it at once, at the project's Working Day ("tombol
-               plus, yang dimana ini bakal menciptakan" it). To change days they are selected
+               day without is an empty box; a click anywhere on a day selects it (08-12-2026: no
+               +, "pas select aja… kalau mau delete tinggal batch update lagi"). Days are selected
                first, as in the Report: a day's own tick, a weekday's in its head (that day of every
                occupation), an occupation's beside its name (its week), the corner's (all of them).
                Batch Update then sets their hours, adding the days without, or deletes them ("kalau
@@ -415,7 +418,7 @@
             }
 
             // A day: with Default Hours, the Report's day (hours / overtime and its tick, over its
-            // log in and log out); without, a + to add it, and its tick to select it.
+            // log in and log out); without, "No hours" and its tick. A click on it selects it.
             function cellHTML(name, d) {
                 var c = modelFor(name)[d];
                 var where = esc(name) + ', ' + DAY_NAMES[d];
@@ -425,8 +428,7 @@
                 var cls = 'occ-cell' + (c.use ? ' is-on' : '') + (on ? ' is-selected' : '');
                 if (!c.use) {
                     return '<div class="' + cls + '" data-day="' + d + '">' + tick +
-                        '<button type="button" class="occ-cell-add" data-add title="Add ' + DAY_NAMES[d] + '"' +
-                            ' aria-label="Add Default Hours: ' + where + '"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>' +
+                        '<span class="occ-cell-empty">No hours</span>' +
                     '</div>';
                 }
                 return '<div class="' + cls + '" data-day="' + d + '">' +
@@ -550,6 +552,7 @@
                 var days = selectedDays();
                 var withHours = days.filter(function (x) { return modelFor(x.name)[x.d].use; }).length;
                 $('occBulk').hidden = !days.length;
+                $('occBulkHint').hidden = days.length > 0;
                 $('occSelectedCount').textContent = days.length + ' selected';
                 $('occBatchDelete').disabled = !withHours;
                 $('occBatchDelete').title = withHours ? '' : 'None of the days selected has Default Hours';
@@ -639,27 +642,14 @@
                 return savedUseProject() ? '' : ' Use these hours for the project is not ticked, so the Report still counts the real logs.';
             }
 
-            // A cell pulses once after it changed, and takes the cursor.
-            function markDay(x, focus) {
+            // A cell pulses once after it changed, and its tick takes the cursor.
+            function markDay(x) {
                 var cell = cellOf(x.name, x.d);
                 if (!cell) return;
                 cell.classList.add('is-added');
                 setTimeout(function () { cell.classList.remove('is-added'); }, 1000);
-                var target = cell.querySelector(focus === 'add' ? '[data-add]' : '[data-select]');
+                var target = cell.querySelector('[data-select]');
                 if (target) target.focus();
-            }
-
-            // +: the day gets Default Hours at the project's Working Day, kept at once.
-            function addDay(name, d) {
-                var c = modelFor(name)[d];
-                var base = baseTimes();
-                c.use = true;
-                c.in = base.in;
-                c.out = base.out;
-                delete c.work;
-                delete c.ot;
-                persist();
-                markDay({ name: name, d: d }, 'select');
             }
 
             /* Batch Update > Set Hours: the days' log in and log out, as the Report's Add Log */
@@ -820,7 +810,7 @@
                 closeEdit();
                 selected = {};
                 persist();
-                markDay(days[0], 'select');
+                markDay(days[0]);
                 if (window.FeriizNotify) {
                     var hours = own || window.FERIIZ_DATA.hoursFromTimes(project, i, o);
                     FeriizNotify.success(countText(days.length, 'day', 'days') + ' set to ' + hoursText(hours) + ', ' + i + ' - ' + o + '.' + reportNote(), 'Saved');
@@ -850,7 +840,8 @@
                 if (!$('occBulk').hidden) $('occBatchToggle').focus();
             }
 
-            // Delete: back to a + at the project's Working Day; the Report counts their real logs.
+            // Delete: back to empty (at the project's Working Day when set again); the Report
+            // counts their real logs.
             function applyDelete() {
                 if (!deleting) return;
                 var days = deleting;
@@ -866,10 +857,10 @@
                 closeDelete();
                 selected = {};
                 persist();
-                markDay(days[0], 'add');
+                markDay(days[0]);
                 if (window.FeriizNotify) {
                     FeriizNotify.success('Default Hours taken off ' + countText(days.length, 'day', 'days') +
-                        '. They count their real logs in the Report; the + adds a day back.', 'Deleted');
+                        '. They count their real logs in the Report; Set Hours adds them back.', 'Deleted');
                 }
             }
 
@@ -1218,8 +1209,14 @@
                     if (e.target.closest('[data-manage-occupations]')) { openManageOccupations(); return; }
                     var row = e.target.closest('.occ-hours-row.is-occupation');
                     if (!row) return;
-                    var add = e.target.closest('[data-add]');
-                    if (add) { addDay(row.dataset.occupation, add.closest('.occ-cell').dataset.day); return; }
+                    // A click anywhere on a day selects it, as its tick does.
+                    var cell = e.target.closest('.occ-cell');
+                    if (cell && !e.target.closest('[data-select]')) {
+                        var box = cell.querySelector('[data-select]');
+                        selectDay(row.dataset.occupation, cell.dataset.day, !box.checked);
+                        box.focus();
+                        return;
+                    }
                     // The count: the occupation's people first, then the others to assign.
                     if (e.target.closest('[data-people]')) window.FeriizOccupationAssign.open(row.dataset.occupation, { filter: 'all' });
                 });

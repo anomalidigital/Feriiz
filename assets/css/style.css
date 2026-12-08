@@ -7378,6 +7378,19 @@ div.report-layout .report-search-input {
     gap: 8px;
 }
 
+/* With nothing selected: where to start. */
+.occ-bulk-hint {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    font-size: 13px;
+    color: #6B7480;
+}
+
+.occ-bulk-hint[hidden] {
+    display: none;
+}
+
 .occ-card-bar .report-bulk-summary {
     min-height: 36px;
     padding: 0 10px;
@@ -7576,10 +7589,11 @@ div.report-layout .report-search-input {
     line-height: 1.2;
 }
 
-/* A day. Without Default Hours: a dashed box with a + in the middle and its tick at the
-   top right, as a Report day's. */
+/* A day. Without Default Hours: a dashed box saying "No hours", its tick at the top right, as a
+   Report day's. A click anywhere on a day selects it (no + since 08-12-2026). */
 .occ-cell {
     position: relative;
+    cursor: pointer;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -7608,33 +7622,14 @@ div.report-layout .report-search-input {
     right: 8px;
 }
 
-/* The +: adds the day at once, at the project's Working Day. A 32px target. */
-.occ-cell-add {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    border: 1px dashed #A9B4C0;
-    border-radius: 8px;
-    background: var(--feriiz-card);
-    color: var(--feriiz-primary);
-    font-size: 13px;
-    cursor: pointer;
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+.occ-cell-empty {
+    font-size: 12px;
+    color: #8A94A0;
+    user-select: none;
 }
 
-.occ-cell-add:hover {
-    border-style: solid;
-    border-color: var(--feriiz-primary);
-    background: var(--feriiz-primary-soft);
+.occ-cell.is-selected .occ-cell-empty {
     color: var(--feriiz-primary-dark);
-}
-
-.occ-cell-add:focus-visible {
-    outline: 2px solid var(--feriiz-primary);
-    outline-offset: 2px;
 }
 
 /* With Default Hours: the Report's day. Hours / overtime, the tick at the right; under them the

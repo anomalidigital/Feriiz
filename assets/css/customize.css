@@ -18,8 +18,8 @@
     --bs-body-font-family: 'Poppins', sans-serif;
     --bs-body-color: #333;
     --bs-body-color-rgb: 51, 51, 51;
-    --bs-body-bg: #F2F2F2;
-    --bs-body-bg-rgb: 242, 242, 242;
+    --bs-body-bg: #FFFFFF;               /* the page, white since 08-12-2026 (it was #F2F2F2) */
+    --bs-body-bg-rgb: 255, 255, 255;
     --bs-primary: #2975BB;
     --bs-primary-rgb: 41, 117, 187;
     --bs-primary-text-emphasis: #10304d;

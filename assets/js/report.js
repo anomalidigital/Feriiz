@@ -582,15 +582,27 @@
     function versionName(b) {
         var kind = kindOf(b);
         return kind === 'add' ? (hoursVersion(b) ? 'Add Hours' : 'Add Log') : kind === 'delete' ? 'Delete Log'
-            : kind === 'default' ? 'Default Hours' : 'Import';
+            : kind === 'default' ? 'System' : 'Import';
     }
 
-    // Who changed a day last, and how: the tooltip of a changed day.
-    function versionText(b) {
-        if (b === DEFAULT_VERSION) return 'Default Hours of this project (Occupation). The machine\'s own hours are under Filter > Show history.';
+    // Who changed a day last, and how: the tooltip of a changed day. The Default Hours' version is
+    // called System (Baldy, 08-12-2026: "jangan default hour deh, soal nya waktu nya itu dari
+    // sistem atau dari mesin… orang nya absen pake muka"): its log in and log out are the face
+    // scan's, only its hours come from the project's Occupation page.
+    function versionText(b, code, date) {
+        if (b === DEFAULT_VERSION) {
+            return 'System: ' + (logsFromMachine(code, date) ? 'log in and log out from the face scan' : 'log in and log out as changed before (see the History)') +
+                ', hours from this project\'s Occupation page. The machine\'s own hours are under Filter > Show history.';
+        }
         var who = accountOf(b.by, b.role);
         var what = kindOf(b) === 'import' ? 'Imported' + (b.file ? ' from ' + b.file : '') : versionName(b);
         return what + ' by ' + who.name + ' · ' + who.role + (b.at ? ', ' + stampText(b.at) : '') + '.' + (b.note ? ' Note: ' + b.note : '');
+    }
+
+    // Are the log in and log out a day shows now the machine's own (the face scan), not an Add Log's?
+    function logsFromMachine(code, date) {
+        var now = dayState(code, date), machine = dayState(code, date, null);
+        return now.inTime === machine.inTime && now.outTime === machine.outTime;
     }
 
     // The system's rates for a row.
@@ -753,9 +765,11 @@
         var occ = appliedReportFilters.occupations.length ? appliedReportFilters.occupationLabels.join(', ') : '';
         historyModal.querySelector('#importHistoryContext').textContent = projectContext.name + ' · ' +
             DAY_NAMES[fromISO(date).getDay()] + ', ' + shortDate(date) + ' · ' + batches.length + ' changes' + (occ ? ' · ' + occ : '');
+        // The System column says "Face scan" when every log in it is the machine's.
+        var faceScan = peopleInOccupations().every(function (e) { return !touchedBy(e, date, DEFAULT_VERSION) || logsFromMachine(e.code, date); });
         historyModal.querySelector('#importHistoryHead').innerHTML = '<tr><th>Name</th>' + batches.map(function (b, i) {
             if (b === DEFAULT_VERSION) {
-                return '<th class="is-current">#' + (i + 1) + ' · Default Hours · now<small>Project Occupation</small></th>';
+                return '<th class="is-current">#' + (i + 1) + ' · System · now<small>' + (faceScan ? 'Face scan · ' : '') + 'Occupation hours</small></th>';
             }
             var who = accountOf(b.by, b.role);
             var tip = b.file || (b.note ? 'Note: ' + b.note : '');
@@ -944,7 +958,7 @@
         var now = dayContent(employee, date, s);
         var cls = now.cls ? ' ' + now.cls : '';
         var mark = now.mark ? ' ' + now.mark : '';
-        var title = shown ? ' title="' + escapeHTML(versionText(s.last)) + '"' : '';
+        var title = shown ? ' title="' + escapeHTML(versionText(s.last, employee.code, date)) + '"' : '';
         if (splitDates[date] && !(now.off && !shown)) {
             var halves = shown
                 ? '<div class="day-half day-half--changed' + mark + '"' + title + '>' + now.content + '</div>' +

@@ -186,9 +186,10 @@
 
     // One person's day as the Report has it: d = the Daily (0, 0.5 or 1), ot = overtime hours,
     // w = came in (Jumlah Orang Per Hari counts it), req = the requests given that day (Uang Makan…) for their
-    // columns, r = the name of an accepted request on a day off work, off = a day off, and for a
-    // day with data s = [hours, overtime, Daily] of the client print's Set Default, where the
-    // Default Hours count that day (the Occupation page's ticks, since 07-12-2026).
+    // columns, r = the name of an accepted request on a day off work, off = a day off. Both prints
+    // take the day as the Report has it (09-12-2026: the Default Hours count only where an admin
+    // applied them, Report > Batch Update > Apply Hours; until then the client print took them on
+    // the days the Occupation page ticked).
     function dayEntry(tr, date, idx) {
         var e = { d: 0, ot: 0, w: false, req: [], r: '', off: false };
         var dayTd = tr.querySelector('td.day-col[data-date="' + date + '"]');
@@ -208,8 +209,6 @@
             e.d = Number(dayTd.dataset.daily) || 0;
             e.ot = Number(dayTd.dataset.otTotal) || 0;
             e.w = e.d > 0;
-            var def = (e.d > 0 || e.ot > 0) && window.FeriizReport ? window.FeriizReport.setDefaultFor(date, tr.dataset.employeeCode) : null;
-            if (def) e.s = [def.work, def.ot, def.daily];
         }
         if (!e.off && dayTd.dataset.request) e.r = dayTd.dataset.request;
         return e;
@@ -362,8 +361,9 @@
         }).map(function (name) { return { name: name || 'No occupation', rows: byName[name] }; });
     }
 
-    // A day as the sheet prints and counts it: as the Report has it (its newest version), in the
-    // client print a day with data at its Set Default. Overtime in whole hours. The Internal print's
+    // A day as the sheet prints and counts it: as the Report has it (its newest version), in both
+    // prints. Overtime in whole hours. A print job kept before 09-12-2026 may still carry a client
+    // day's Set Default (s). The Internal print's
     // "System" data, each day as the machine recorded it (v3.7.110–3.7.115), is taken out (Baldy,
     // 13-11-2026: "ga di minta deh kayanya apus dulu").
     function sheetDay(row, date, client) {

@@ -2808,6 +2808,97 @@ div.report-layout .selectable-report-table tbody tr td.day-col {
     color: #B42318;
 }
 
+/* Apply Hours (09-12-2026): where the hours come from, two choices stacked, then what they do. */
+.apply-hours-choices {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.apply-hours-choice {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin: 0;
+    padding: 12px 14px;
+    border: 1px solid #D0D5DD;
+    border-radius: 8px;
+    background: #fff;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.apply-hours-choice:hover {
+    border-color: #A9B4C0;
+}
+
+.apply-hours-choice:has(input:checked) {
+    border-color: var(--feriiz-primary);
+    box-shadow: inset 0 0 0 1px var(--feriiz-primary);
+    background: var(--feriiz-primary-soft);
+}
+
+.apply-hours-choice:has(input:focus-visible) {
+    outline: 2px solid var(--feriiz-primary);
+    outline-offset: 2px;
+}
+
+.apply-hours-choice input {
+    width: 18px;
+    height: 18px;
+    margin: 2px 0 0;
+    flex-shrink: 0;
+    accent-color: var(--feriiz-primary);
+    cursor: pointer;
+}
+
+.apply-hours-choice-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.apply-hours-choice-text strong {
+    font-size: 14px;
+    color: #1A1A1A;
+}
+
+.apply-hours-choice-text small {
+    font-size: 12px;
+    line-height: 1.5;
+    color: #667085;
+}
+
+.apply-hours-choice.is-disabled {
+    cursor: not-allowed;
+    background: #F8FAFC;
+}
+
+.apply-hours-choice.is-disabled strong,
+.apply-hours-choice.is-disabled small {
+    color: #98A2B3;
+}
+
+.apply-hours-choice.is-disabled input {
+    cursor: not-allowed;
+}
+
+.apply-hours-result {
+    margin: 0 0 8px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #F8FAFC;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #344054;
+}
+
+.apply-hours-result.is-warning {
+    background: #FFF7E6;
+    color: #7A4A00;
+}
+
 .report-fix-hint {
     margin: -8px 0 16px;
     font-size: 12px;
@@ -7325,8 +7416,8 @@ div.report-layout .report-search-input {
     background: var(--feriiz-card);
 }
 
-/* Use these hours for the project (07-12-2026): the project's own tick, over the table; at the
-   right, with days selected, how many and Batch Update. It keeps its height either way. */
+/* The bar over the table: where to start; at the right, with days selected, how many and Batch
+   Update. It keeps its height either way. (The project's tick sat here from 07-12 to 09-12-2026.) */
 .occ-card-bar {
     display: flex;
     flex-wrap: wrap;
@@ -7344,29 +7435,6 @@ div.report-layout .report-search-input {
     display: none;
 }
 
-.occ-use-project {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    margin: 0;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--feriiz-text);
-    cursor: pointer;
-}
-
-.occ-use-project input {
-    width: 18px;
-    height: 18px;
-    margin: 0;
-    accent-color: var(--feriiz-primary);
-    cursor: pointer;
-}
-
-.occ-use-project input:focus-visible {
-    outline: 2px solid var(--feriiz-primary);
-    outline-offset: 2px;
-}
 
 .occ-card-bar .tpl-help {
     align-items: center;

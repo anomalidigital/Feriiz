@@ -322,18 +322,17 @@
         // page shows and saves them (the whiteboard of 07-12-2026: a tick per day and occupation,
         // and in a ticked day its hours / overtime over a log in and a log out, with an edit):
         // { use, in, out, work, ot, custom }.
-        // - use: the tick. Ticked, a day with a log in counts these hours and overtime in the
-        //   Report and its prints; not ticked, its real logs. An occupation never saved has none
-        //   ticked. Saved before 07-12-2026: the occupation's own tick (24-11) or the project's
-        //   one tick (useInReport), on every day that has hours.
+        // - use: the day has Default Hours (a filled day on the Occupation page; "No hours"
+        //   without). The Report takes them only where an admin applies them (Batch Update > Apply
+        //   Hours > Occupation, 09-12-2026; until then they counted by themselves, behind the
+        //   project's tick). An occupation never saved has none. Saved before 07-12-2026: the
+        //   occupation's own tick (24-11) or the project's one tick (useInReport).
         // - in / out: the day's own, else the project's (projectDefaultTimes), which follow its
         //   Working Day when that changes. work / ot come from them (hoursFromTimes), unless the
         //   day was given its own hours as well (saved work / ot beside in / out: own: true), as
         //   the Report's Add Log takes them (07-12-2026).
         // - A day saved in hours before 07-12-2026 ("8/2") keeps those hours; its in / out are the
         //   times that make them. 0 hours there is a day without Default Hours (off: true).
-        // The Client print follows the ticks as well (07-12-2026; until then it counted the hours
-        // on every day, ticked or not).
         defaultDayOf: function (project, occupation, dayName) {
             var dh = (project && project.defaultHours) || {};
             var rows = dh.occupations || [];
@@ -411,35 +410,9 @@
                 return occupation !== (e.occupation || '') ? Object.assign({}, e, { occupation: occupation, masterOccupation: e.occupation || '' }) : e;
             });
         },
-        // Does the project use its Default Hours at all? Its own tick on the Occupation page, "Use
-        // these hours for the project" (Baldy, 07-12-2026: "tombol centang use this hour for
-        // project, jadi ini yang buat jadi yang di report aseli sistem nya jadi nya lansung segitu"),
-        // defaultHours.useInProject. Saved before that tick existed, the days' ticks (and before
-        // them the older ticks) decided alone, so it counts as ticked; never saved, not ticked.
-        usesProjectDefaultHours: function (project) {
-            var dh = project && project.defaultHours;
-            if (!dh) return false;
-            return typeof dh.useInProject === 'boolean' ? dh.useInProject : true;
-        },
-        // Does the occupation count its Default Hours in the project's attendance (the Report and
-        // both prints) on that weekday ('Mon')? The project's tick, and the occupation's tick for
-        // the day on the Occupation page (07-12-2026). Without a day: on any day (before 07-12 the
-        // tick was per occupation, Pak Stef, 24-11-2026, and before that one for the whole project,
-        // defaultHours.useInReport).
-        usesDefaultHours: function (project, occupation, dayName) {
-            if (!project || !project.defaultHours || !API.usesProjectDefaultHours(project)) return false;
-            if (dayName) return API.defaultDayOf(project, occupation, dayName).use;
-            return DAY_KEYS.some(function (d) { return API.defaultDayOf(project, occupation, d).use; });
-        },
-        // Does any occupation of the project count its Default Hours on any day?
-        anyUsesDefaultHours: function (project) {
-            var dh = project && project.defaultHours;
-            if (!dh || !API.usesProjectDefaultHours(project)) return false;
-            if (dh.useInReport) return true;
-            return (dh.occupations || []).some(function (r) {
-                return r.use === true || DAY_KEYS.some(function (d) { return Boolean(r.days && r.days[d] && r.days[d].use === true); });
-            });
-        },
+        // Whether a project's Default Hours count by themselves (usesProjectDefaultHours,
+        // usesDefaultHours, anyUsesDefaultHours, behind "Use these hours for the project") was
+        // taken out on 09-12-2026: the Report applies them on an admin's word (Apply Hours).
         // Settings > Manage Occupations: the project's occupations as ticked there.
         saveProjectOccupations: function (code, names) {
             this.saveProjectSettings(code, { occupations: names.slice().sort(byName) });

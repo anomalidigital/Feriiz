@@ -558,6 +558,61 @@ body {
     z-index: 5;
 }
 
+/* The top of a list page holds while its rows scroll, as the Report's (Baldy, 09-12-2026: "kayanya
+   emang musti turun deh di report sih mereka atas nya turun semua… di semua pages… cuma tabel
+   report kan dia full gitu ya kalau yang lain nyesuaiin"). The page fits the screen: the
+   breadcrumb, the title with its actions and the stat cards stay; the list's card takes the room
+   left and scrolls inside, its column titles at its top and its pages at its bottom. A short list
+   keeps its own height, a long one stops at the screen's bottom. The Occupation page holds the
+   same way, its weekdays' heads at the top of its card. Phones and short windows scroll the whole
+   page as before (the top would leave the rows no room), and so does 768px and under, where the
+   menu button floats over the top. */
+@media (min-width: 769px) and (min-height: 560px) {
+    .main-content:has(> .table-container),
+    .main-content:has(> .occ-card) {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        overflow: hidden;
+    }
+
+    .main-content:has(> .table-container) > *,
+    .main-content:has(> .occ-card) > * {
+        flex-shrink: 0;
+    }
+
+    .main-content:has(> .table-container) > .table-container,
+    .main-content:has(> .occ-card) > .occ-card {
+        flex: 0 1 auto;
+        min-height: 0;
+        overflow: auto;
+        overscroll-behavior: contain;
+    }
+
+    /* the column titles at the card's top; their line drawn as a shadow, so it moves with them
+       (a collapsed border stays with the table) */
+    .main-content > .table-container thead {
+        position: sticky;
+        top: 0;
+        z-index: 4;
+    }
+
+    .main-content > .table-container .data-table:not(.attendance-table) thead th {
+        border-bottom: 0;
+        box-shadow: inset 0 -1px 0 #D9D9D9;
+    }
+
+    /* the Occupation card's heads: up to its edge, over its top padding */
+    .main-content > .occ-card > .occ-sticky {
+        top: -8px;
+    }
+
+    /* Partner's list scrolled sideways in a box of its own; the card does both now */
+    .main-content > .table-container > .partner-table-scroll {
+        overflow: visible;
+    }
+}
+
 .pagination-info {
     font-size: 13px;
     color: #888;

@@ -407,7 +407,13 @@ function feriizLogout() {
                 var link = e.target.closest('button[data-page]');
                 if (!link || link.disabled || !onPage) return;
                 var asked = Number(link.dataset.page);
-                if (asked !== page && asked >= 1 && asked <= pages) onPage(asked);
+                if (asked !== page && asked >= 1 && asked <= pages) {
+                    onPage(asked);
+                    // a list that scrolls in its card (style.css, the page holds its top) shows the
+                    // new page from its first row (09-12-2026)
+                    var card = nav.closest('.table-container');
+                    if (card) card.scrollTop = 0;
+                }
             };
         }
     };
@@ -1366,4 +1372,47 @@ function feriizLogout() {
     }, true);
 
     window.FeriizTime = { clock: clock, mask: mask };
+})();
+
+/* === Short screens: the stat cards fold away while a list is read ===
+   A list page holds its top while its rows scroll (style.css, 09-12-2026). On a short screen (under
+   760px tall, a 1366x768 laptop) that left three rows (Baldy: "duh agak ribet ya, boleh di pikirkan
+   deh buat masalah yang layar layar itu"). There the stat cards fold away as soon as the list is
+   scrolled down, and come back at its top: the title, the actions and the column titles stay. A
+   list that would fit once they fold keeps them (no back and forth). */
+(function () {
+    var SHORT = '(min-width: 769px) and (min-height: 560px) and (max-height: 759px)';
+
+    function init() {
+        var main = document.querySelector('.main-content');
+        if (!main || !window.matchMedia) return;
+        var cards = main.querySelector(':scope > .stat-cards');
+        var box = main.querySelector(':scope > .table-container');
+        if (!cards || !box) return;
+        var short = window.matchMedia(SHORT);
+        var folded = false;
+
+        function fold(on) {
+            if (on === folded) return;
+            folded = on;
+            main.classList.toggle('is-folded', on);
+        }
+
+        function check() {
+            if (!short.matches) { fold(false); return; }
+            if (folded) {
+                if (box.scrollTop <= 0) fold(false);
+                return;
+            }
+            var room = box.scrollHeight - box.clientHeight;
+            if (box.scrollTop > 16 && room > cards.offsetHeight + 40) fold(true);
+        }
+
+        box.addEventListener('scroll', check, { passive: true });
+        if (short.addEventListener) short.addEventListener('change', check);
+        else if (short.addListener) short.addListener(check);
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+    else init();
 })();

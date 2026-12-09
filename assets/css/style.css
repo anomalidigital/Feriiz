@@ -2808,7 +2808,7 @@ div.report-layout .selectable-report-table tbody tr td.day-col {
     color: #B42318;
 }
 
-/* Apply Hours (09-12-2026): where the hours come from, two choices stacked, then what they do. */
+/* Overwrite Hours (09-12-2026): where the hours come from, two choices stacked, then what they do. */
 .apply-hours-choices {
     display: grid;
     gap: 8px;
@@ -7772,6 +7772,111 @@ div.report-layout .report-search-input {
     color: var(--feriiz-text-hint);
 }
 
+/* Occupation > Search (09-12-2026): the box beside Manage Occupations; the rows it finds light up
+   (the employees found under the name), the others fade until the search is cleared, back on
+   hover. Its suggestions are buttons: an employee over their occupation, then occupations. */
+.occ-find .report-search-input {
+    width: 260px;
+}
+
+.occ-find .search-autocomplete {
+    max-height: 320px;
+}
+
+.search-autocomplete .occ-find-item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    width: 100%;
+    border: 0;
+    border-bottom: 1px solid #f0f0f0;
+    background: transparent;
+    font-family: inherit;
+    text-align: left;
+}
+
+.search-autocomplete .occ-find-item:focus-visible {
+    outline: none;
+    background: #F0F7FF;
+    box-shadow: inset 3px 0 0 var(--feriiz-primary);
+}
+
+.occ-find-where {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--feriiz-text-hint);
+}
+
+.occ-find-where i,
+.occ-find-icon {
+    font-size: 11px;
+    color: var(--feriiz-primary);
+}
+
+.occ-find-icon {
+    margin-right: 6px;
+}
+
+.occ-hours-row.is-occupation {
+    transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.occ-hours-row.is-found,
+.occ-hours-row.is-found .occ-hours-name {
+    background: var(--feriiz-primary-soft);
+}
+
+.occ-hours-row.is-found {
+    border-radius: 10px;
+}
+
+.occ-hours-row.is-found .occ-hours-name {
+    padding-left: 10px;
+    border-radius: 10px 0 0 10px;
+    box-shadow: inset 3px 0 0 var(--feriiz-primary);
+}
+
+.occ-hours-row.is-found .occ-hours-name-text {
+    color: var(--feriiz-primary-dark);
+}
+
+.occ-hours-row.is-faded {
+    opacity: 0.45;
+}
+
+.occ-hours-row.is-faded:hover,
+.occ-hours-row.is-faded:focus-within {
+    opacity: 1;
+}
+
+.occ-found {
+    display: flex;
+    flex-basis: 100%;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--feriiz-primary-dark);
+    overflow-wrap: anywhere;
+}
+
+.occ-found i {
+    font-size: 10px;
+}
+
+.occ-found strong {
+    font-weight: 700;
+}
+
+.occ-found-more {
+    color: var(--feriiz-text-hint);
+    white-space: nowrap;
+}
+
 /* After people were assigned: the row they went to pulses once. */
 .occ-hours-row.is-pulse,
 .occ-hours-row.is-pulse .occ-hours-name {
@@ -8066,6 +8171,10 @@ div.report-layout .report-search-input {
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .occ-hours-row.is-occupation {
+        transition: none;
+    }
+
     .occ-skeleton-row span,
     .occp-skeleton span,
     .occ-cell.is-added,
@@ -8076,6 +8185,20 @@ div.report-layout .report-search-input {
 }
 
 @media (max-width: 575.98px) {
+    /* the search over the whole width, Manage Occupations beside or under it */
+    .occ-page-actions {
+        flex-wrap: wrap;
+        width: 100%;
+    }
+
+    .occ-find {
+        flex: 1 1 100%;
+    }
+
+    .occ-find .report-search-input {
+        width: 100%;
+    }
+
     /* the names held at the left, narrower; the days scroll beside them */
     .occ-hours-row,
     .occ-skeleton-row {

@@ -412,7 +412,7 @@
         },
         // Whether a project's Default Hours count by themselves (usesProjectDefaultHours,
         // usesDefaultHours, anyUsesDefaultHours, behind "Use these hours for the project") was
-        // taken out on 09-12-2026: the Report applies them on an admin's word (Apply Hours).
+        // taken out on 09-12-2026: the Report applies them on an admin's word (Overwrite Hours).
         // Settings > Manage Occupations: the project's occupations as ticked there.
         saveProjectOccupations: function (code, names) {
             this.saveProjectSettings(code, { occupations: names.slice().sort(byName) });

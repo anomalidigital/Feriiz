@@ -7,12 +7,12 @@
     <title>Feriiz - Occupation</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.164">
-    <link rel="stylesheet" href="assets/css/style.css?v=3.7.164">
+    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.165">
+    <link rel="stylesheet" href="assets/css/style.css?v=3.7.165">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" defer></script>
-    <script src="assets/js/data.js?v=3.7.164" defer></script>
-    <script src="assets/js/app.js?v=3.7.164" defer></script>
-    <script src="assets/js/occupation-assign.js?v=3.7.164" defer></script>
+    <script src="assets/js/data.js?v=3.7.165" defer></script>
+    <script src="assets/js/app.js?v=3.7.165" defer></script>
+    <script src="assets/js/occupation-assign.js?v=3.7.165" defer></script>
 </head>
 
 <!-- A project's Occupation page (Projects > a project > Occupation). "Settings" from 10-11-2026,
@@ -38,10 +38,15 @@
        Default Hours get them) and Delete Hours (back to empty, after a check) ("kalau mau edit isinya
        itu kita harus select dulu kaya batch update, cuma ini bakal langsung update… ketika mau
        delete ini boleh di pikirin").
-     What a day with Default Hours does: nothing by itself. The Report takes them where an admin
-     applies them, Batch Update > Apply Hours > Occupation, on the days ticked there (Baldy,
+     Search (09-12-2026), beside Manage Occupations: an employee (name or code) or an occupation;
+       the rows it finds light up, the employees found under the name, the others fade, and its
+       suggestions bring a row into view. Nothing opens ("kalau misal serch nama orang bisa di bakal
+       di arahkan ke occupation mana nya… jangan lansung kebuka… di highligh biar menonjol").
+     What a day with Default Hours does: the Client print counts it by itself (Print Options >
+     Client, else the project's Working Day). The Report takes them where an admin overwrites,
+     Batch Update > Overwrite Hours > Occupation, on the days ticked there (Baldy,
      09-12-2026: the tick "Use these hours for the project" is gone, "checklist… itu di hapus";
-     report.js, APPLY HOURS). Until then they counted by themselves: one tick for the project
+     report.js, OVERWRITE HOURS). Until then they counted by themselves: one tick for the project
      (13-11), then one per occupation (Pak Stef, 24-11), then the project's tick over a tick per
      day (07-12); the hours were typed as 8/2 per day, then given a pencil and a Save bar.
      Saved as defaultHours.occupations (use = the day has Default Hours); FERIIZ_DATA.defaultDayOf
@@ -67,9 +72,18 @@
         <div class="page-header flex-wrap">
             <h1 class="page-title occ-page-title">Occupation
                 <button type="button" class="tpl-help" data-bs-toggle="tooltip" aria-label="About this page"
-                    data-bs-title="Each occupation&#39;s Default Hours, per weekday. Click days to select them (or tick a weekday, or an occupation&#39;s week), then Batch Update: Set Hours adds or changes their hours, Delete Hours takes them off. Everything is kept at once. The Report uses them where you apply them: tick days there, then Batch Update &gt; Apply Hours &gt; Occupation.">
+                    data-bs-title="Each occupation&#39;s Default Hours, per weekday. Click days to select them (or tick a weekday, or an occupation&#39;s week), then Batch Update: Set Hours adds or changes their hours, Delete Hours takes them off. Everything is kept at once. Search lights up the occupation of an employee. The Client print counts these hours by itself; the Report takes them where you overwrite: tick days there, then Batch Update &gt; Overwrite Hours &gt; Occupation.">
                     <i class="fa-regular fa-circle-question" aria-hidden="true"></i></button></h1>
-            <div class="page-actions feriiz-u-065">
+            <div class="page-actions feriiz-u-065 occ-page-actions">
+                <!-- Search (09-12-2026): an employee or an occupation; its rows light up in the
+                     table, nothing opens. Its suggestions bring a row into view. -->
+                <div class="report-search-wrap occ-find" id="occFind" hidden>
+                    <i class="fa-solid fa-magnifying-glass report-search-icon" aria-hidden="true"></i>
+                    <input type="text" id="occFindInput" class="report-search-input" placeholder="Search employee or occupation"
+                        autocomplete="off" aria-label="Search an employee or an occupation" aria-controls="occFindList" aria-expanded="false">
+                    <div class="search-autocomplete occ-find-list" id="occFindList"></div>
+                    <span class="visually-hidden" id="occFindStatus" role="status" aria-live="polite"></span>
+                </div>
                 <button class="btn btn-primary feriiz-u-245" type="button" id="occManageBtn" hidden>Manage Occupations</button>
             </div>
         </div>
@@ -115,7 +129,7 @@
                 <span class="visually-hidden">Loading occupations…</span>
             </div>
         </section>
-        <div class="feriiz-u-032">version : 3.7.164</div>
+        <div class="feriiz-u-032">version : 3.7.165</div>
     </main>
 
     <!-- Batch Update > Set Hours, laid out as the Report's Add Log: the days' log in and log out,
@@ -488,6 +502,7 @@
                 $('occHead').scrollLeft = box.scrollLeft;
                 refreshBars();
                 paintSelection();
+                paintFind();
             }
 
             function rowOf(name) {
@@ -499,10 +514,166 @@
                 return row && row.querySelector('.occ-cell[data-day="' + d + '"]');
             }
 
+            /* ---------- Search: an employee or an occupation ----------
+               Baldy, 09-12-2026: "di occupation itu musti perlu ada serch… kalau misal serch nama
+               orang bisa di bakal di arahkan ke occupation mana nya… jangan lansung kebuka, tapi kaya
+               list tabel nya dia kaya bakal nyala atau di highligh biar menonjol". While something is
+               typed the rows it finds light up (an employee's occupation here, by name or code, or an
+               occupation by its name), with the employees found under the name; the other rows fade
+               (back on hover) until the search is cleared. Its suggestions, under the box, bring a
+               row into view and pulse it; the people window does not open. */
+            function findQuery() { return lowerName($('occFindInput').value); }
+
+            // The row of an occupation, whatever its letters' case.
+            function rowByName(name) {
+                var key = lowerName(name);
+                var found = null;
+                document.querySelectorAll('#occHours .occ-hours-row.is-occupation').forEach(function (row) {
+                    if (!found && lowerName(row.dataset.occupation) === key) found = row;
+                });
+                return found;
+            }
+
+            // What the search finds: the employees (with their occupation here) and the occupations,
+            // and per row (lower-case name) the employees found in it.
+            function findHits(q) {
+                var hits = { people: [], occupations: [], rows: {} };
+                if (!q) return hits;
+                projectPeople.forEach(function (e) {
+                    var occ = occupationOf(e);
+                    if (!occ) return;
+                    if (lowerName(e.name).indexOf(q) < 0 && lowerName(e.code).indexOf(q) < 0) return;
+                    hits.people.push({ emp: e, occ: occ });
+                    var key = lowerName(occ);
+                    (hits.rows[key] = hits.rows[key] || { people: [] }).people.push(e);
+                });
+                projectOccupations.forEach(function (o) {
+                    if (lowerName(o.name).indexOf(q) < 0) return;
+                    hits.occupations.push(o.name);
+                    hits.rows[lowerName(o.name)] = hits.rows[lowerName(o.name)] || { people: [] };
+                });
+                hits.people.sort(function (a, b) { return String(a.emp.name).localeCompare(String(b.emp.name)); });
+                return hits;
+            }
+
+            // The text with what was typed in bold.
+            function markText(text, q) {
+                var t = String(text || '');
+                var i = q ? t.toLowerCase().indexOf(q) : -1;
+                if (i < 0) return esc(t);
+                return esc(t.slice(0, i)) + '<strong>' + esc(t.slice(i, i + q.length)) + '</strong>' + esc(t.slice(i + q.length));
+            }
+
+            // The rows lit (with who was found in them) and faded; the count read out.
+            function paintFind() {
+                var q = findQuery();
+                var hits = findHits(q);
+                var lit = Object.keys(hits.rows).length;
+                document.querySelectorAll('#occHours .occ-hours-row.is-occupation').forEach(function (row) {
+                    var hit = q ? hits.rows[lowerName(row.dataset.occupation)] : null;
+                    row.classList.toggle('is-found', Boolean(hit));
+                    row.classList.toggle('is-faded', Boolean(q && lit && !hit));
+                    var old = row.querySelector('.occ-found');
+                    if (old) old.remove();
+                    if (!hit || !hit.people.length) return;
+                    var names = hit.people.map(function (e) { return markText(e.name, q); });
+                    row.querySelector('.occ-hours-name-line').insertAdjacentHTML('beforeend',
+                        '<span class="occ-found"><i class="fa-solid fa-user" aria-hidden="true"></i><span>' +
+                        names.slice(0, 3).join(', ') +
+                        (names.length > 3 ? ' <span class="occ-found-more">+' + (names.length - 3) + ' more</span>' : '') +
+                        '</span></span>');
+                });
+                var status = '';
+                if (q && !lit) status = 'Nothing found';
+                else if (q && hits.people.length === 1) status = hits.people[0].emp.name + ' is in ' + hits.people[0].occ;
+                else if (q && hits.people.length) status = countText(hits.people.length, 'employee', 'employees') + ' found in ' + countText(lit, 'occupation', 'occupations');
+                else if (q) status = countText(lit, 'occupation', 'occupations') + ' found';
+                $('occFindStatus').textContent = status;
+                return hits;
+            }
+
+            function closeFindList() {
+                $('occFindList').classList.remove('show');
+                $('occFindInput').setAttribute('aria-expanded', 'false');
+            }
+
+            // The suggestions: the employees found, each with their occupation, then the occupations.
+            function renderFindList(hits) {
+                var q = findQuery();
+                if (!q) { closeFindList(); return; }
+                var html = '';
+                hits.people.slice(0, 6).forEach(function (h) {
+                    html += '<button type="button" class="ac-item occ-find-item" data-go="' + esc(h.occ) + '" data-pick="' + esc(h.emp.name) + '">' +
+                        '<span class="occ-find-main">' + markText(h.emp.name, q) + '<span class="ac-code">( ' + markText(h.emp.code, q) + ' )</span></span>' +
+                        '<span class="occ-find-where"><i class="fa-solid fa-briefcase" aria-hidden="true"></i>' + esc(h.occ) + '</span></button>';
+                });
+                if (hits.people.length > 6) {
+                    html += '<div class="ac-empty">' + (hits.people.length - 6) + ' more: their occupations are lit in the table.</div>';
+                }
+                hits.occupations.slice(0, 4).forEach(function (name) {
+                    html += '<button type="button" class="ac-item occ-find-item" data-go="' + esc(name) + '" data-pick="' + esc(name) + '">' +
+                        '<span class="occ-find-main"><i class="fa-solid fa-briefcase occ-find-icon" aria-hidden="true"></i>' + markText(name, q) + '</span>' +
+                        '<span class="occ-find-where">' + peopleText(peopleOf(name)) + '</span></button>';
+                });
+                if (!html) {
+                    html = '<div class="ac-empty">No employee or occupation in this project has \u201c' + esc($('occFindInput').value.trim()) + '\u201d.</div>';
+                }
+                $('occFindList').innerHTML = html;
+                $('occFindList').classList.add('show');
+                $('occFindInput').setAttribute('aria-expanded', 'true');
+            }
+
+            // A suggestion picked: the search keeps its name, its row comes into view and pulses.
+            function goToFound(name, pick) {
+                $('occFindInput').value = pick;
+                closeFindList();
+                paintFind();
+                $('occFindInput').focus();
+                var row = rowByName(name);
+                if (!row) return;
+                var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                row.scrollIntoView({ block: 'center', inline: 'nearest', behavior: still ? 'auto' : 'smooth' });
+                row.classList.remove('is-pulse');
+                void row.offsetWidth;
+                row.classList.add('is-pulse');
+                setTimeout(function () { row.classList.remove('is-pulse'); }, 1000);
+            }
+
+            function wireFind() {
+                var input = $('occFindInput');
+                var list = $('occFindList');
+                input.addEventListener('input', function () { renderFindList(paintFind()); });
+                input.addEventListener('click', function () {
+                    if (findQuery() && !list.classList.contains('show')) renderFindList(findHits(findQuery()));
+                });
+                input.addEventListener('keydown', function (e) {
+                    var first = list.classList.contains('show') && list.querySelector('.occ-find-item');
+                    if (e.key === 'ArrowDown' && first) { e.preventDefault(); first.focus(); }
+                    else if (e.key === 'Enter' && first) { e.preventDefault(); first.click(); }
+                    else if (e.key === 'Escape') {
+                        if (list.classList.contains('show')) closeFindList();
+                        else if (this.value) { this.value = ''; paintFind(); }
+                    }
+                });
+                list.addEventListener('click', function (e) {
+                    var item = e.target.closest('.occ-find-item');
+                    if (item) goToFound(item.dataset.go, item.dataset.pick);
+                });
+                list.addEventListener('keydown', function (e) {
+                    var items = Array.prototype.slice.call(list.querySelectorAll('.occ-find-item'));
+                    var i = items.indexOf(document.activeElement);
+                    if (e.key === 'ArrowDown' && i < items.length - 1) { e.preventDefault(); items[i + 1].focus(); }
+                    else if (e.key === 'ArrowUp') { e.preventDefault(); (i > 0 ? items[i - 1] : input).focus(); }
+                    else if (e.key === 'Escape') { closeFindList(); input.focus(); }
+                });
+                document.addEventListener('click', function (e) { if (!e.target.closest('#occFind')) closeFindList(); });
+            }
+
             // Manage Occupations in the head (the empty page has its own) and the bar over the table.
             function refreshBars() {
                 $('occManageBtn').hidden = !projectOccupations.length;
                 $('occBar').hidden = !projectOccupations.length;
+                $('occFind').hidden = !projectOccupations.length;
             }
 
             // A tick over several days: all of them selected, some (a line), none.
@@ -786,7 +957,7 @@
                 markDay(days[0]);
                 if (window.FeriizNotify) {
                     var hours = own || window.FERIIZ_DATA.hoursFromTimes(project, i, o);
-                    FeriizNotify.success(countText(days.length, 'day', 'days') + ' set to ' + hoursText(hours) + ', ' + i + ' - ' + o + '. The Report uses them where you apply them (Batch Update > Apply Hours).', 'Saved');
+                    FeriizNotify.success(countText(days.length, 'day', 'days') + ' set to ' + hoursText(hours) + ', ' + i + ' - ' + o + '. The Client print counts them; the Report where you overwrite (Batch Update > Overwrite Hours).', 'Saved');
                 }
             }
 
@@ -1228,6 +1399,7 @@
                     });
                 }
                 wireManageOccupations();
+                wireFind();
 
                 if (!window.FERIIZ_DATA) return;
                 var code = new URLSearchParams(location.search).get('project');

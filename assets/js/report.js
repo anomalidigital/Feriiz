@@ -249,10 +249,21 @@
         });
     }
 
-    // For the print: the admin who prints (named under the sheet). The Client print prints the
-    // Report's days as they are, as the Internal print does (until 09-12-2026 it took the Default
-    // Hours of the days the Occupation page ticked).
+    // The Client print's Set Default of a day with data, on its own: Print Options > Client (meeting
+    // 05-11-2026, 0:05:07: "ketika udah di print… semuanya itu harus 8 per 2"; Baldy, 09-12-2026,
+    // when Apply Hours came: "tetep harus otomatis kalau misal yang di pilih opsi client"). The
+    // hours of the person's occupation on that weekday when the Occupation page has them, else the
+    // project's Working Day (defaultHoursOf), whatever the Report or Apply Hours left; Daily 1 when
+    // they make a full working day, else 0.5. The Internal print keeps the Report's days.
+    function setDefaultFor(date, code) {
+        var def = dayDefault(date, code);
+        if (!def) return null;
+        return { work: def.work, ot: def.ot, daily: dailyFor(code, def.work) };
+    }
+
+    // For the print: a day's Set Default (Client) and the admin who prints (named under the sheet).
     window.FeriizReport = {
+        setDefaultFor: function (date, code) { return setDefaultFor(date, code); },
         account: function () { return currentAccount(); }
     };
 

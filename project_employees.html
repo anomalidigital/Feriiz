@@ -7,13 +7,13 @@
     <title>Feriiz - Anomali - Activity</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.167">
-    <link rel="stylesheet" href="assets/css/style.css?v=3.7.167">
+    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.168">
+    <link rel="stylesheet" href="assets/css/style.css?v=3.7.168">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" defer></script>
-    <script src="assets/js/data.js?v=3.7.167" defer></script>
-    <script src="assets/js/app.js?v=3.7.167" defer></script>
-    <script src="assets/js/face-data.js?v=3.7.167" defer></script>
-    <script src="assets/js/employee-form.js?v=3.7.167" defer></script>
+    <script src="assets/js/data.js?v=3.7.168" defer></script>
+    <script src="assets/js/app.js?v=3.7.168" defer></script>
+    <script src="assets/js/face-data.js?v=3.7.168" defer></script>
+    <script src="assets/js/employee-form.js?v=3.7.168" defer></script>
 </head>
 
 <body data-page="project-activity">
@@ -155,13 +155,14 @@
                 perPage: 20
             };
 
-            // 'YYYY-MM-DD HH:mm:ss' -> '30 Jun 2026, 17:02:11'
+            // 'YYYY-MM-DD HH:mm:ss' -> '30 Jun 2026, 17:02': hours and minutes, no seconds
+            // (Baldy, 10-12-2026: "log itu ga perlu sampe detik deh")
             function fmtActivity(stamp) {
                 if (!stamp) return '-';
                 var p = stamp.split(' ');
                 var d = p[0].split('-').map(Number);
                 var m = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-                return String(d[2]).padStart(2, '0') + ' ' + m[d[1] - 1] + ' ' + d[0] + (p[1] ? ', ' + p[1] : '');
+                return String(d[2]).padStart(2, '0') + ' ' + m[d[1] - 1] + ' ' + d[0] + (p[1] ? ', ' + p[1].slice(0, 5) : '');
             }
 
             function renderRow(emp) {
@@ -370,7 +371,7 @@
         })();
         </script>
 
-        <div class="feriiz-u-032">version : 3.7.167</div>
+        <div class="feriiz-u-032">version : 3.7.168</div>
     </main>
 
     <script>

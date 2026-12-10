@@ -563,11 +563,15 @@
             // in, it cuts the day off and takes the tap as the log in, even at 16:59 on an
             // 08:00–17:00 project (Baldy, 13-11-2026, from the backend). The generated dataset has
             // 1,460 such days (taps from 16:00 to 19:59); they become a log in without its log out.
+            // A log is kept to the minute, its seconds dropped: 08:25:12 is 08:25 (kept as
+            // "08:25:00" for the pages that read seconds) (Baldy, 10-12-2026: "log itu ga perlu sampe detik deh, jadi cukup jam dan menit").
             API.attendance.forEach(function (r) {
                 if (!r.inTime && r.outTime) {
                     r.inTime = r.outTime;
                     r.outTime = '';
                 }
+                if (r.inTime) r.inTime = String(r.inTime).slice(0, 5) + ':00';
+                if (r.outTime) r.outTime = String(r.outTime).slice(0, 5) + ':00';
             });
             API.employees.forEach(function (e) { API._empByCode[e.code] = e; });
             applyOccupationEdits();

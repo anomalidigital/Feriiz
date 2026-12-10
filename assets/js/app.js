@@ -949,10 +949,15 @@ function feriizLogout() {
         return (p[0] || 0) * 3600 + (p[1] || 0) * 60 + (p[2] || 0);
     }
 
-    // 09:00:00, or -00:20:15 for a shortfall
+    // 09:00, or -00:20 for a shortfall: hours and minutes (Baldy, 10-12-2026: "log itu ga perlu sampe detik deh, jadi cukup jam dan menit")
     function clock(seconds) {
-        const s = Math.round(Math.abs(seconds));
-        return (seconds < 0 ? '-' : '') + pad2(Math.floor(s / 3600)) + ':' + pad2(Math.floor(s % 3600 / 60)) + ':' + pad2(s % 60);
+        const m = Math.floor(Math.abs(seconds) / 60);
+        return (seconds < 0 ? '-' : '') + pad2(Math.floor(m / 60)) + ':' + pad2(m % 60);
+    }
+
+    // A log's time, to the minute: "08:25:12" -> "08:25"
+    function minuteOf(t) {
+        return String(t || '').slice(0, 5);
     }
 
     // 108:27, the stat cards' hours and minutes
@@ -1023,7 +1028,7 @@ function feriizLogout() {
             worked = both ? toSeconds(outTime) - toSeconds(inTime) : 0;
             shortfall = both ? Math.min(0, worked - scheduled) : -scheduled;
             surplus = both ? Math.max(0, worked - Math.max(span, scheduled)) : 0;
-            attendance = (inTime ? cell(inTime) : blank()) + (outTime ? cell(outTime) : blank()) +
+            attendance = (inTime ? cell(minuteOf(inTime)) : blank()) + (outTime ? cell(minuteOf(outTime)) : blank()) +
                 (both ? cell(clock(worked)) : blank());
             // A working day without its log out, or without any log, is red, as in the Report
             // (Baldy, 16-11-2026: "kalau misal ada yang missing coloms list nya merah kali ya").
@@ -1032,7 +1037,7 @@ function feriizLogout() {
 
         return {
             html: '<tr' + rowClass + '>' + cell(longDate(date), 'feriiz-u-078') +
-                cell(start + ':00') + cell(end + ':00') + cell(clock(scheduled)) +
+                cell(minuteOf(start)) + cell(minuteOf(end)) + cell(clock(scheduled)) +
                 attendance +
                 (shortfall < 0 ? cell(clock(shortfall), 'feriiz-u-083') : blank()) +
                 cell(req ? req.type : '', req ? 'feriiz-u-082' : 'feriiz-u-079') +

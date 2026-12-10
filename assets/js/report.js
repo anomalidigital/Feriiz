@@ -644,7 +644,7 @@
 
     // A missing log's box, coloured by its mark.
     function emptyLine() {
-        return '<div class="feriiz-u-141 log-empty-row"><span class="log-placeholder">--:--:--</span></div>';
+        return '<div class="feriiz-u-141 log-empty-row"><span class="log-placeholder">--:--</span></div>';
     }
 
     // A day's colour, on its whole cell (Baldy, 10-11-2026: "tanda nya lansung satu coloms aja
@@ -792,11 +792,12 @@
             ? '<button type="button" class="report-log-note-btn" data-log-type="' + type + '" title="View log note" aria-label="View ' + (type === 'in' ? 'log in' : 'log out') + ' note"><i class="fa-solid fa-note-sticky"></i></button>'
             : '';
         return '<div class="feriiz-u-141">' +
-            '<span><i class="fa-solid ' + iconClass + '"></i>' + escapeHTML(value) + '</span>' +
+            '<span><i class="fa-solid ' + iconClass + '"></i>' + escapeHTML(minuteOf(value)) + '</span>' +
             noteButton + '</div>';
     }
 
-    // A day's log in over its log out, "--:--:--" for a missing one.
+    // A day's log in over its log out, hours and minutes (Baldy, 10-12-2026: "log itu ga perlu sampe detik deh, jadi cukup jam dan menit"), "--:--" for a
+    // missing one.
     function logLinesHTML(logs) {
         return '<div class="feriiz-u-140">' +
             (logs.inTime ? buildClockLine('in', logs.inTime, { note: logs.inNote }) : emptyLine()) +
@@ -1094,8 +1095,8 @@
                     '<div class="emp-pin-cell">Pin: ' + escapeHTML(employee.pin) + '</div>' +
                 '</div>' +
             '</td>' +
-            '<td class="col-inouthour">' + escapeHTML(workTime.start) + '</td>' +
-            '<td class="col-inouthour">' + escapeHTML(workTime.end) + '</td>' +
+            '<td class="col-inouthour">' + escapeHTML(minuteOf(workTime.start)) + '</td>' +
+            '<td class="col-inouthour">' + escapeHTML(minuteOf(workTime.end)) + '</td>' +
             '<td class="col-activehour">' + formatHour(periodOf(employee.code)) + '</td>' +
             '<td class="col-totaldays">0d</td>' +
             '<td class="col-totalhour">0h</td>' +
@@ -1689,7 +1690,7 @@
         document.getElementById('logNoteEmployee').textContent = row ? (row.dataset.employeeName || '-') : '-';
         document.getElementById('logNoteDate').textContent = formatLogNoteDate(cell.dataset.date);
         document.getElementById('logNoteType').textContent = type === 'in' ? 'Log In' : 'Log Out';
-        document.getElementById('logNoteClock').textContent = clock || '-';
+        document.getElementById('logNoteClock').textContent = clock ? minuteOf(clock) : '-';
         document.getElementById('logNoteText').textContent = note;
         modal.classList.add('show');
     }
@@ -2302,15 +2303,16 @@
         return Number.isFinite(n) ? n : NaN;
     }
 
-    // "08:00:00" from "8:00", "08:00:00", or an Excel time (a fraction of a day); '' otherwise.
+    // "08:00:00" from "8:00", "08:00:00", or an Excel time (a fraction of a day); '' otherwise. To
+    // the minute: the seconds are dropped, 08:25:12 is 08:25:00 (Baldy, 10-12-2026: "log itu ga perlu sampe detik deh, jadi cukup jam dan menit").
     function clockText(v) {
         if (typeof v === 'number' && v >= 0 && v < 1) {
             var s = Math.round(v * 86400);
-            return [Math.floor(s / 3600), Math.floor(s % 3600 / 60), s % 60].map(function (n) { return String(n).padStart(2, '0'); }).join(':');
+            return [Math.floor(s / 3600), Math.floor(s % 3600 / 60), 0].map(function (n) { return String(n).padStart(2, '0'); }).join(':');
         }
         var m = String(v == null ? '' : v).trim().match(/^(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?$/);
         if (!m || Number(m[1]) > 23 || Number(m[2]) > 59 || Number(m[3] || 0) > 59) return '';
-        return m[1].padStart(2, '0') + ':' + m[2] + ':' + (m[3] || '00');
+        return m[1].padStart(2, '0') + ':' + m[2] + ':00';
     }
 
     // Rates may be typed as "150.000".

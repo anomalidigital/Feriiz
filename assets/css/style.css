@@ -3401,8 +3401,16 @@ div.report-layout .selectable-report-table tbody tr td.day-col {
     flex: 1 1 0;
     min-width: max-content;
     justify-content: center;
-    padding: 6px;
+    padding: 5px 4px;
     font-variant-numeric: tabular-nums;
+}
+
+/* Closer together (Baldy, 10-12-2026: "jarak nya coba di perkecil… di kiri kanan terus bawah na
+   juga kaya ada ruang jadi coba di dempetin aja"): the icon nearer its time, as "08:00 / 20:00"
+   (the widest figures, Poppins has no even-width digits) must fit a History half too. */
+.feriiz-u-140 .feriiz-u-142,
+.feriiz-u-140 .feriiz-u-144 {
+    margin-right: 4px;
 }
 .feriiz-u-150 { margin-bottom:10px; }
 .feriiz-u-151 { color:inherit; text-decoration:none; }
@@ -3876,7 +3884,7 @@ div.report-layout .selectable-report-table tbody tr td.day-col {
 /* A day's hours and overtime, bold text as on the old Feriiz: "9h / 0.08h" (Baldy, 10-11-2026:
    no blue and yellow badges). Clear of the day's checkbox, top right. */
 .day-hours {
-    margin-bottom: 8px;
+    margin-bottom: 6px;
     padding-right: 24px;
     font-size: 13px;
     font-weight: 700;
@@ -4088,12 +4096,12 @@ div.report-layout .report-table thead th.day-col.day-split-col {
 .day-split {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: 6px;
 }
 
 .day-half {
     min-width: 0;
-    padding: 8px;
+    padding: 6px;
     border-radius: 8px;
 }
 
@@ -4115,6 +4123,12 @@ div.report-layout .report-table thead th.day-col.day-split-col {
     min-height: 96px;
 }
 
+/* In the Report a "No change" half is as tall as the day beside it, no taller: its 96px left
+   room under the logs of every day (Baldy, 10-12-2026: "bawahnya juga kaya ada ruang"). */
+.day-split > .day-half.is-empty {
+    min-height: 0;
+}
+
 /* A day nobody changed, in a split column: a dashed outline. */
 .day-half--changed.is-empty {
     border: 1px dashed var(--feriiz-border);
@@ -4128,7 +4142,7 @@ div.report-layout .report-table thead th.day-col.day-split-col {
 }
 
 div.report-layout .report-table tbody td.day-split-cell {
-    padding: 10px !important;
+    padding: 8px !important;
 }
 
 /* A request chip stays on one line. */
@@ -7848,13 +7862,6 @@ div.report-layout .report-search-input {
 .occ-cell-logs .feriiz-u-141 {
     padding: 5px 4px;
     font-variant-numeric: tabular-nums;
-}
-
-/* Log in and log out side by side here too (10-12-2026): the day is narrower than the Report's,
-   so the boxes sit closer to their time and icon. */
-.occ-cell-logs .feriiz-u-142,
-.occ-cell-logs .feriiz-u-144 {
-    margin-right: 4px;
 }
 
 /* Selected: as a Report day selected, a blue line around it on soft blue, its log boxes on

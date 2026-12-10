@@ -3386,6 +3386,24 @@ div.report-layout .selectable-report-table tbody tr td.day-col {
 .feriiz-u-141 { display:flex; justify-content:space-between; align-items:center; background:#f4f6f8; padding:6px 10px; border-radius:6px; font-size:13px; color:#333; font-weight:500; }
 .feriiz-u-142 { color:var(--feriiz-success); margin-right:6px; }
 .feriiz-u-144 { color:var(--feriiz-danger); margin-right:6px; }
+
+/* A day's log in and log out side by side, not one over the other (Baldy, 10-12-2026: "log in dan
+   log out nya ini dia kan atas bawah, coba deh buat dia itu kiri kanan"): two equal boxes, the
+   time in the middle. Where a day is too narrow for both (a log note's button, a phone) the log
+   out goes under the log in again. The Report's days, their History and the Occupation page. */
+.feriiz-u-140 {
+    flex-direction: row;
+    flex-wrap: wrap;
+    column-gap: 4px;
+}
+
+.feriiz-u-140 > .feriiz-u-141 {
+    flex: 1 1 0;
+    min-width: max-content;
+    justify-content: center;
+    padding: 6px;
+    font-variant-numeric: tabular-nums;
+}
 .feriiz-u-150 { margin-bottom:10px; }
 .feriiz-u-151 { color:inherit; text-decoration:none; }
 .feriiz-u-152 { color:#2975BB; }
@@ -7828,8 +7846,15 @@ div.report-layout .report-search-input {
 }
 
 .occ-cell-logs .feriiz-u-141 {
-    padding: 5px 8px;
+    padding: 5px 4px;
     font-variant-numeric: tabular-nums;
+}
+
+/* Log in and log out side by side here too (10-12-2026): the day is narrower than the Report's,
+   so the boxes sit closer to their time and icon. */
+.occ-cell-logs .feriiz-u-142,
+.occ-cell-logs .feriiz-u-144 {
+    margin-right: 4px;
 }
 
 /* Selected: as a Report day selected, a blue line around it on soft blue, its log boxes on

@@ -2566,7 +2566,7 @@ div.report-layout .selectable-report-table tbody td.col-name {
        and ~86px when the name wraps, so centring it made the first line start
        at a different height on every row. */
     vertical-align: top !important;
-    padding-top: 14px !important;
+    padding-top: 8px !important;
 }
 
 .report-identity-content {
@@ -2605,6 +2605,42 @@ div.report-layout .selectable-report-table tbody td.col-name {
     color: #667085;
     font-size: 13px;
     font-weight: 600;
+}
+
+/* The Report's Name in three lines, not four: the code with its Pin beside it, then the name,
+   then the occupation, so a row is no taller than its days and no room is left under them
+   (Baldy, 10-12-2026: "bagian bawah nya… kaya ada ruang gitu boleh di ilangin"; he picked
+   "Kode + Pin sebaris"). A code too long to share its line (about 1 in 8) puts the Pin on a
+   line of its own instead of being cut. */
+div.report-layout .report-table .report-identity-content {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 8px;
+}
+
+div.report-layout .report-table .report-identity-content > * {
+    flex: 0 0 100%;
+    min-width: 0;
+}
+
+div.report-layout .report-table .report-identity-content > .emp-code-cell {
+    order: 1;
+    flex: 0 1 auto;
+}
+
+div.report-layout .report-table .report-identity-content > .emp-pin-cell {
+    order: 2;
+    flex: 0 0 auto;
+    margin-top: 0 !important;
+}
+
+div.report-layout .report-table .report-identity-content > .emp-name-cell {
+    order: 3;
+}
+
+div.report-layout .report-table .report-identity-content > .emp-occupation-cell {
+    order: 4;
 }
 
 .missing-filter-group {
@@ -3394,7 +3430,7 @@ div.report-layout .selectable-report-table tbody tr td.day-col {
 .feriiz-u-140 {
     flex-direction: row;
     flex-wrap: wrap;
-    column-gap: 4px;
+    column-gap: 6px;
 }
 
 .feriiz-u-140 > .feriiz-u-141 {
@@ -3884,7 +3920,7 @@ div.report-layout .selectable-report-table tbody tr td.day-col {
 /* A day's hours and overtime, bold text as on the old Feriiz: "9h / 0.08h" (Baldy, 10-11-2026:
    no blue and yellow badges). Clear of the day's checkbox, top right. */
 .day-hours {
-    margin-bottom: 6px;
+    margin-bottom: 8px;
     padding-right: 24px;
     font-size: 13px;
     font-weight: 700;
@@ -4093,15 +4129,17 @@ div.report-layout .report-table thead th.day-col.day-split-col {
     color: #6B7480;
 }
 
+/* Not too close either (Baldy, 10-12-2026: "jangan dempet banget ya"): 10px between the halves,
+   8px inside each; the log boxes alone stay tight enough for "08:00 / 20:00". */
 .day-split {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
+    gap: 10px;
 }
 
 .day-half {
     min-width: 0;
-    padding: 6px;
+    padding: 8px;
     border-radius: 8px;
 }
 
@@ -4142,7 +4180,7 @@ div.report-layout .report-table thead th.day-col.day-split-col {
 }
 
 div.report-layout .report-table tbody td.day-split-cell {
-    padding: 8px !important;
+    padding: 10px !important;
 }
 
 /* A request chip stays on one line. */
@@ -7862,6 +7900,12 @@ div.report-layout .report-search-input {
 .occ-cell-logs .feriiz-u-141 {
     padding: 5px 4px;
     font-variant-numeric: tabular-nums;
+}
+
+/* Its days are narrower than the Report's: the log in and log out 4px apart, so both fit side by
+   side from about 1440px wide. */
+.feriiz-u-140.occ-cell-logs {
+    column-gap: 4px;
 }
 
 /* Selected: as a Report day selected, a blue line around it on soft blue, its log boxes on

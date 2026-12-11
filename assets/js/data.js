@@ -248,7 +248,7 @@
             assignedEdits[projectCode + '|' + employeeCode] = list;
             try { localStorage.setItem(ASSIGNED_KEY, JSON.stringify(assignedEdits)); } catch (e) { /* kept for this page only */ }
         },
-        // settings = { workStart, workEnd, cutOff, defaultOvertime, tolerance, penalty } from the
+        // settings = { workStart, workEnd, cutOff, defaultWork, defaultOvertime, tolerance, penalty } from the
         // project's Work Hours page (Settings until 24-11-2026; on Project Detail until 18-11), or
         // { defaultHours } from its Occupation page: { occupations: [{ occupation, custom, days: {
         // Sun: { use, in, out }, ... } }] }: a tick per weekday and, when the day has its own, a
@@ -278,13 +278,16 @@
         // A project's Working Day, { work, ot } in hours (Project Detail, Baldy, 18-11-2026: "di
         // project detail tambahin colom lagi namanya working day, jadi ini tuh buat default nya
         // project itu, cuma cukup 2 coloms aja working hour yang sehari dan overtime nya"). The
-        // working hour comes from its Working Time and cannot be typed ("working hour nya itu dia
-        // bakal otomatis keisi ketika working time nya di isi... tidak bisa di ganti"); the
-        // overtime is set there (defaultOvertime), 2 until it is. A day on the project's Occupation
+        // working hour comes from its Working Time ("working hour nya itu dia bakal otomatis keisi
+        // ketika working time nya di isi"), unless it was typed there (defaultWork, since
+        // 11-12-2026: "ini boleh bisa di ganti ya, biar selaras sama yang batch update"; it could
+        // not be until then); the overtime is set there (defaultOvertime), 2 until it is. The
+        // Report's Overwrite Hours (Project) gives these hours. A day on the project's Occupation
         // page starts at it ("ketika ada occupation baru di sana dia waktu nya lansung mengikuti
         // working day dari project nya") and follows it until it is given its own log in and out.
         projectWorkingDay: function (project) {
-            var work = API.workingHours((project && project.workStart) || '08:00', (project && project.workEnd) || '17:00');
+            var own = project && project.defaultWork != null && project.defaultWork !== '' ? Number(project.defaultWork) : 0;
+            var work = own > 0 ? own : API.workingHours((project && project.workStart) || '08:00', (project && project.workEnd) || '17:00');
             var ot = project && project.defaultOvertime != null && project.defaultOvertime !== '' ? Number(project.defaultOvertime) : NEW_OCCUPATION_DAY.ot;
             return { work: work || NEW_OCCUPATION_DAY.work, ot: Math.max(0, ot || 0) };
         },

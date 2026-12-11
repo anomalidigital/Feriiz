@@ -1520,15 +1520,16 @@ body {
             gap: 16px;
         }
 
-        /* Working Day (18-11-2026): Working Hour (from the Working Time, not typed) and Overtime. */
+        /* Working Day (18-11-2026): Working Hour (from the Working Time, typed over since
+           11-12-2026) and Overtime. */
         #projectModal .project-working-day-grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 16px;
         }
 
-        /* Not a field to click (Baldy, 18-11-2026: "kalau bisa jangan sampe bisa di klik gini"):
-           disabled, so no caret and no focus, but its figure reads as plainly as the others.
+        /* Disabled from 18-11-2026 ("kalau bisa jangan sampe bisa di klik gini") to 11-12-2026,
+           when it became a field like the Overtime; kept for a form that disables it again.
            Over the white of every #projectModal input (!important there too). */
         #projectModal #projWorkingHour:disabled {
             background: #F4F5F7 !important;

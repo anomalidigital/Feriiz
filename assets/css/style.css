@@ -2938,7 +2938,7 @@ div.report-layout .selectable-report-table tbody tr td.day-col {
     color: #B42318;
 }
 
-/* Overwrite Hours (09-12-2026): since 14-12-2026 no choice, a warning first (Baldy: "ketika di
+/* Set Default Hours (09-12-2026, Overwrite Hours until 14-12-2026): since 14-12-2026 no choice, a warning first (Baldy: "ketika di
    select dan overwrite hour itu kita musti ada peringatan dulu"): the days whose hours will be
    replaced, where the hours come from, that the logs and the History stay. */
 .apply-hours-warning {

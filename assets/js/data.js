@@ -282,7 +282,7 @@
         // ketika working time nya di isi"), unless it was typed there (defaultWork, since
         // 11-12-2026: "ini boleh bisa di ganti ya, biar selaras sama yang batch update"; it could
         // not be until then); the overtime is set there (defaultOvertime), 2 until it is. The
-        // Report's Overwrite Hours gives these hours where an occupation has none. A day on the project's Occupation
+        // Report's Set Default Hours gives these hours where an occupation has none. A day on the project's Occupation
         // page starts at it ("ketika ada occupation baru di sana dia waktu nya lansung mengikuti
         // working day dari project nya") and follows it until it is given its own log in and out.
         projectWorkingDay: function (project) {
@@ -415,7 +415,7 @@
         },
         // Whether a project's Default Hours count by themselves (usesProjectDefaultHours,
         // usesDefaultHours, anyUsesDefaultHours, behind "Use these hours for the project") was
-        // taken out on 09-12-2026: the Report applies them on an admin's word (Overwrite Hours).
+        // taken out on 09-12-2026: the Report applies them on an admin's word (Set Default Hours).
         // Settings > Manage Occupations: the project's occupations as ticked there.
         saveProjectOccupations: function (code, names) {
             this.saveProjectSettings(code, { occupations: names.slice().sort(byName) });

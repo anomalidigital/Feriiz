@@ -7,12 +7,12 @@
     <title>Feriiz - Occupation</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.175">
-    <link rel="stylesheet" href="assets/css/style.css?v=3.7.175">
+    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.176">
+    <link rel="stylesheet" href="assets/css/style.css?v=3.7.176">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" defer></script>
-    <script src="assets/js/data.js?v=3.7.175" defer></script>
-    <script src="assets/js/app.js?v=3.7.175" defer></script>
-    <script src="assets/js/occupation-assign.js?v=3.7.175" defer></script>
+    <script src="assets/js/data.js?v=3.7.176" defer></script>
+    <script src="assets/js/app.js?v=3.7.176" defer></script>
+    <script src="assets/js/occupation-assign.js?v=3.7.176" defer></script>
 </head>
 
 <!-- A project's Occupation page (Projects > a project > Occupation). "Settings" from 10-11-2026,
@@ -43,8 +43,8 @@
        suggestions bring a row into view. Nothing opens ("kalau misal serch nama orang bisa di bakal
        di arahkan ke occupation mana nya… jangan lansung kebuka… di highligh biar menonjol").
      What a day with Default Hours does: the Client print counts it by itself (Print Options >
-     Client, else the project's Working Day). The Report takes them where an admin overwrites,
-     Batch Update > Overwrite Hours, on the days ticked there (no choice since 14-12-2026) (Baldy,
+     Client, else the project's Working Day). The Report takes them where an admin sets them,
+     Batch Update > Set Default Hours, on the days ticked there (no choice since 14-12-2026) (Baldy,
      09-12-2026: the tick "Use these hours for the project" is gone, "checklist… itu di hapus";
      report.js, OVERWRITE HOURS). Until then they counted by themselves: one tick for the project
      (13-11), then one per occupation (Pak Stef, 24-11), then the project's tick over a tick per
@@ -72,7 +72,7 @@
         <div class="page-header flex-wrap">
             <h1 class="page-title occ-page-title">Occupation
                 <button type="button" class="tpl-help" data-bs-toggle="tooltip" aria-label="About this page"
-                    data-bs-title="Each occupation&#39;s Default Hours, per weekday. Click days to select them (or tick a weekday, or an occupation&#39;s week), then Batch Update: Set Hours adds or changes their hours, Delete Hours takes them off. Everything is kept at once. Search lights up the occupation of an employee. The Client print counts these hours by itself; the Report takes them where you overwrite: tick days there, then Batch Update &gt; Overwrite Hours.">
+                    data-bs-title="Each occupation&#39;s Default Hours, per weekday. Click days to select them (or tick a weekday, or an occupation&#39;s week), then Batch Update: Set Hours adds or changes their hours, Delete Hours takes them off. Everything is kept at once. Search lights up the occupation of an employee. The Client print counts these hours by itself; the Report takes them where you set them: tick days there, then Batch Update &gt; Set Default Hours.">
                     <i class="fa-regular fa-circle-question" aria-hidden="true"></i></button></h1>
             <div class="page-actions feriiz-u-065 occ-page-actions">
                 <!-- Search (09-12-2026): an employee or an occupation; its rows light up in the
@@ -129,7 +129,7 @@
                 <span class="visually-hidden">Loading occupations…</span>
             </div>
         </section>
-        <div class="feriiz-u-032">version : 3.7.175</div>
+        <div class="feriiz-u-032">version : 3.7.176</div>
     </main>
 
     <!-- Batch Update > Set Hours, laid out as the Report's Add Log: the days' log in and log out,
@@ -957,7 +957,7 @@
                 markDay(days[0]);
                 if (window.FeriizNotify) {
                     var hours = own || window.FERIIZ_DATA.hoursFromTimes(project, i, o);
-                    FeriizNotify.success(countText(days.length, 'day', 'days') + ' set to ' + hoursText(hours) + ', ' + i + ' - ' + o + '. The Client print counts them; the Report where you overwrite (Batch Update > Overwrite Hours).', 'Saved');
+                    FeriizNotify.success(countText(days.length, 'day', 'days') + ' set to ' + hoursText(hours) + ', ' + i + ' - ' + o + '. The Client print counts them; the Report where you set them (Batch Update > Set Default Hours).', 'Saved');
                 }
             }
 

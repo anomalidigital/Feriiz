@@ -213,7 +213,7 @@
        with a log in took its occupation's hours over its logs (13-11 to 08-12-2026, a version of
        its own, last in the History, "System" from 08-12). The tick is gone ("checklist Use these
        hours for the project itu di hapus"): the admin applies the hours to the days ticked, with
-       Batch Update > Overwrite Hours: until 14-12-2026 from the Project (its Working Day) or from the
+       Batch Update > Set Default Hours: until 14-12-2026 from the Project (its Working Day) or from the
        Occupation (each employee's occupation on that day's weekday: "admin select yang selasa
        jumat… ambil yang di selasa dan jumat nya"), since then from both at once, the occupation's
        hours where the Occupation page has them, else the Working Day (see below). It is a version like an import or Add Log, in
@@ -225,9 +225,9 @@
 
     // The Client print's Set Default of a day with data, on its own: Print Options > Client (meeting
     // 05-11-2026, 0:05:07: "ketika udah di print… semuanya itu harus 8 per 2"; Baldy, 09-12-2026,
-    // when Overwrite Hours came: "tetep harus otomatis kalau misal yang di pilih opsi client"). The
+    // when Set Default Hours came: "tetep harus otomatis kalau misal yang di pilih opsi client"). The
     // hours of the person's occupation on that weekday when the Occupation page has them, else the
-    // project's Working Day (defaultHoursOf), whatever the Report or Overwrite Hours left; Daily 1 when
+    // project's Working Day (defaultHoursOf), whatever the Report or Set Default Hours left; Daily 1 when
     // they make a full working day, else 0.5. The Internal print keeps the Report's days.
     function setDefaultFor(date, code) {
         var def = dayDefault(date, code);
@@ -468,7 +468,7 @@
             s.inTime = s.outTime = s.inNote = s.outNote = '';
             s.numbers = null;
         } else if (kind === 'apply') {
-            // Overwrite Hours (09-12-2026): the Project's or the Occupation's hours; the logs stay.
+            // Set Default Hours (09-12-2026): the Project's or the Occupation's hours; the logs stay.
             s.numbers = { daily: c.daily, ot: c.ot, work: c.work };
         } else {
             s.numbers = c;
@@ -553,7 +553,7 @@
     function versionName(b) {
         var kind = kindOf(b);
         return kind === 'add' ? (hoursVersion(b) ? 'Add Hours' : 'Add Log') : kind === 'delete' ? 'Delete Log'
-            : kind === 'apply' ? (b.source === 'project' ? 'Overwrite Hours (Project)' : b.source === 'occupation' ? 'Overwrite Hours (Occupation)' : 'Overwrite Hours')
+            : kind === 'apply' ? (b.source === 'project' ? 'Set Default Hours (Project)' : b.source === 'occupation' ? 'Set Default Hours (Occupation)' : 'Set Default Hours')
             : 'Import';
     }
 
@@ -657,7 +657,7 @@
         return Boolean(b.cells[employee.code + '|' + date]);
     }
 
-    // A date's versions for its History: the imports, Add Log and Overwrite Hours, oldest first.
+    // A date's versions for its History: the imports, Add Log and Set Default Hours, oldest first.
     function historyOn(date) {
         return versionsOn(date);
     }
@@ -1826,8 +1826,9 @@
             skipped + ' What changed is yellow.', 'Log added');
     }
 
-    /* Batch Update > Overwrite Hours (09-12-2026, see OVERWRITE HOURS; named Apply Hours until the same
-       day, Baldy: "kayanya jangan apply hour deh"). Until 14-12-2026 the window asked where the hours
+    /* Batch Update > Set Default Hours (09-12-2026, see OVERWRITE HOURS; named Apply Hours until the same
+       day, Baldy: "kayanya jangan apply hour deh", then Overwrite Hours until 14-12-2026, Baldy: "ganti
+       jadi set default hours aja", the name of the Occupation page's Default Hours). Until 14-12-2026 the window asked where the hours
        came from, the Project or the Occupation; since then there is no choice (Baldy: "overwrite
        hour itu lansung pake yang project occupation ya jadi tidak ada pilihan… ketika di select dan
        overwrite hour itu kita musti ada peringatan dulu"): each day takes its Default Hours, the
@@ -1835,7 +1836,7 @@
        Working Day, the rule of the Client print's Set Default (setDefaultFor). The window is a
        warning first: how many days will have their hours replaced and from where, that the log in
        and log out stay and the History keeps what the days had; Cancel has the cursor, and nothing
-       is kept until Overwrite Hours. */
+       is kept until Set Default Hours. */
     var applyHoursModal = null;
     var applyHoursReturn = null;          // what had the cursor before the window opened
 
@@ -1850,7 +1851,7 @@
         el.innerHTML =
             '<div class="report-fix-card">' +
                 '<div class="report-fix-header">' +
-                    '<h2 id="applyHoursTitle">Overwrite Hours</h2>' +
+                    '<h2 id="applyHoursTitle">Set Default Hours</h2>' +
                     '<button class="modal-close-btn" type="button" data-apply-close aria-label="Close">&times;</button>' +
                 '</div>' +
                 '<div class="report-fix-body">' +
@@ -1866,7 +1867,7 @@
                 '</div>' +
                 '<div class="report-fix-footer">' +
                     '<button class="btn btn-outline" type="button" id="applyHoursCancel" data-apply-close>Cancel</button>' +
-                    '<button class="btn btn-primary" type="button" id="applyHoursSave" disabled>Overwrite Hours</button>' +
+                    '<button class="btn btn-primary" type="button" id="applyHoursSave" disabled>Set Default Hours</button>' +
                 '</div>' +
             '</div>';
         document.body.appendChild(el);
@@ -1889,7 +1890,7 @@
         return day.custom ? 'occupation' : 'project';
     }
 
-    // What Overwrite Hours does to the days ticked: the version it makes, and the days it leaves.
+    // What Set Default Hours does to the days ticked: the version it makes, and the days it leaves.
     function applyHoursPlan() {
         var account = currentAccount();
         var plan = { version: { id: 'APL-' + Date.now().toString(36).toUpperCase(), kind: 'apply', source: 'default',
@@ -1987,7 +1988,7 @@
         var left = applyHoursLeft(plan);
         FeriizNotify.success(countWord(plan.count, 'day', 'days') + ' of ' + countWord(people, 'employee', 'employees') +
             ' now count their Default Hours; the log in and log out stay. What changed is yellow, and the History keeps what the days had.' +
-            (left ? ' ' + left : ''), 'Hours overwritten');
+            (left ? ' ' + left : ''), 'Default hours set');
     }
 
     /* =============================================
@@ -2425,7 +2426,7 @@
         applyReportFilters();
     }
 
-    // Show history has something to show once a day has a change (an import, Add Log or Overwrite Hours).
+    // Show history has something to show once a day has a change (an import, Add Log or Set Default Hours).
     function originalAvailable() { return hasImports(); }
 
     function syncDataFilter() {

@@ -213,41 +213,15 @@
        with a log in took its occupation's hours over its logs (13-11 to 08-12-2026, a version of
        its own, last in the History, "System" from 08-12). The tick is gone ("checklist Use these
        hours for the project itu di hapus"): the admin applies the hours to the days ticked, with
-       Batch Update > Overwrite Hours, from the Project (its Working Day: the Working Time less its
-       break, and its Overtime, the same for everyone) or from the Occupation (each employee's
-       occupation on that day's weekday, as the Occupation page has it: "admin select yang selasa
-       jumat… ambil yang di selasa dan jumat nya"). It is a version like an import or Add Log, in
+       Batch Update > Overwrite Hours: until 14-12-2026 from the Project (its Working Day) or from the
+       Occupation (each employee's occupation on that day's weekday: "admin select yang selasa
+       jumat… ambil yang di selasa dan jumat nya"), since then from both at once, the occupation's
+       hours where the Occupation page has them, else the Working Day (see below). It is a version like an import or Add Log, in
        the History ("masuk daftar show history nya"): it sets the day's Daily, hours and overtime;
        its log in and log out stay as the machine recorded them (meeting 10-11-2026: "in sama outnya
-       tetep sama"). A day off or without a log in is left as it is (nobody came), as is a day
-       whose occupation has no hours on that weekday. Daily 1 when the hours make a full working
-       day, else 0.5 (13-11-2026). */
+       tetep sama"). A day off or without a log in is left as it is (nobody came). Daily 1 when the
+       hours make a full working day, else 0.5 (13-11-2026). */
     function dailyFor(code, work) { return round2(work) >= round2(fullDayHours(code)) ? 1 : 0.5; }
-
-    // The hours a day gets from the Project, { daily, work, ot }: its Working Day.
-    function projectHoursFor(code) {
-        var day = window.FERIIZ_DATA.projectWorkingDay(projectContext);
-        return { daily: dailyFor(code, day.work), work: day.work, ot: day.ot };
-    }
-
-    // ...and from the Occupation: the employee's occupation in the project on that weekday, or
-    // null when that day has no hours there ("No hours" on the Occupation page).
-    function occupationHoursFor(code, date) {
-        var data = window.FERIIZ_DATA;
-        var emp = data.findEmployeeByCode(code);
-        var day = data.defaultDayOf(projectContext, emp ? data.projectOccupationOf(projectContext, emp) : '', DAY_NAMES[fromISO(date).getDay()]);
-        if (!day.use || !(day.work > 0)) return null;
-        return { daily: dailyFor(code, day.work), work: day.work, ot: day.ot };
-    }
-
-    // Does any occupation of the project have hours on any weekday?
-    function occupationHasHours() {
-        var data = window.FERIIZ_DATA;
-        if (!projectContext || !data) return false;
-        return data.projectOccupations(projectContext).some(function (occ) {
-            return DAY_NAMES.some(function (d) { var day = data.defaultDayOf(projectContext, occ, d); return day.use && day.work > 0; });
-        });
-    }
 
     // The Client print's Set Default of a day with data, on its own: Print Options > Client (meeting
     // 05-11-2026, 0:05:07: "ketika udah di print… semuanya itu harus 8 per 2"; Baldy, 09-12-2026,
@@ -579,7 +553,8 @@
     function versionName(b) {
         var kind = kindOf(b);
         return kind === 'add' ? (hoursVersion(b) ? 'Add Hours' : 'Add Log') : kind === 'delete' ? 'Delete Log'
-            : kind === 'apply' ? 'Overwrite Hours (' + (b.source === 'project' ? 'Project' : 'Occupation') + ')' : 'Import';
+            : kind === 'apply' ? (b.source === 'project' ? 'Overwrite Hours (Project)' : b.source === 'occupation' ? 'Overwrite Hours (Occupation)' : 'Overwrite Hours')
+            : 'Import';
     }
 
     // Who changed a day last, and how: the tooltip of a changed day.
@@ -1852,10 +1827,15 @@
     }
 
     /* Batch Update > Overwrite Hours (09-12-2026, see OVERWRITE HOURS; named Apply Hours until the same
-       day, Baldy: "kayanya jangan apply hour deh"): the hours of the Project or of
-       the Occupation over the days ticked. The window asks first where they come from ("ketika di
-       klik, mau pake data yang project nya atau yang di occupation nya?"), says what each choice
-       does to the days ticked, and keeps nothing until Save Changes. */
+       day, Baldy: "kayanya jangan apply hour deh"). Until 14-12-2026 the window asked where the hours
+       came from, the Project or the Occupation; since then there is no choice (Baldy: "overwrite
+       hour itu lansung pake yang project occupation ya jadi tidak ada pilihan… ketika di select dan
+       overwrite hour itu kita musti ada peringatan dulu"): each day takes its Default Hours, the
+       employee's occupation on that weekday as the Occupation page has it, else the project's
+       Working Day, the rule of the Client print's Set Default (setDefaultFor). The window is a
+       warning first: how many days will have their hours replaced and from where, that the log in
+       and log out stay and the History keeps what the days had; Cancel has the cursor, and nothing
+       is kept until Overwrite Hours. */
     var applyHoursModal = null;
     var applyHoursReturn = null;          // what had the cursor before the window opened
 
@@ -1863,9 +1843,10 @@
         var el = document.createElement('div');
         el.className = 'modal-overlay report-fix-modal';
         el.id = 'applyHoursModal';
-        el.setAttribute('role', 'dialog');
+        el.setAttribute('role', 'alertdialog');
         el.setAttribute('aria-modal', 'true');
         el.setAttribute('aria-labelledby', 'applyHoursTitle');
+        el.setAttribute('aria-describedby', 'applyHoursWarning');
         el.innerHTML =
             '<div class="report-fix-card">' +
                 '<div class="report-fix-header">' +
@@ -1877,54 +1858,57 @@
                         '<div><span>Selected Days</span><strong id="applyHoursDays">0 days</strong></div>' +
                         '<div><span>Employee</span><strong id="applyHoursPeople">0 employees</strong></div>' +
                     '</div>' +
-                    '<span class="report-fix-label" id="applyHoursFromLabel">Take the hours from</span>' +
-                    '<div class="apply-hours-choices" role="radiogroup" aria-labelledby="applyHoursFromLabel">' +
-                        '<label class="apply-hours-choice"><input type="radio" name="applyHoursFrom" value="project">' +
-                            '<span class="apply-hours-choice-text"><strong>Project</strong><small id="applyHoursProjectText"></small></span></label>' +
-                        '<label class="apply-hours-choice"><input type="radio" name="applyHoursFrom" value="occupation">' +
-                            '<span class="apply-hours-choice-text"><strong>Occupation</strong><small id="applyHoursOccupationText"></small></span></label>' +
+                    '<div class="apply-hours-warning" id="applyHoursWarning">' +
+                        '<i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>' +
+                        '<div><strong id="applyHoursHeadline"></strong><p id="applyHoursFrom"></p></div>' +
                     '</div>' +
-                    '<p class="apply-hours-result" id="applyHoursResult" aria-live="polite"></p>' +
+                    '<p class="apply-hours-result" id="applyHoursResult" aria-live="polite" hidden></p>' +
                 '</div>' +
                 '<div class="report-fix-footer">' +
-                    '<button class="btn btn-outline" type="button" data-apply-close>Cancel</button>' +
-                    '<button class="btn btn-primary" type="button" id="applyHoursSave" disabled>Save Changes</button>' +
+                    '<button class="btn btn-outline" type="button" id="applyHoursCancel" data-apply-close>Cancel</button>' +
+                    '<button class="btn btn-primary" type="button" id="applyHoursSave" disabled>Overwrite Hours</button>' +
                 '</div>' +
             '</div>';
         document.body.appendChild(el);
         el.addEventListener('click', function (e) {
             if (e.target === el || e.target.closest('[data-apply-close]')) closeApplyHours();
         });
-        el.addEventListener('change', function (e) { if (e.target.name === 'applyHoursFrom') refreshApplyHours(); });
+        el.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); closeApplyHours(); } });
         el.querySelector('#applyHoursSave').addEventListener('click', saveApplyHours);
         return el;
     }
 
-    function applyHoursSource() {
-        var picked = applyHoursModal && applyHoursModal.querySelector('input[name="applyHoursFrom"]:checked');
-        return picked ? picked.value : '';
-    }
-
     function countWord(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
 
-    // What a source does to the days ticked: the version it makes, and the days it leaves.
-    function applyHoursPlan(source) {
+    // Where a day's Default Hours come from: its occupation's own hours on that weekday (the
+    // Occupation page), else the project's Working Day.
+    function defaultSourceOf(code, date) {
+        var data = window.FERIIZ_DATA;
+        var emp = data.findEmployeeByCode(code);
+        var day = data.defaultDayOf(projectContext, emp ? data.projectOccupationOf(projectContext, emp) : '', DAY_NAMES[fromISO(date).getDay()]);
+        return day.custom ? 'occupation' : 'project';
+    }
+
+    // What Overwrite Hours does to the days ticked: the version it makes, and the days it leaves.
+    function applyHoursPlan() {
         var account = currentAccount();
-        var plan = { version: { id: 'APL-' + Date.now().toString(36).toUpperCase(), kind: 'apply', source: source,
+        var plan = { version: { id: 'APL-' + Date.now().toString(36).toUpperCase(), kind: 'apply', source: 'default',
                                 at: new Date().toISOString(), by: account.name, role: account.role, cells: {} },
-                     count: 0, people: {}, noLog: 0, noHours: 0, same: 0 };
+                     count: 0, people: {}, fromOccupation: 0, fromProject: 0, noLog: 0, noHours: 0, same: 0 };
         getSelectedCells().forEach(function (cell) {
             var code = cell.closest('tr').dataset.employeeCode;
             var date = cell.dataset.date;
             var s = dayState(code, date);
             if (s.off || !s.inTime) { plan.noLog++; return; }
-            var hours = source === 'project' ? projectHoursFor(code) : occupationHoursFor(code, date);
+            var hours = setDefaultFor(date, code);
             if (!hours) { plan.noHours++; return; }
             var employee = (window.FERIIZ_DATA && window.FERIIZ_DATA.findEmployeeByCode(code)) || { code: code };
             if (!afterVersion(employee, date, s, plan.version, hours)) { plan.same++; return; }
             plan.version.cells[code + '|' + date] = hours;
             plan.people[code] = true;
             plan.count++;
+            if (defaultSourceOf(code, date) === 'occupation') plan.fromOccupation++;
+            else plan.fromProject++;
         });
         return plan;
     }
@@ -1933,25 +1917,36 @@
     function applyHoursLeft(plan) {
         var left = [];
         if (plan.noLog) left.push(countWord(plan.noLog, 'day is', 'days are') + ' off or without a log in');
-        if (plan.noHours) left.push(countWord(plan.noHours, 'day has', 'days have') + ' no hours for that weekday on the Occupation page');
+        if (plan.noHours) left.push(countWord(plan.noHours, 'day has', 'days have') + ' no hours to take');
         if (plan.same) left.push(countWord(plan.same, 'day has', 'days have') + ' these hours already');
-        return left.length ? ' Left as they are: ' + left.join('; ') + '.' : '';
+        return left.length ? 'Left as they are: ' + left.join('; ') + '.' : '';
+    }
+
+    // Where the hours come from, in words: "2 from the Occupation page; 1 from the project's
+    // Working Day (8h / 2h)".
+    function applyHoursFromText(plan) {
+        var day = window.FERIIZ_DATA.projectWorkingDay(projectContext);
+        var parts = [];
+        if (plan.fromOccupation) parts.push(countWord(plan.fromOccupation, 'day takes its', 'days take their') + ' occupation' + "'" + 's hours (Occupation page)');
+        if (plan.fromProject) parts.push(countWord(plan.fromProject, 'day takes', 'days take') + ' the project' + "'" + 's Working Day, ' + formatHour(day.work) + ' / ' + formatHour(day.ot));
+        return parts.join('; ') + '. The log in and log out stay, and the History keeps what the days had.';
     }
 
     function refreshApplyHours() {
-        var source = applyHoursSource();
+        var plan = applyHoursPlan();
+        var warning = applyHoursModal.querySelector('#applyHoursWarning');
         var result = applyHoursModal.querySelector('#applyHoursResult');
-        var save = applyHoursModal.querySelector('#applyHoursSave');
-        if (!source) {
-            result.textContent = 'Pick where the hours come from. The log in and log out stay as they are; the History keeps what the days had.';
-            result.classList.remove('is-warning');
-            save.disabled = true;
-            return;
+        var left = applyHoursLeft(plan);
+        warning.hidden = !plan.count;
+        if (plan.count) {
+            applyHoursModal.querySelector('#applyHoursHeadline').textContent =
+                'The hours of ' + countWord(plan.count, 'day', 'days') + ' will be replaced.';
+            applyHoursModal.querySelector('#applyHoursFrom').textContent = applyHoursFromText(plan);
         }
-        var plan = applyHoursPlan(source);
-        result.textContent = (plan.count ? countWord(plan.count, 'day gets', 'days get') + ' new hours.' : 'No day ticked would change.') + applyHoursLeft(plan);
+        result.textContent = plan.count ? left : 'No day ticked would change. ' + left;
         result.classList.toggle('is-warning', !plan.count);
-        save.disabled = !plan.count;
+        result.hidden = !result.textContent.trim();
+        applyHoursModal.querySelector('#applyHoursSave').disabled = !plan.count;
     }
 
     function openApplyHours() {
@@ -1965,22 +1960,10 @@
         selected.forEach(function (cell) { dates[cell.dataset.date] = true; });
         applyHoursModal.querySelector('#applyHoursDays').textContent = countWord(Object.keys(dates).length, 'day', 'days');
         applyHoursModal.querySelector('#applyHoursPeople').textContent = countWord(getAffectedEmployeeCount(), 'employee', 'employees');
-        var day = window.FERIIZ_DATA.projectWorkingDay(projectContext);
-        var start = String(projectContext.workStart || '08:00').slice(0, 5), end = String(projectContext.workEnd || '17:00').slice(0, 5);
-        applyHoursModal.querySelector('#applyHoursProjectText').textContent =
-            formatHour(day.work) + ' / ' + formatHour(day.ot) + ' for everyone, every day (Working Time ' + start + ' - ' + end + ')';
-        var occupationOk = occupationHasHours();
-        var occupationInput = applyHoursModal.querySelector('input[value="occupation"]');
-        occupationInput.disabled = !occupationOk;
-        occupationInput.closest('.apply-hours-choice').classList.toggle('is-disabled', !occupationOk);
-        applyHoursModal.querySelector('#applyHoursOccupationText').textContent = occupationOk
-            ? 'Each employee' + "'" + 's occupation, on the weekday of each day (Occupation page)'
-            : 'No occupation has hours yet: set them on the Occupation page first';
-        applyHoursModal.querySelectorAll('input[name="applyHoursFrom"]').forEach(function (r) { r.checked = false; });
         refreshApplyHours();
         applyHoursReturn = document.getElementById('batchUpdateToggle');
         applyHoursModal.classList.add('show');
-        applyHoursModal.querySelector('input[name="applyHoursFrom"]').focus();
+        applyHoursModal.querySelector('#applyHoursCancel').focus();
     }
 
     function closeApplyHours() {
@@ -1990,9 +1973,7 @@
     }
 
     function saveApplyHours() {
-        var source = applyHoursSource();
-        if (!source) return;
-        var plan = applyHoursPlan(source);
+        var plan = applyHoursPlan();
         if (!plan.count) { refreshApplyHours(); return; }
         projectImports().batches.push(plan.version);
         saveImports();
@@ -2002,11 +1983,11 @@
         showDays(currentVisibleDates.slice(), true);
         applyReportFilters();
         if (!window.FeriizNotify) return;
-        var day = window.FERIIZ_DATA.projectWorkingDay(projectContext);
         var people = Object.keys(plan.people).length;
-        FeriizNotify.success(countWord(plan.count, 'day', 'days') + ' of ' + countWord(people, 'employee', 'employees') + ' now count ' +
-            (source === 'project' ? 'the Project' + "'" + 's ' + formatHour(day.work) + ' / ' + formatHour(day.ot) : 'their occupation' + "'" + 's hours') +
-            '; the log in and log out stay. What changed is yellow, and the History keeps what the days had.' + applyHoursLeft(plan), 'Hours overwritten');
+        var left = applyHoursLeft(plan);
+        FeriizNotify.success(countWord(plan.count, 'day', 'days') + ' of ' + countWord(people, 'employee', 'employees') +
+            ' now count their Default Hours; the log in and log out stay. What changed is yellow, and the History keeps what the days had.' +
+            (left ? ' ' + left : ''), 'Hours overwritten');
     }
 
     /* =============================================

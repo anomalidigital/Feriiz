@@ -2965,15 +2965,9 @@ div.report-layout .selectable-report-table tbody tr td.day-col {
 
 .apply-hours-warning strong {
     display: block;
-    margin-bottom: 4px;
     font-size: 14px;
-    color: var(--feriiz-changed-ink);
-}
-
-.apply-hours-warning p {
-    margin: 0;
-    font-size: 13px;
     line-height: 1.5;
+    color: var(--feriiz-changed-ink);
 }
 
 .apply-hours-result {

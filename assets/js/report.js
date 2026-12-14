@@ -1862,7 +1862,7 @@
                     '</div>' +
                     '<div class="apply-hours-warning" id="applyHoursWarning">' +
                         '<i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>' +
-                        '<div><strong id="applyHoursHeadline"></strong><p id="applyHoursFrom"></p></div>' +
+                        '<strong id="applyHoursHeadline"></strong>' +
                     '</div>' +
                     '<p class="apply-hours-result" id="applyHoursResult" aria-live="polite" hidden></p>' +
                 '</div>' +
@@ -1882,21 +1882,12 @@
 
     function countWord(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
 
-    // Where a day's Default Hours come from: its occupation's own hours on that weekday (the
-    // Occupation page), else the project's Working Day.
-    function defaultSourceOf(code, date) {
-        var data = window.FERIIZ_DATA;
-        var emp = data.findEmployeeByCode(code);
-        var day = data.defaultDayOf(projectContext, emp ? data.projectOccupationOf(projectContext, emp) : '', DAY_NAMES[fromISO(date).getDay()]);
-        return day.custom ? 'occupation' : 'project';
-    }
-
     // What Set Default Hours does to the days ticked: the version it makes, and the days it leaves.
     function applyHoursPlan() {
         var account = currentAccount();
         var plan = { version: { id: 'APL-' + Date.now().toString(36).toUpperCase(), kind: 'apply', source: 'default',
                                 at: new Date().toISOString(), by: account.name, role: account.role, cells: {} },
-                     count: 0, people: {}, fromOccupation: 0, fromProject: 0, noLog: 0, noHours: 0, same: 0 };
+                     count: 0, people: {}, noLog: 0, noHours: 0, same: 0 };
         getSelectedCells().forEach(function (cell) {
             var code = cell.closest('tr').dataset.employeeCode;
             var date = cell.dataset.date;
@@ -1909,8 +1900,6 @@
             plan.version.cells[code + '|' + date] = hours;
             plan.people[code] = true;
             plan.count++;
-            if (defaultSourceOf(code, date) === 'occupation') plan.fromOccupation++;
-            else plan.fromProject++;
         });
         return plan;
     }
@@ -1924,16 +1913,6 @@
         return left.length ? 'Left as they are: ' + left.join('; ') + '.' : '';
     }
 
-    // Where the hours come from, in words: "2 from the Occupation page; 1 from the project's
-    // Working Day (8h / 2h)".
-    function applyHoursFromText(plan) {
-        var day = window.FERIIZ_DATA.projectWorkingDay(projectContext);
-        var parts = [];
-        if (plan.fromOccupation) parts.push(countWord(plan.fromOccupation, 'day takes its', 'days take their') + ' occupation' + "'" + 's hours (Occupation page)');
-        if (plan.fromProject) parts.push(countWord(plan.fromProject, 'day takes', 'days take') + ' the project' + "'" + 's Working Day, ' + formatHour(day.work) + ' / ' + formatHour(day.ot));
-        return parts.join('; ') + '. Like Add Log, it is added as a new version: the system' + "'" + 's data and the log in and log out stay, and Show history has both.';
-    }
-
     function refreshApplyHours() {
         var plan = applyHoursPlan();
         var warning = applyHoursModal.querySelector('#applyHoursWarning');
@@ -1941,9 +1920,10 @@
         var left = applyHoursLeft(plan);
         warning.hidden = !plan.count;
         if (plan.count) {
-            applyHoursModal.querySelector('#applyHoursHeadline').textContent =
-                'Default Hours will be added to ' + countWord(plan.count, 'day', 'days') + '.';
-            applyHoursModal.querySelector('#applyHoursFrom').textContent = applyHoursFromText(plan);
+            // One line, nothing more (Baldy, 14-12-2026: "gausah rumit rumit deh… hari itu log nya akan
+            // di ganti dengan set default occupation project").
+            applyHoursModal.querySelector('#applyHoursHeadline').textContent = 'The ' + (plan.count === 1 ? 'selected day' : plan.count + ' selected days') +
+                ' will be changed to the Default Hours of their Occupation or Project.';
         }
         result.textContent = plan.count ? left : 'No day ticked would change. ' + left;
         result.classList.toggle('is-warning', !plan.count);
@@ -1987,9 +1967,8 @@
         if (!window.FeriizNotify) return;
         var people = Object.keys(plan.people).length;
         var left = applyHoursLeft(plan);
-        FeriizNotify.success('Default Hours added to ' + countWord(plan.count, 'day', 'days') + ' of ' + countWord(people, 'employee', 'employees') +
-            '; the system' + "'" + 's data and the log in and log out stay in the History. What changed is yellow.' +
-            (left ? ' ' + left : ''), 'Default hours added');
+        FeriizNotify.success(countWord(plan.count, 'day', 'days') + ' of ' + countWord(people, 'employee', 'employees') +
+            ' changed to their Default Hours. What changed is yellow.' + (left ? ' ' + left : ''), 'Default hours set');
     }
 
     /* =============================================

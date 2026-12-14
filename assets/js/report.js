@@ -1834,8 +1834,9 @@
        overwrite hour itu kita musti ada peringatan dulu"): each day takes its Default Hours, the
        employee's occupation on that weekday as the Occupation page has it, else the project's
        Working Day, the rule of the Client print's Set Default (setDefaultFor). The window is a
-       warning first: how many days will have their hours replaced and from where, that the log in
-       and log out stay and the History keeps what the days had; Cancel has the cursor, and nothing
+       warning first: how many days get Default Hours and from where, and that, like Add Log, it is
+       added as a new version, not a replacement of the system's data (Baldy, 14-12-2026: "bukan
+       ganti ya ini lebih ke tambah, sama kaya fungsi add log"); Cancel has the cursor, and nothing
        is kept until Set Default Hours. */
     var applyHoursModal = null;
     var applyHoursReturn = null;          // what had the cursor before the window opened
@@ -1930,7 +1931,7 @@
         var parts = [];
         if (plan.fromOccupation) parts.push(countWord(plan.fromOccupation, 'day takes its', 'days take their') + ' occupation' + "'" + 's hours (Occupation page)');
         if (plan.fromProject) parts.push(countWord(plan.fromProject, 'day takes', 'days take') + ' the project' + "'" + 's Working Day, ' + formatHour(day.work) + ' / ' + formatHour(day.ot));
-        return parts.join('; ') + '. The log in and log out stay, and the History keeps what the days had.';
+        return parts.join('; ') + '. Like Add Log, it is added as a new version: the system' + "'" + 's data and the log in and log out stay, and Show history has both.';
     }
 
     function refreshApplyHours() {
@@ -1941,7 +1942,7 @@
         warning.hidden = !plan.count;
         if (plan.count) {
             applyHoursModal.querySelector('#applyHoursHeadline').textContent =
-                'The hours of ' + countWord(plan.count, 'day', 'days') + ' will be replaced.';
+                'Default Hours will be added to ' + countWord(plan.count, 'day', 'days') + '.';
             applyHoursModal.querySelector('#applyHoursFrom').textContent = applyHoursFromText(plan);
         }
         result.textContent = plan.count ? left : 'No day ticked would change. ' + left;
@@ -1986,9 +1987,9 @@
         if (!window.FeriizNotify) return;
         var people = Object.keys(plan.people).length;
         var left = applyHoursLeft(plan);
-        FeriizNotify.success(countWord(plan.count, 'day', 'days') + ' of ' + countWord(people, 'employee', 'employees') +
-            ' now count their Default Hours; the log in and log out stay. What changed is yellow, and the History keeps what the days had.' +
-            (left ? ' ' + left : ''), 'Default hours set');
+        FeriizNotify.success('Default Hours added to ' + countWord(plan.count, 'day', 'days') + ' of ' + countWord(people, 'employee', 'employees') +
+            '; the system' + "'" + 's data and the log in and log out stay in the History. What changed is yellow.' +
+            (left ? ' ' + left : ''), 'Default hours added');
     }
 
     /* =============================================

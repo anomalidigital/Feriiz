@@ -24,6 +24,8 @@
        cards. Admins found the pale tints hard to see; the darker set that
        replaced them was too heavy (2026-10-27). */
     --feriiz-success: #27AE60;   /* Active, Accepted */
+    --feriiz-success-soft: #E8F6EE;  /* the ground of something just saved */
+    --feriiz-success-ink: #1D6B3F;   /* dark text on it, 6:1 */
     --feriiz-warning: #E67E22;   /* Pending */
     --feriiz-danger: #E74C3C;    /* Rejected, Absent */
     --feriiz-info: #2980B9;      /* Hours, Updated, Leave */
@@ -8249,6 +8251,21 @@ div.report-layout .report-search-input {
     font-weight: 600;
 }
 
+/* Just saved (the window stays open after Save Changes, 14-12-2026): green, with a check. */
+.occp-row.is-done {
+    border-color: #B5DEC6;
+    background: var(--feriiz-success-soft);
+}
+
+.occp-where.is-done {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--feriiz-success);
+    color: #fff;
+    font-weight: 600;
+}
+
 .occp-where.is-held {
     background: #FDEDEB;
     color: #B42318;
@@ -8336,6 +8353,16 @@ div.report-layout .report-search-input {
     background: var(--feriiz-primary-soft);
     color: var(--feriiz-primary-dark);
     font-size: 12px;
+}
+
+/* ...or, once saved, what was saved. */
+.occp-changes.is-done {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--feriiz-success-soft);
+    color: var(--feriiz-success-ink);
+    font-weight: 600;
 }
 
 @media (prefers-reduced-motion: reduce) {

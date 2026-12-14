@@ -17,7 +17,10 @@
      to their own occupation. Someone whose own occupation is this one cannot be sent nowhere:
      Save Changes says so and keeps them (OK), as Manage Occupations does;
    - Selected, Cancel, Save Changes. Save Changes keeps the moves at once (the page's own Save is
-     for the hours and the tick).
+     for the hours and the tick) and leaves the window open (Baldy, 14-12-2026: "jangan close pop
+     nya biar keliatan… takutnya user lupa yang mana yang di ganti"): who was just moved is
+     marked green, "Moved here from …" or "Back to …", and the footer says what was saved, until
+     the window is closed; Cancel reads Close while nothing is waiting to be saved.
    Light on a real database: the window asks only for this occupation's list, 20 at a time
    ("Show N more"), and a search asks after a pause in typing; nothing else is loaded.
      open window   GET /projects/{code}/employees?occupation={occ}&filter={all|here|others}&limit=20
@@ -33,7 +36,7 @@
     var ctx = null;
     var PAGE = 20;                         // people per request
     var WAIT = 250;                        // the simulated server's answer time, in ms
-    var state = null;                      // { name, ticked: { code: bool }, shown, asking, timer, asked }
+    var state = null;                      // { name, ticked: { code: bool }, done: { code: { inn, from } }, shown, asking, timer, asked }
     var modal = null;
     var lastFocus = null;
 
@@ -66,12 +69,14 @@
         return found;
     }
 
-    // In this occupation first, then the others; A to Z in each.
+    // In this occupation first, then the others; in each, who was just saved first, then A to Z.
     function everyone() {
         return ctx.people().slice().sort(function (a, b) {
             var x = isHere(a) ? 0 : 1;
             var y = isHere(b) ? 0 : 1;
-            return x - y || a.name.localeCompare(b.name);
+            var dx = state.done[a.code] ? 0 : 1;
+            var dy = state.done[b.code] ? 0 : 1;
+            return x - y || dx - dy || a.name.localeCompare(b.name);
         });
     }
 
@@ -157,7 +162,7 @@
     function open(name, opts) {
         opts = opts || {};
         build();
-        state = { name: name, ticked: {}, shown: PAGE, asking: [], timer: null, asked: 0 };
+        state = { name: name, ticked: {}, done: {}, shown: PAGE, asking: [], timer: null, asked: 0 };
         lastFocus = document.activeElement;
         $('occPeopleTitle').textContent = name;
         $('occPeopleFilterHere').textContent = 'In ' + name;
@@ -207,6 +212,11 @@
 
     function whereText(e) {
         var now = saved(e);
+        var done = state.done[e.code];
+        if (done && !changed(e)) {
+            return '<span class="occp-where is-done"><i class="fa-solid fa-check" aria-hidden="true"></i>' +
+                (done.inn ? 'Moved here from ' + esc(done.from || 'no occupation') : 'Back to ' + esc(now || own(e))) + '</span>';
+        }
         if (changed(e)) {
             if (ticked(e)) return '<span class="occp-where is-in">Moves here from ' + esc(now || 'no occupation') + '</span>';
             if (lower(own(e)) === lower(state.name)) return '<span class="occp-where is-held">Own occupation, stays</span>';
@@ -226,7 +236,8 @@
     }
 
     function rowHTML(e) {
-        return '<label class="feriiz-u-284 occp-row' + (changed(e) ? ' is-changed' : '') + '">' +
+        var cls = changed(e) ? ' is-changed' : state.done[e.code] ? ' is-done' : '';
+        return '<label class="feriiz-u-284 occp-row' + cls + '">' +
             '<input type="checkbox" class="feriiz-u-285 occp-cb" data-code="' + esc(e.code) + '"' + (ticked(e) ? ' checked' : '') + '>' +
             '<img class="occp-avatar" src="' + D().initialsAvatar(e.name) + '" alt="">' +
             '<span class="occp-name"><span>' + esc(e.name) + '</span><small>' + esc(e.code) + '</small></span>' +
@@ -298,9 +309,17 @@
         if (c.inn) parts.push(c.inn + ' moving in');
         if (c.out) parts.push(c.out + ' going back');
         $('occPeopleSub').textContent = 'Tick the employees who work as ' + state.name + ' in this project. Tick several to move them in at once.';
+        // Nothing waiting: what was saved since the window opened, if anything.
+        var done = { inn: 0, out: 0 };
+        Object.keys(state.done).forEach(function (code) { if (state.done[code].inn) done.inn++; else done.out++; });
+        var savedParts = [];
+        if (done.inn) savedParts.push(done.inn + ' moved in');
+        if (done.out) savedParts.push(done.out + ' went back');
         $('occPeopleSelected').innerHTML = 'Selected: <span class="feriiz-u-294">' + c.here + '</span> Employees' +
-            (parts.length ? '<span class="occp-changes">' + parts.join(', ') + '</span>' : '');
+            (parts.length ? '<span class="occp-changes">' + parts.join(', ') + '</span>'
+                : savedParts.length ? '<span class="occp-changes is-done"><i class="fa-solid fa-check" aria-hidden="true"></i>Saved: ' + savedParts.join(', ') + '</span>' : '');
         $('occPeopleSave').disabled = !(c.inn || c.out);
+        $('occPeopleCancel').textContent = c.inn || c.out ? 'Cancel' : 'Close';
     }
 
     function showAsk(names) {
@@ -340,8 +359,21 @@
         if (!moves.length) return;
         var c = counts();
         var name = state.name;
+        // Who moves, and from where, kept to mark them once the window shows them saved. One moved
+        // back again in the same window is no longer marked.
+        ctx.people().forEach(function (e) {
+            if (!changed(e)) return;
+            if (state.done[e.code]) { delete state.done[e.code]; return; }
+            state.done[e.code] = { inn: ticked(e), from: saved(e) };
+        });
         ctx.save(moves);
-        close();
+        // The window stays open, showing them where they are now: the list goes to the first of them.
+        state.ticked = {};
+        renderList();
+        var first = $('occPeopleList').querySelector('.occp-row.is-done');
+        if (first) first.scrollIntoView({ block: 'nearest' });
+        $('occPeopleSave').blur();
+        $('occPeopleCancel').focus();
         if (window.FeriizNotify) {
             var parts = [];
             if (c.inn) parts.push(plural(c.inn, 'employee', 'employees') + ' moved to ' + name);

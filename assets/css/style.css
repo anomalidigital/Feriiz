@@ -8251,19 +8251,12 @@ div.report-layout .report-search-input {
     font-weight: 600;
 }
 
-/* Just saved (the window stays open after Save Changes, 14-12-2026): green, with a check. */
+/* Just saved (the window stays open after Save Changes, 14-12-2026): yellow with its bar, as
+   anything updated by hand is (the Report's changed days), keeping its own mark ("Own: …"). */
 .occp-row.is-done {
-    border-color: #B5DEC6;
-    background: var(--feriiz-success-soft);
-}
-
-.occp-where.is-done {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    background: var(--feriiz-success);
-    color: #fff;
-    font-weight: 600;
+    border-color: #F5D78E;
+    background: var(--feriiz-changed-soft);
+    box-shadow: inset 3px 0 0 var(--feriiz-changed);
 }
 
 .occp-where.is-held {

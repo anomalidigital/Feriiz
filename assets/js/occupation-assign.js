@@ -19,7 +19,9 @@
    - Selected, Cancel, Save Changes. Save Changes keeps the moves at once (the page's own Save is
      for the hours and the tick) and leaves the window open (Baldy, 14-12-2026: "jangan close pop
      nya biar keliatan… takutnya user lupa yang mana yang di ganti"): who was just moved is
-     marked green, "Moved here from …" or "Back to …", and the footer says what was saved, until
+     yellow, first in their part of the list, with their usual mark ("Own: Tukang Besi"), as
+     anything updated by hand is yellow (14-12-2026: "move here from tukang besi itu gausah deh,
+     mending lansung own aja, ya paling kolom nya kuning"); the footer says what was saved, until
      the window is closed; Cancel reads Close while nothing is waiting to be saved.
    Light on a real database: the window asks only for this occupation's list, 20 at a time
    ("Show N more"), and a search asks after a pause in typing; nothing else is loaded.
@@ -36,7 +38,7 @@
     var ctx = null;
     var PAGE = 20;                         // people per request
     var WAIT = 250;                        // the simulated server's answer time, in ms
-    var state = null;                      // { name, ticked: { code: bool }, done: { code: { inn, from } }, shown, asking, timer, asked }
+    var state = null;                      // { name, ticked: { code: bool }, done: { code: { inn } }, shown, asking, timer, asked }
     var modal = null;
     var lastFocus = null;
 
@@ -212,11 +214,6 @@
 
     function whereText(e) {
         var now = saved(e);
-        var done = state.done[e.code];
-        if (done && !changed(e)) {
-            return '<span class="occp-where is-done"><i class="fa-solid fa-check" aria-hidden="true"></i>' +
-                (done.inn ? 'Moved here from ' + esc(done.from || 'no occupation') : 'Back to ' + esc(now || own(e))) + '</span>';
-        }
         if (changed(e)) {
             if (ticked(e)) return '<span class="occp-where is-in">Moves here from ' + esc(now || 'no occupation') + '</span>';
             if (lower(own(e)) === lower(state.name)) return '<span class="occp-where is-held">Own occupation, stays</span>';
@@ -359,12 +356,12 @@
         if (!moves.length) return;
         var c = counts();
         var name = state.name;
-        // Who moves, and from where, kept to mark them once the window shows them saved. One moved
+        // Who moves (in or back), kept to mark them once the window shows them saved. One moved
         // back again in the same window is no longer marked.
         ctx.people().forEach(function (e) {
             if (!changed(e)) return;
             if (state.done[e.code]) { delete state.done[e.code]; return; }
-            state.done[e.code] = { inn: ticked(e), from: saved(e) };
+            state.done[e.code] = { inn: ticked(e) };
         });
         ctx.save(moves);
         // The window stays open, showing them where they are now: the list goes to the first of them.

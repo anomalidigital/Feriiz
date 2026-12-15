@@ -609,8 +609,8 @@ body {
         top: -8px;
     }
 
-    /* Partner's list scrolled sideways in a box of its own; the card does both now */
-    .main-content > .table-container > .partner-table-scroll {
+    /* the card scrolls both ways here, its rows' box does not */
+    .main-content > .table-container > .table-scroll {
         overflow: visible;
     }
 }
@@ -736,7 +736,8 @@ body {
     box-shadow: 0 0 0 3px rgba(41, 117, 187, 0.1);
 }
 
-.partner-table-scroll {
+/* The rows of a list scroll sideways in a box of their own, so the pages under them stay put. */
+.table-scroll {
     overflow-x: auto;
 }
 
@@ -3861,7 +3862,7 @@ div.report-layout .selectable-report-table tbody tr td.day-col {
     font-variant-numeric: tabular-nums;
 }
 
-.attendance-table col:nth-child(1) { width: 190px; }
+.attendance-table col:nth-child(1) { width: 230px; } /* "Wednesday, 30 September 2026" whole */
 .attendance-table col:nth-child(2),
 .attendance-table col:nth-child(3),
 .attendance-table col:nth-child(4),
@@ -5061,6 +5062,7 @@ body[data-page="employee-report"] .report-print-footer {
        overlay are injected into <body> by app.js, so they are hidden
        unscoped rather than under .report-layout. */
     html body .mobile-menu-btn,
+    html body .main-content::before,
     html body .sidebar-overlay,
     html body .notification-region,
     html body #feriizNotificationRegion,
@@ -6080,17 +6082,31 @@ body[data-page="print-preview"] #ppSheet {
         font-size: 20px !important;
         color: #333 !important;
         cursor: pointer !important;
-        box-shadow: 0 1px 4px rgba(0,0,0,0.08) !important;
+        box-shadow: none !important;
         position: fixed !important;
-        top: 12px !important;
-        left: 12px !important;
+        top: 10px !important;
+        left: 10px !important;
         z-index: 200 !important;
+    }
+
+    /* The bar the menu button stands in: a page scrolls under it, not behind the bare button
+       (it covered titles and rows, 15-12-2026). Under the open menu's shade (99). */
+    .main-content::before {
+        content: "";
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 60px;
+        border-bottom: 1px solid var(--feriiz-line);
+        background: #fff;
+        z-index: 96;
     }
 
     /* Open, its X is at the menu's right, beside the logo instead of over it. */
     .mobile-menu-btn[aria-expanded="true"] {
+        top: 16px !important;
         left: 192px !important;
-        box-shadow: none !important;
     }
 
     .mobile-menu-btn:active {
@@ -6142,7 +6158,7 @@ body[data-page="print-preview"] #ppSheet {
     /* --- Main Content --- */
     .main-content {
         margin-left: 0 !important;
-        padding: 60px 14px 20px !important;
+        padding: 72px 14px 20px !important;
         width: 100% !important;
         max-width: 100vw !important;
     }
@@ -6201,6 +6217,31 @@ body[data-page="print-preview"] #ppSheet {
         flex: 1 1 100% !important;
     }
 
+    .page-actions > .search-autocomplete-wrap {
+        flex: 1 1 100% !important;
+    }
+
+    .cal-header-right {
+        width: 100%;
+    }
+
+    .cal-search-wrap {
+        flex: 1;
+    }
+
+    .cal-search-input {
+        width: 100%;
+    }
+
+    /* Attendance: the buttons at the left, the search under them, as on the other pages */
+    .attendance-report-actions {
+        justify-content: flex-start;
+    }
+
+    .attendance-report-actions > .attendance-search-control {
+        order: 1;
+    }
+
     /* Filter dropdown */
     .filter-dropdown {
         position: fixed !important;
@@ -6220,27 +6261,34 @@ body[data-page="print-preview"] #ppSheet {
     div[class*="feriiz-u-023"] {
         display: flex !important;
         flex-direction: row !important;
-        overflow-x: auto !important;
         gap: 10px !important;
-        padding-bottom: 4px !important;
-        -webkit-overflow-scrolling: touch !important;
         flex-wrap: nowrap !important;
     }
 
     .stat-card,
     [class*="feriiz-u-"].stat-card,
     div[class*="feriiz-u-024"] {
-        min-width: 140px !important;
-        flex-shrink: 0 !important;
+        flex: 1 1 0 !important;
+        min-width: 0 !important;
+        gap: 12px !important;
         padding: 14px !important;
         border-radius: 10px !important;
+    }
+
+    /* three share the width of a phone without their icons, so none is cut off */
+    .stat-cards:has(> .stat-card:nth-child(3)) > .stat-card {
+        align-items: flex-start !important;
+    }
+
+    .stat-cards:has(> .stat-card:nth-child(3)) .stat-card-icon {
+        display: none !important;
     }
 
     .stat-card-icon,
     [class*="feriiz-u-025"] {
         width: 40px !important;
         height: 40px !important;
-        margin-right: 12px !important;
+        margin-right: 0 !important;
         border-radius: 10px !important;
     }
 
@@ -6263,7 +6311,6 @@ body[data-page="print-preview"] #ppSheet {
     }
 
     /* --- Tables --- */
-    .table-container,
     .report-table-wrap {
         overflow-x: auto !important;
         -webkit-overflow-scrolling: touch !important;
@@ -6271,9 +6318,29 @@ body[data-page="print-preview"] #ppSheet {
         padding: 0 14px !important;
     }
 
+    /* A list's card keeps to the page's edges as the other cards. With pages under it only its
+       rows scroll sideways (.table-scroll); without, the card does. */
+    .table-container {
+        overflow-x: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .table-container:has(> .table-pager) {
+        overflow: clip !important;
+    }
+
     .data-table,
     .report-table {
         min-width: 600px !important;
+    }
+
+    .data-table.request-table {
+        min-width: 860px !important;
+    }
+
+    .data-table.attendance-table {
+        min-width: 1400px !important;
     }
 
     .data-table th,
@@ -6343,6 +6410,11 @@ body[data-page="print-preview"] #ppSheet {
     .modal-info-grid {
         grid-template-columns: 1fr !important;
         gap: 14px !important;
+    }
+
+    /* Project Detail: the name has more room than the code beside it */
+    #projectModal .feriiz-u-198:has(> div > #projNameInput) {
+        grid-template-columns: 1.8fr 1fr;
     }
 
     /* --- Filter Bar --- */
@@ -6433,12 +6505,11 @@ body[data-page="print-preview"] #ppSheet {
 /* --- Small phones (< 400px) --- */
 @media (max-width: 400px) {
     .main-content {
-        padding: 56px 10px 16px !important;
+        padding: 72px 10px 16px !important;
     }
 
     .stat-card,
     div[class*="feriiz-u-024"] {
-        min-width: 120px !important;
         padding: 12px !important;
     }
 
@@ -7775,6 +7846,12 @@ div.report-layout .report-search-input {
     .emp-form .feriiz-u-258,
     .emp-form .feriiz-u-262 {
         grid-template-columns: 1fr 1fr;
+    }
+
+    /* a field alone on its row takes the whole row, no hole beside it */
+    .emp-form .feriiz-u-258 > :last-child:nth-child(odd),
+    .emp-form .feriiz-u-262 > :last-child:nth-child(odd) {
+        grid-column: 1 / -1;
     }
 
     .emp-form-inline {
@@ -9335,7 +9412,7 @@ div.report-layout .report-table thead th.col-cli-addtotal {
 /* From 768px down the menu button floats at the top left, so the header starts under it. */
 @media (max-width: 768px) {
     .occ-sticky {
-        top: 72px;
+        top: 60px;
     }
 
     /* stuck at the top: the strip over them, where the menu button floats, in the page's white */
@@ -9345,13 +9422,13 @@ div.report-layout .report-table thead th.col-cli-addtotal {
         left: -1px;
         right: -1px;
         bottom: 100%;
-        height: 72px;
+        height: 60px;
         background: #FFFFFF;
         pointer-events: none;
     }
 
     div.report-layout .fixed-toolbar {
-        padding-top: 64px !important;
+        padding-top: 72px !important;
     }
 }
 
@@ -9404,15 +9481,6 @@ div.report-layout .report-table thead th.col-cli-addtotal {
 
     .report-pager .pager-word {
         display: none;
-    }
-}
-
-/* Under 401px the page is padded 10px, not 14px, so the tables that run to the screen edges
-   move in to match (they started 4px off the left edge). */
-@media (max-width: 400px) {
-    .table-container {
-        margin: 0 -10px !important;
-        padding: 0 10px !important;
     }
 }
 

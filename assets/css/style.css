@@ -7477,11 +7477,12 @@ div.report-layout .report-search-input {
     color: #555;
 }
 
-/* The working days, their whole names in even columns: four and three (15-12-2026). */
+/* The working days, their whole names in columns, four and three, as close as the names allow
+   (Baldy, 15-12-2026: "di dempetin aja gausah di jarakin banget"). */
 .emp-form .feriiz-u-048 {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-    gap: 10px 12px;
+    grid-template-columns: repeat(4, max-content);
+    gap: 6px 12px;
 }
 
 /* One height for every field, so the rows of the two columns stay level (15-12-2026). */
@@ -7751,6 +7752,10 @@ div.report-layout .report-search-input {
 }
 
 @media (max-width: 760px) {
+    .emp-form .feriiz-u-048 {
+        grid-template-columns: repeat(3, max-content);
+    }
+
     .emp-form .feriiz-u-257 {
         grid-template-columns: 1fr;
         gap: 8px;

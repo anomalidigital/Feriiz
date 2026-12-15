@@ -282,7 +282,7 @@
         // ketika working time nya di isi"), unless it was typed there (defaultWork, since
         // 11-12-2026: "ini boleh bisa di ganti ya, biar selaras sama yang batch update"; it could
         // not be until then); the overtime is set there (defaultOvertime), 2 until it is. The
-        // Report's Set Default Hours gives these hours with Project picked. A day on the project's Occupation
+        // Report's Overwrite Hours gives these hours with Project picked. A day on the project's Occupation
         // page starts at it ("ketika ada occupation baru di sana dia waktu nya lansung mengikuti
         // working day dari project nya") and follows it until it is given its own log in and out.
         // With a weekday ('Sat'), that day's: since 15-12-2026 the project has its hours per weekday,
@@ -397,7 +397,7 @@
         // The hours a full day needs on that weekday, where real logs are cut and the rest is
         // overtime (the Report, Attendance): the occupation's own, else the project's usual day. The
         // project's hours of one weekday do not cut the logs: they count only where an admin sets
-        // them (Set Default Hours, 15-12-2026) and in the Client print. Null without hours.
+        // them (Overwrite Hours, 15-12-2026) and in the Client print. Null without hours.
         fullDayOf: function (project, occupation, dayName) {
             var day = API.defaultDayOf(project, occupation, dayName);
             return (day.follows ? API.projectWorkingDay(project).work : day.work) || null;
@@ -440,7 +440,7 @@
         },
         // Whether a project's Default Hours count by themselves (usesProjectDefaultHours,
         // usesDefaultHours, anyUsesDefaultHours, behind "Use these hours for the project") was
-        // taken out on 09-12-2026: the Report applies them on an admin's word (Set Default Hours).
+        // taken out on 09-12-2026: the Report applies them on an admin's word (Overwrite Hours).
         // Settings > Manage Occupations: the project's occupations as ticked there.
         saveProjectOccupations: function (code, names) {
             this.saveProjectSettings(code, { occupations: names.slice().sort(byName) });

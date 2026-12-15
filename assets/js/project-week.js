@@ -1,16 +1,14 @@
 /* ============================================================
    FERIIZ — Project Detail > Working Day: the project's default hours, Sunday to Saturday.
 
-   Drawn and set as a day on the project's Occupation page (Baldy, 15-12-2026: "ini samain kaya
-   yang kaya di project occupation dong, rapiin"): a weekday's head over its day, the hours /
-   overtime and its tick over a log in and a log out. Days are selected (a click on a day, its
-   tick or its head's, All Days for the seven), then Batch Update: Set Hours (Log In, Log Out,
-   which fill Working Hour and Overtime; typed, those are the day's own) or Delete Hours ("No
-   hours"). From v3.7.179 until then: two fields per day and an Every Day column.
+   Each day is drawn as on the project's Occupation page, the hours / overtime over a log in and a
+   log out, with a pen that opens its hours (Baldy, 15-12-2026: "ini samain kaya yang kaya di
+   project occupation", then "jangan sama banget deh, kayanya kita cukup kasih icon pen edit aja":
+   the ticks and Batch Update of v3.7.181 are gone). A click anywhere on the day opens it too. The
+   window: Log In and Log Out, which fill Working Hour and Overtime (typed, those are the day's
+   own), and Delete Hours, which leaves the day with "No hours".
 
-   Unlike the Occupation page nothing is kept at once: this is a form, so the days wait for its
-   Save Changes, and Cancel leaves them as they were. Delete Hours needs no check for the same
-   reason.
+   This is a form, so the days wait for its Save Changes, and Cancel leaves them as they were.
 
    A day nobody set follows the Working Time above it: a Start or End Hour changed gives it new
    hours and times. A day set here keeps its own.
@@ -26,8 +24,7 @@
     var DAY_NAMES = { Sun: 'Sunday', Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday' };
     var current = null;          // the project in the form, null for a new one
     var week = {};               // { Sun: { work, ot, in, out, follows } }, or null for a day without hours
-    var selected = {};           // { Sun: true }
-    var editing = null;          // ['Sun', ...]: the days the Set Hours window sets
+    var editing = null;          // 'Sun': the day the window sets
     var hoursTyped = false;      // Working Hour or Overtime typed since the times changed
 
     function $(id) { return document.getElementById(id); }
@@ -54,8 +51,6 @@
         return start && end ? { workStart: start, workEnd: end } : null;
     }
 
-    function selectedDays() { return DAYS.filter(function (d) { return selected[d]; }); }
-
     /* ---------- drawing ---------- */
 
     function clockLine(kind, time) {
@@ -64,74 +59,35 @@
             '<span class="visually-hidden">' + (kind === 'in' ? 'Log in ' : 'Log out ') + '</span>' + time + '</span></div>';
     }
 
-    // A weekday: its head and its day, as on the Occupation page. (On a narrow screen a row.)
+    // A weekday: its head and its day with a pen. (On a narrow screen a row.)
     function dayHTML(d) {
         var day = week[d];
-        var tick = '<input type="checkbox" class="occ-cell-select" data-select aria-label="Select ' + DAY_NAMES[d] + '" title="Select">';
+        var pen = '<button type="button" class="project-week-edit" title="Edit" aria-label="Edit ' + DAY_NAMES[d] + '">' +
+            '<i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></button>';
         return '<div class="project-week-day" data-day="' + d + '" role="group" aria-label="' + DAY_NAMES[d] + '">' +
-            '<label class="occ-day-head"><span>' + d + '</span>' +
-                '<input type="checkbox" data-select title="Select ' + DAY_NAMES[d] + '" aria-label="Select ' + DAY_NAMES[d] + '"></label>' +
+            '<div class="occ-day-head">' + d + '</div>' +
             (day
                 ? '<div class="occ-cell is-on">' +
-                    '<div class="occ-cell-top"><span class="occ-cell-hours" title="Hours / overtime">' + hourText(day.work) + ' / ' + hourText(day.ot) + '</span>' + tick + '</div>' +
+                    '<div class="occ-cell-top"><span class="occ-cell-hours" title="Hours / overtime">' + hourText(day.work) + ' / ' + hourText(day.ot) + '</span>' + pen + '</div>' +
                     '<div class="feriiz-u-140 occ-cell-logs">' + clockLine('in', day.in) + clockLine('out', day.out) + '</div>' +
                 '</div>'
-                : '<div class="occ-cell">' + tick + '<span class="occ-cell-empty">No hours</span></div>') +
+                : '<div class="occ-cell">' + pen + '<span class="occ-cell-empty">No hours</span></div>') +
         '</div>';
     }
 
-    function render() {
-        $('projWeekGrid').innerHTML = DAYS.map(dayHTML).join('');
-        paintSelection();
-    }
+    function render() { $('projWeekGrid').innerHTML = DAYS.map(dayHTML).join(''); }
 
-    function columnOf(d) { return document.querySelector('#projWeekGrid [data-day="' + d + '"]'); }
+    function cellOf(d) { return document.querySelector('#projWeekGrid [data-day="' + d + '"] .occ-cell'); }
 
-    function paintSelection() {
-        DAYS.forEach(function (d) {
-            var col = columnOf(d);
-            col.querySelectorAll('[data-select]').forEach(function (box) { box.checked = Boolean(selected[d]); });
-            col.querySelector('.occ-cell').classList.toggle('is-selected', Boolean(selected[d]));
-        });
-        var days = selectedDays();
-        var all = $('projWeekAll');
-        all.checked = days.length === DAYS.length;
-        all.indeterminate = days.length > 0 && days.length < DAYS.length;
-        $('projWeekBulk').hidden = !days.length;
-        $('projWeekHint').hidden = days.length > 0;
-        $('projWeekCount').textContent = days.length + ' selected';
-        var withHours = days.some(function (d) { return week[d]; });
-        $('projWeekDelete').disabled = !withHours;
-        $('projWeekDelete').title = withHours ? '' : 'None of the days selected has hours';
-        if (!days.length) closeMenu();
-    }
+    function focusPen(d) { cellOf(d).querySelector('.project-week-edit').focus({ preventScroll: true }); }
 
-    function select(d, on) {
-        if (on) selected[d] = true;
-        else delete selected[d];
-        paintSelection();
-    }
-
-    // The days changed pulse once, and the first takes the cursor.
-    function changed(days) {
-        selected = {};
+    // The day changed pulses once and its pen takes the cursor.
+    function changed(d) {
         render();
-        days.forEach(function (d) {
-            var cell = columnOf(d).querySelector('.occ-cell');
-            cell.classList.add('is-added');
-            setTimeout(function () { cell.classList.remove('is-added'); }, 1000);
-        });
-        columnOf(days[0]).querySelector('.occ-cell [data-select]').focus({ preventScroll: true });
-    }
-
-    function openMenu() {
-        $('projWeekMenu').classList.add('show');
-        $('projWeekToggle').setAttribute('aria-expanded', 'true');
-    }
-
-    function closeMenu() {
-        $('projWeekMenu').classList.remove('show');
-        $('projWeekToggle').setAttribute('aria-expanded', 'false');
+        var cell = cellOf(d);
+        cell.classList.add('is-added');
+        setTimeout(function () { cell.classList.remove('is-added'); }, 1000);
+        focusPen(d);
     }
 
     /* ---------- the week, read and kept ---------- */
@@ -139,7 +95,6 @@
     function open(project) {
         current = project || null;
         week = {};
-        selected = {};
         DAYS.forEach(function (d) {
             var day = data().projectWorkingDay(current, d);
             var times = data().projectDefaultTimes(current, d);
@@ -199,7 +154,7 @@
         return kept;
     }
 
-    /* ---------- Batch Update > Set Hours: the window of the Occupation page ---------- */
+    /* ---------- a day's hours: the window of the Occupation page ---------- */
 
     function typedTime(id) { return window.FeriizTime.clock($(id).value.trim()) || ''; }
 
@@ -241,26 +196,18 @@
         return { work: work, ot: ot, in: times.in, out: times.out };
     }
 
-    function openHours(days) {
-        if (!days.length) return;
-        editing = days;
+    function openHours(d) {
+        editing = d;
+        var day = startOf(d);
         $('projHoursProject').textContent = $('projNameInput').value.trim() || 'New project';
-        $('projHoursDaysLabel').textContent = days.length === 1 ? 'Day' : 'Selected Days';
-        $('projHoursDays').textContent = days.length === 1 ? DAY_NAMES[days[0]] : days.length === DAYS.length ? 'All days' : days.join(', ');
-        // What the days share, else empty to type.
-        var first = startOf(days[0]);
-        var share = function (part) { return days.every(function (d) { return startOf(d)[part] === first[part]; }); };
-        var sameTimes = share('in') && share('out');
-        $('projHoursIn').value = sameTimes ? first.in : '';
-        $('projHoursOut').value = sameTimes ? first.out : '';
+        $('projHoursDay').textContent = DAY_NAMES[d];
+        $('projHoursIn').value = day.in;
+        $('projHoursOut').value = day.out;
+        $('projHoursWork').value = String(day.work);
+        $('projHoursOt').value = String(day.ot);
         ['projHoursIn', 'projHoursOut', 'projHoursWork', 'projHoursOt'].forEach(function (id) { $(id).classList.remove('is-invalid'); });
         hoursTyped = false;
-        timesTyped();
-        // A day with its own hours shows them, not what its times count.
-        if (share('work') && share('ot')) {
-            $('projHoursWork').value = String(first.work);
-            $('projHoursOt').value = String(first.ot);
-        }
+        $('projHoursDelete').hidden = !week[d];
         $('projHoursModal').classList.add('show');
         $('projHoursIn').focus();
         $('projHoursIn').select();
@@ -273,8 +220,9 @@
     }
 
     function cancelHours() {
+        var d = editing;
         closeHours();
-        if (!$('projWeekBulk').hidden) $('projWeekToggle').focus();
+        if (d) focusPen(d);
     }
 
     function refuse(el, text) {
@@ -294,56 +242,33 @@
         var ot = numberIn(otEl) === '' ? 0 : numberIn(otEl);
         if (!(typeof work === 'number' && work > 0 && work <= 24)) { refuse(workEl, 'Fill in the Working Hour, up to 24. A day without hours: Delete Hours.'); return; }
         if (!(typeof ot === 'number' && Math.floor(ot) === ot && work + ot <= 24)) { refuse(otEl, 'Overtime is whole hours, like 1 or 2, and the day stays within 24 hours.'); return; }
-        var days = editing;
-        days.forEach(function (d) { week[d] = { work: work, ot: ot, in: i, out: o, follows: false }; });
+        var d = editing;
+        week[d] = { work: work, ot: ot, in: i, out: o, follows: false };
         closeHours();
-        changed(days);
+        changed(d);
     }
 
     function deleteHours() {
-        var days = selectedDays().filter(function (d) { return week[d]; });
-        if (!days.length) return;
-        days.forEach(function (d) { week[d] = null; });
-        changed(days);
+        var d = editing;
+        if (!d) return;
+        week[d] = null;
+        closeHours();
+        changed(d);
     }
 
     document.addEventListener('DOMContentLoaded', function () {
         var grid = $('projWeekGrid');
         if (!grid) return;
-        grid.addEventListener('change', function (e) {
-            if (e.target.matches('[data-select]')) select(e.target.closest('[data-day]').dataset.day, e.target.checked);
-        });
-        // A click anywhere on a day selects it, as its tick does.
+        // The pen, or a click anywhere on the day.
         grid.addEventListener('click', function (e) {
             var cell = e.target.closest('.occ-cell');
-            if (!cell || e.target.matches('[data-select]')) return;
-            var d = cell.closest('[data-day]').dataset.day;
-            select(d, !selected[d]);
-            cell.querySelector('[data-select]').focus({ preventScroll: true });
+            if (cell) openHours(cell.closest('[data-day]').dataset.day);
         });
-        $('projWeekAll').addEventListener('change', function () {
-            var on = this.checked;
-            selected = {};
-            if (on) DAYS.forEach(function (d) { selected[d] = true; });
-            paintSelection();
-        });
-
-        $('projWeekToggle').addEventListener('click', function () {
-            if ($('projWeekMenu').classList.contains('show')) closeMenu();
-            else openMenu();
-        });
-        document.addEventListener('click', function (e) { if (!e.target.closest('#projWeekBulk')) closeMenu(); });
-        document.addEventListener('keydown', function (e) {
-            if (e.key !== 'Escape' || !$('projWeekMenu').classList.contains('show')) return;
-            closeMenu();
-            $('projWeekToggle').focus();
-        });
-        $('projWeekSet').addEventListener('click', function () { closeMenu(); openHours(selectedDays()); });
-        $('projWeekDelete').addEventListener('click', function () { closeMenu(); deleteHours(); });
 
         $('projHoursClose').addEventListener('click', cancelHours);
         $('projHoursCancel').addEventListener('click', cancelHours);
         $('projHoursApply').addEventListener('click', applyHours);
+        $('projHoursDelete').addEventListener('click', deleteHours);
         $('projHoursModal').addEventListener('click', function (e) { if (e.target === this) cancelHours(); });
         $('projHoursModal').addEventListener('keydown', function (e) { if (e.key === 'Escape') cancelHours(); });
         ['projHoursIn', 'projHoursOut', 'projHoursWork', 'projHoursOt'].forEach(function (id) {

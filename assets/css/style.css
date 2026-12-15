@@ -1524,62 +1524,10 @@ body {
 
         /* Working Day, Sunday to Saturday (15-12-2026): under the two columns, the Occupation page's
            weekday heads over its days (.occ-day-head, .occ-cell: assets/js/project-week.js), a line
-           between them. Its actions sit in the section's grey bar, the All Days tick at the right,
-           over the ticks of the days. */
+           between them; a day has a pen instead of a tick. */
         #projectModal .project-week {
             grid-column: 1 / -1;
             min-width: 0;
-        }
-
-        #projectModal .project-week-bar {
-            min-height: 42px;
-            margin: 0 0 12px;
-            padding: 4px 9px 4px 14px;
-            border: 0;
-            border-radius: 5px;
-            background: #D5D5D5;
-        }
-
-        #projectModal .project-week-bar h3 {
-            margin: 0 !important;
-            padding: 0 !important;
-            background: transparent !important;
-        }
-
-        #projectModal .project-week-bar .occ-bulk-wrap {
-            gap: 8px 16px;
-        }
-
-        #projectModal .project-week-bar .occ-bulk-hint,
-        #projectModal .project-week-bar .report-bulk-summary,
-        #projectModal .project-week-bar .report-actions .btn-action {
-            min-height: 32px;
-            font-size: 12px;
-        }
-
-        #projectModal .project-week-bar .occ-bulk-hint {
-            color: #555;
-        }
-
-        #projectModal .project-week-bar .report-actions .btn-action {
-            padding: 4px 14px;
-        }
-
-        #projectModal .project-week-all {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            min-height: 32px;
-            margin: 0;
-            color: var(--feriiz-text) !important;
-            font-weight: 600 !important;
-            cursor: pointer;
-        }
-
-        #projectModal .project-week input[type="checkbox"] {
-            width: 16px !important;
-            height: 16px !important;
-            cursor: pointer;
         }
 
         #projectModal .project-week-grid {
@@ -1602,8 +1550,11 @@ body {
 
         #projectModal .occ-day-head {
             grid-row: 1;
-            color: var(--feriiz-text) !important;
-            font-weight: 700 !important;
+            cursor: default;
+        }
+
+        #projectModal .occ-day-head:hover {
+            background: #F4F6F8;
         }
 
         #projectModal .occ-cell {
@@ -1611,7 +1562,44 @@ body {
             min-height: 68px;
         }
 
-        /* the day's tick at the right (the form's checkboxes have no margin to push it there) */
+        #projectModal .occ-cell:hover {
+            border-color: #A9B4C0;
+        }
+
+        /* The pen at the right of a day's hours (at the top right of a day without). Its box is larger
+           than the icon, for a finger, and does not push the row taller. */
+        #projectModal .project-week-edit {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 auto;
+            width: 28px;
+            height: 28px;
+            margin: -6px -6px -6px 0;
+            padding: 0;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            color: var(--feriiz-primary);
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        #projectModal .occ-cell:hover .project-week-edit {
+            background: var(--feriiz-primary-soft);
+        }
+
+        #projectModal .project-week-edit:focus-visible {
+            outline: 2px solid var(--feriiz-primary);
+            outline-offset: 0;
+        }
+
+        #projectModal .occ-cell:not(.is-on) > .project-week-edit {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+        }
+
         #projectModal .occ-cell-top {
             justify-content: space-between;
         }
@@ -1693,27 +1681,6 @@ body {
 
             #projectModal .project-working-hour-grid {
                 grid-template-columns: 1fr;
-            }
-
-            /* Working Day's bar: the title and All Days on one row, the actions under them. */
-            #projectModal .project-week-bar .occ-bulk-wrap {
-                display: contents;
-            }
-
-            #projectModal .project-week-all {
-                order: 1;
-                margin-left: auto;
-            }
-
-            #projectModal .project-week-bar .occ-bulk-hint,
-            #projectModal .project-week-bar .report-bulk-actions {
-                order: 2;
-                flex: 1 0 100%;
-            }
-
-            #projectModal .project-week-bar .batch-update-dropdown {
-                right: auto;
-                left: 0;
             }
 
             /* On a narrow screen a day is a row: its head, then the day. */
@@ -3075,7 +3042,32 @@ div.report-layout .selectable-report-table tbody tr td.day-col {
     color: #B42318;
 }
 
-/* Set Default Hours (09-12-2026): where the hours come from, the Project or the Occupation, side by
+/* Project Detail > Working Day > a day's window: Delete Hours at the left of its footer. */
+.project-hours-delete {
+    margin-right: auto;
+    padding: 8px 4px;
+    border: 0;
+    background: transparent;
+    color: #C0392B;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.project-hours-delete[hidden] {
+    display: none;
+}
+
+.project-hours-delete:hover {
+    text-decoration: underline;
+}
+
+.project-hours-delete:focus-visible {
+    outline: 2px solid var(--feriiz-primary);
+    outline-offset: 2px;
+}
+
+/* Overwrite Hours (09-12-2026): where the hours come from, the Project or the Occupation, side by
    side (two choices again since 15-12-2026), then the warning. */
 .apply-hours-choices {
     display: grid;

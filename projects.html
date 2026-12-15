@@ -7,12 +7,12 @@
     <title>Feriiz - Projects</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.181">
-    <link rel="stylesheet" href="assets/css/style.css?v=3.7.181">
+    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.182">
+    <link rel="stylesheet" href="assets/css/style.css?v=3.7.182">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" defer></script>
-    <script src="assets/js/data.js?v=3.7.181" defer></script>
-    <script src="assets/js/app.js?v=3.7.181" defer></script>
-    <script src="assets/js/project-week.js?v=3.7.181" defer></script>
+    <script src="assets/js/data.js?v=3.7.182" defer></script>
+    <script src="assets/js/app.js?v=3.7.182" defer></script>
+    <script src="assets/js/project-week.js?v=3.7.182" defer></script>
 </head>
 
 <body data-page="projects">
@@ -75,7 +75,7 @@
                 <nav id="projectsPager" aria-label="Project pages"></nav>
             </div>
         </div>
-        <div class="feriiz-u-032">version : 3.7.181</div>
+        <div class="feriiz-u-032">version : 3.7.182</div>
     </main>
 
     <!-- Project Modal Overlay -->
@@ -211,38 +211,14 @@
                      day, jadi ini tuh buat default nya project itu… working hour yang sehari dan overtime
                      nya"): the project's default hours. Per weekday since 15-12-2026 ("yang mau project nya
                      itu juga harus ada data dari minggu sampe sabtu nya… di form project detail"), under
-                     the two columns so the week reads across, drawn and set as a day on the Occupation
-                     page ("ini samain kaya yang kaya di project occupation dong, rapiin"): select days,
-                     then Batch Update. assets/js/project-week.js; kept with the form's Save Changes. The
-                     Report's Set Default Hours > Project gives these hours, the Client print an
-                     occupation without its own. -->
+                     the two columns so the week reads across, a day drawn as on the Occupation page with
+                     a pen to edit it ("kita cukup kasih icon pen edit aja"). assets/js/project-week.js;
+                     kept with the form's Save Changes. The Report's Overwrite Hours > Project gives
+                     these hours, the Client print an occupation without its own. -->
                 <div class="project-week" id="projWeek">
-                    <div class="occ-card-bar project-week-bar">
-                        <h3 class="feriiz-u-202 project-section-help">Working Day
-                            <button type="button" class="tpl-help" data-bs-toggle="tooltip" data-bs-title="The project&#39;s default hours, Sunday to Saturday. Click days to select them, then Batch Update: Set Hours or Delete Hours. A day nobody set follows the Working Time, less a 1-hour break. Kept with Save Changes. The Report uses them with Set Default Hours &gt; Project."
-                                aria-label="About Working Day"><i class="fa-regular fa-circle-question" aria-hidden="true"></i></button></h3>
-                        <div class="report-actions occ-bulk-wrap">
-                            <span class="occ-bulk-hint" id="projWeekHint">Select days, then Batch Update</span>
-                            <div class="report-bulk-actions" id="projWeekBulk" hidden>
-                                <div class="report-bulk-summary">
-                                    <strong id="projWeekCount" role="status" aria-live="polite">0 selected</strong>
-                                </div>
-                                <div class="batch-update-action">
-                                    <button class="btn-action primary" type="button" id="projWeekToggle" aria-haspopup="true" aria-expanded="false" aria-controls="projWeekMenu">
-                                        Batch Update
-                                        <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
-                                    </button>
-                                    <div class="batch-update-dropdown" id="projWeekMenu">
-                                        <button type="button" id="projWeekSet">Set Hours</button>
-                                        <div class="batch-dropdown-divider"></div>
-                                        <button type="button" id="projWeekDelete">Delete Hours</button>
-                                    </div>
-                                </div>
-                            </div>
-                            <label class="project-week-all"><span>All Days</span>
-                                <input type="checkbox" id="projWeekAll"></label>
-                        </div>
-                    </div>
+                    <h3 class="feriiz-u-202 project-section-help">Working Day
+                        <button type="button" class="tpl-help" data-bs-toggle="tooltip" data-bs-title="The project&#39;s default hours, Sunday to Saturday. The pen edits a day; the others follow the Working Time, less a 1-hour break."
+                            aria-label="About Working Day"><i class="fa-regular fa-circle-question" aria-hidden="true"></i></button></h3>
                     <div class="project-week-grid" id="projWeekGrid"></div>
                 </div>
             </div>
@@ -257,12 +233,12 @@
         </div>
     </div>
 
-    <!-- Working Day > Batch Update > Set Hours: the Occupation page's window, over the form. Its
-         button sets the days in the form; they are kept with the form's Save Changes. -->
+    <!-- Working Day > a day's pen: the Occupation page's hours window, over the form. It sets the day
+         in the form, kept with the form's Save Changes; Delete Hours is there when it has hours. -->
     <div class="modal-overlay report-fix-modal" id="projHoursModal" role="dialog" aria-modal="true" aria-labelledby="projHoursTitle">
         <div class="report-fix-card">
             <div class="report-fix-header">
-                <h2 id="projHoursTitle">Set Hours</h2>
+                <h2 id="projHoursTitle">Edit Hours</h2>
                 <button class="modal-close-btn" type="button" id="projHoursClose" aria-label="Close">&times;</button>
             </div>
             <div class="report-fix-body">
@@ -272,8 +248,8 @@
                         <strong id="projHoursProject">-</strong>
                     </div>
                     <div>
-                        <span id="projHoursDaysLabel">Day</span>
-                        <strong id="projHoursDays">-</strong>
+                        <span>Day</span>
+                        <strong id="projHoursDay">-</strong>
                     </div>
                 </div>
                 <div class="report-fix-pair">
@@ -298,6 +274,7 @@
                 </div>
             </div>
             <div class="report-fix-footer">
+                <button class="project-hours-delete" type="button" id="projHoursDelete">Delete Hours</button>
                 <button class="btn btn-outline" type="button" id="projHoursCancel">Cancel</button>
                 <button class="btn btn-primary" type="button" id="projHoursApply">Set Hours</button>
             </div>

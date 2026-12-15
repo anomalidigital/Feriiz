@@ -6087,6 +6087,12 @@ body[data-page="print-preview"] #ppSheet {
         z-index: 200 !important;
     }
 
+    /* Open, its X is at the menu's right, beside the logo instead of over it. */
+    .mobile-menu-btn[aria-expanded="true"] {
+        left: 192px !important;
+        box-shadow: none !important;
+    }
+
     .mobile-menu-btn:active {
         background: #f0f0f0 !important;
     }
@@ -6095,13 +6101,18 @@ body[data-page="print-preview"] #ppSheet {
     .sidebar {
         display: flex !important;
         transform: translateX(-100%) !important;
-        transition: transform 0.3s ease !important;
+        /* Closed, it leaves no shadow at the screen's edge and takes no Tab. */
+        visibility: hidden;
+        transition: transform 0.3s ease, visibility 0s linear 0.3s !important;
         width: 240px !important;
-        box-shadow: 4px 0 24px rgba(0,0,0,0.15) !important;
+        box-shadow: none !important;
     }
 
     .sidebar.mobile-open {
         transform: translateX(0) !important;
+        visibility: visible;
+        transition: transform 0.3s ease !important;
+        box-shadow: 4px 0 24px rgba(0,0,0,0.15) !important;
     }
 
     .sidebar-overlay {

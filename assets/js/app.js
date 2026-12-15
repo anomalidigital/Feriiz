@@ -529,15 +529,18 @@ function feriizLogout() {
     }
 })();
 
-/* === Mobile Navigation === */
+/* === Mobile Navigation ===
+   Made on every screen and shown by the CSS up to 768px, so a window made narrow, or a tablet
+   turned, has its menu too (15-12-2026; until then only a page opened narrow had it). */
 (function() {
-    if (window.innerWidth > 768) return;
     var sidebar = document.querySelector('.sidebar');
     if (!sidebar) return;
 
     // Create hamburger button
     var btn = document.createElement('button');
+    btn.type = 'button';
     btn.className = 'mobile-menu-btn';
+    btn.setAttribute('aria-expanded', 'false');
     btn.innerHTML = '<i class="fa-solid fa-bars"></i>';
     btn.setAttribute('aria-label', 'Menu');
     document.body.appendChild(btn);
@@ -551,12 +554,14 @@ function feriizLogout() {
         sidebar.classList.add('mobile-open');
         overlay.classList.add('show');
         btn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+        btn.setAttribute('aria-expanded', 'true');
     }
 
     function closeMenu() {
         sidebar.classList.remove('mobile-open');
         overlay.classList.remove('show');
         btn.innerHTML = '<i class="fa-solid fa-bars"></i>';
+        btn.setAttribute('aria-expanded', 'false');
     }
 
     btn.addEventListener('click', function() {
@@ -565,6 +570,13 @@ function feriizLogout() {
     });
 
     overlay.addEventListener('click', closeMenu);
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && sidebar.classList.contains('mobile-open')) closeMenu();
+    });
+    // Wide again: the sidebar is a column of the page, not a menu over it.
+    window.addEventListener('resize', function () {
+        if (window.innerWidth > 768 && sidebar.classList.contains('mobile-open')) closeMenu();
+    });
 })();
 
 (function () {

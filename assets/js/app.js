@@ -1049,10 +1049,9 @@ function feriizLogout() {
     // The person's Default Hours of that day in seconds: their occupation's on the project's
     // Settings page for that weekday (8 when never saved there), or 0.
     function defaultSeconds(project, date) {
-        if (!project || !ctx.data || !ctx.data.defaultHoursOf) return 0;
+        if (!project || !ctx.data || !ctx.data.fullDayOf) return 0;
         const occupation = ctx.employee ? ctx.data.projectOccupationOf(project, ctx.employee) : '';
-        const def = ctx.data.defaultHoursOf(project, occupation, SHORT_DAYS[fromISO(date).getDay()]);
-        return def ? def.work * 3600 : 0;
+        return (ctx.data.fullDayOf(project, occupation, SHORT_DAYS[fromISO(date).getDay()]) || 0) * 3600;
     }
 
     function defaultRange() {

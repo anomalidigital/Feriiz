@@ -7,12 +7,12 @@
     <title>Feriiz - Occupation</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.178">
-    <link rel="stylesheet" href="assets/css/style.css?v=3.7.178">
+    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.179">
+    <link rel="stylesheet" href="assets/css/style.css?v=3.7.179">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" defer></script>
-    <script src="assets/js/data.js?v=3.7.178" defer></script>
-    <script src="assets/js/app.js?v=3.7.178" defer></script>
-    <script src="assets/js/occupation-assign.js?v=3.7.178" defer></script>
+    <script src="assets/js/data.js?v=3.7.179" defer></script>
+    <script src="assets/js/app.js?v=3.7.179" defer></script>
+    <script src="assets/js/occupation-assign.js?v=3.7.179" defer></script>
 </head>
 
 <!-- A project's Occupation page (Projects > a project > Occupation). "Settings" from 10-11-2026,
@@ -44,7 +44,7 @@
        di arahkan ke occupation mana nya… jangan lansung kebuka… di highligh biar menonjol").
      What a day with Default Hours does: the Client print counts it by itself (Print Options >
      Client, else the project's Working Day). The Report takes them where an admin sets them,
-     Batch Update > Set Default Hours, on the days ticked there (no choice since 14-12-2026) (Baldy,
+     Batch Update > Set Default Hours > Occupation, on the days ticked there (Baldy,
      09-12-2026: the tick "Use these hours for the project" is gone, "checklist… itu di hapus";
      report.js, OVERWRITE HOURS). Until then they counted by themselves: one tick for the project
      (13-11), then one per occupation (Pak Stef, 24-11), then the project's tick over a tick per
@@ -72,7 +72,7 @@
         <div class="page-header flex-wrap">
             <h1 class="page-title occ-page-title">Occupation
                 <button type="button" class="tpl-help" data-bs-toggle="tooltip" aria-label="About this page"
-                    data-bs-title="Each occupation&#39;s Default Hours, per weekday. Click days to select them (or tick a weekday, or an occupation&#39;s week), then Batch Update: Set Hours adds or changes their hours, Delete Hours takes them off. Everything is kept at once. Search lights up the occupation of an employee. The Client print counts these hours by itself; the Report takes them where you set them: tick days there, then Batch Update &gt; Set Default Hours.">
+                    data-bs-title="Each occupation&#39;s Default Hours, per weekday. Click days to select them (or tick a weekday, or an occupation&#39;s week), then Batch Update: Set Hours adds or changes their hours, Delete Hours takes them off. Everything is kept at once. Search lights up the occupation of an employee. The Client print counts these hours by itself; the Report takes them where you set them: tick days there, then Batch Update &gt; Set Default Hours &gt; Occupation.">
                     <i class="fa-regular fa-circle-question" aria-hidden="true"></i></button></h1>
             <div class="page-actions feriiz-u-065 occ-page-actions">
                 <!-- Search (09-12-2026): an employee or an occupation; its rows light up in the
@@ -129,7 +129,7 @@
                 <span class="visually-hidden">Loading occupations…</span>
             </div>
         </section>
-        <div class="feriiz-u-032">version : 3.7.178</div>
+        <div class="feriiz-u-032">version : 3.7.179</div>
     </main>
 
     <!-- Batch Update > Set Hours, laid out as the Report's Add Log: the days' log in and log out,
@@ -359,8 +359,15 @@
 
             function hoursText(h) { return hourText(h.work) + ' / ' + hourText(h.ot); }
 
-            // The project's Working Day as a log in and a log out: where a new day starts.
-            function baseTimes() { return window.FERIIZ_DATA.projectDefaultTimes(project); }
+            // The project's Working Day of that weekday (Project Detail, per weekday since 15-12-2026)
+            // as a log in and a log out, and its hours: where a new day starts. A weekday without
+            // hours there starts at the project's usual day.
+            function baseTimes(d) { return window.FERIIZ_DATA.projectDefaultTimes(project, d); }
+
+            function baseHours(d) {
+                var day = window.FERIIZ_DATA.projectWorkingDay(project, d);
+                return day.off ? window.FERIIZ_DATA.projectWorkingDay(project) : day;
+            }
 
             // An occupation's seven days, read from what is saved (one never saved: no day has
             // Default Hours, each at the project's Working Day).
@@ -384,7 +391,7 @@
                 var c = modelFor(name)[d];
                 var s = saved[name][d];
                 if (c.work != null) return { work: c.work, ot: c.ot };
-                if (s.hours && c.in === s.in && c.out === s.out) return { work: s.work, ot: s.ot };
+                if ((s.hours || s.follows) && c.in === s.in && c.out === s.out) return { work: s.work, ot: s.ot };
                 return window.FERIIZ_DATA.hoursFromTimes(project, c.in, c.out);
             }
 
@@ -755,11 +762,19 @@
                 var c = modelFor(name)[d];
                 var s = saved[name][d];
                 var sameTimes = c.in === s.in && c.out === s.out;
-                if (c.work != null) return { use: c.use, in: c.in, out: c.out, work: c.work, ot: c.ot };
-                if (sameTimes && s.hours) return { use: c.use, work: s.work, ot: s.ot };
+                if (c.emptied || (s.follows && sameTimes && !c.set)) return { use: c.use };
+                var base = baseTimes(d);
+                var std = baseHours(d);
+                var atBase = c.in === base.in && c.out === base.out;
+                if (c.work != null) {
+                    return atBase && c.work === std.work && c.ot === std.ot ? { use: c.use }
+                        : { use: c.use, in: c.in, out: c.out, work: c.work, ot: c.ot };
+                }
+                if (sameTimes && s.hours && !c.set) return { use: c.use, work: s.work, ot: s.ot };
                 if (sameTimes && s.off && !c.use) return { use: false, work: 0, ot: 0 };
-                var base = baseTimes();
-                return c.in === base.in && c.out === base.out ? { use: c.use } : { use: c.use, in: c.in, out: c.out };
+                var counted = window.FERIIZ_DATA.hoursFromTimes(project, c.in, c.out);
+                return atBase && counted.work === std.work && counted.ot === std.ot ? { use: c.use }
+                    : { use: c.use, in: c.in, out: c.out };
             }
 
             // Every occupation's days as the table has them, kept; the table drawn again from what
@@ -836,13 +851,12 @@
             // Working Day.
             function timesOfDay(x) {
                 var c = modelFor(x.name)[x.d];
-                return c.use ? { in: c.in, out: c.out } : baseTimes();
+                return c.use ? { in: c.in, out: c.out } : baseTimes(x.d);
             }
 
             function hoursOfDay(x) {
                 if (modelFor(x.name)[x.d].use) return hoursOfCell(x.name, x.d);
-                var t = baseTimes();
-                return window.FERIIZ_DATA.hoursFromTimes(project, t.in, t.out);
+                return baseHours(x.d);
             }
 
             // The two boxes at the top of a window: one day by its occupation and weekday, several
@@ -942,11 +956,19 @@
                     }
                     var counted = window.FERIIZ_DATA.hoursFromTimes(project, i, o);
                     if (counted.work !== h || counted.ot !== ot) own = { work: h, ot: ot };
+                } else {
+                    // Left as the window filled them: the project's hours of that weekday can be
+                    // others than its times count (5h / 2h).
+                    var shownH = numberField($('occEditHours'));
+                    var shownOt = numberField($('occEditOt')) || 0;
+                    var byTimes = window.FERIIZ_DATA.hoursFromTimes(project, i, o);
+                    if (typeof shownH === 'number' && (byTimes.work !== shownH || byTimes.ot !== shownOt)) own = { work: shownH, ot: shownOt };
                 }
                 var days = editing;
                 days.forEach(function (x) {
                     var c = modelFor(x.name)[x.d];
                     c.use = true;
+                    c.set = true;
                     c.in = i;
                     c.out = o;
                     if (own) { c.work = own.work; c.ot = own.ot; } else { delete c.work; delete c.ot; }
@@ -957,7 +979,7 @@
                 markDay(days[0]);
                 if (window.FeriizNotify) {
                     var hours = own || window.FERIIZ_DATA.hoursFromTimes(project, i, o);
-                    FeriizNotify.success(countText(days.length, 'day', 'days') + ' set to ' + hoursText(hours) + ', ' + i + ' - ' + o + '. The Client print counts them; the Report where you set them (Batch Update > Set Default Hours).', 'Saved');
+                    FeriizNotify.success(countText(days.length, 'day', 'days') + ' set to ' + hoursText(hours) + ', ' + i + ' - ' + o + '. The Client print counts them; the Report where you set them (Batch Update > Set Default Hours > Occupation).', 'Saved');
                 }
             }
 
@@ -989,12 +1011,10 @@
             function applyDelete() {
                 if (!deleting) return;
                 var days = deleting;
-                var base = baseTimes();
                 days.forEach(function (x) {
                     var c = modelFor(x.name)[x.d];
                     c.use = false;
-                    c.in = base.in;
-                    c.out = base.out;
+                    c.emptied = true;
                     delete c.work;
                     delete c.ot;
                 });

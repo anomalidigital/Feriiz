@@ -1448,7 +1448,7 @@ body {
 
 #projectModal .modal-body {
     padding: 28px 32px 22px !important;
-    gap: 36px !important;
+    gap: 8px 36px !important;
     grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr) !important;
 }
 
@@ -1522,24 +1522,80 @@ body {
             gap: 16px;
         }
 
-        /* Working Day (18-11-2026): Working Hour (from the Working Time, typed over since
-           11-12-2026) and Overtime. */
-        #projectModal .project-working-day-grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 16px;
+        /* Working Day, Sunday to Saturday (15-12-2026): under the two columns, a column per day with
+           its Working Hour over its Overtime; Every Day, which fills the seven, on a soft ground. */
+        #projectModal .project-week {
+            grid-column: 1 / -1;
+            min-width: 0;
         }
 
-        /* Disabled from 18-11-2026 ("kalau bisa jangan sampe bisa di klik gini") to 11-12-2026,
-           when it became a field like the Overtime; kept for a form that disables it again.
-           Over the white of every #projectModal input (!important there too). */
-        #projectModal #projWorkingHour:disabled {
+        #projectModal .project-week-grid {
+            display: grid;
+            grid-template-columns: max-content repeat(8, minmax(0, 1fr));
+            gap: 8px;
+            align-items: end;
+        }
+
+        #projectModal .project-week-labels,
+        #projectModal .project-week-day {
+            display: grid;
+            grid-template-rows: 20px 42px 42px;
+            gap: 8px;
+            min-width: 0;
+            padding: 8px 0;
+        }
+
+        #projectModal .project-week-labels span {
+            display: flex;
+            align-items: center;
+            padding-right: 8px;
+            font-size: 12px;
+            font-weight: 500;
+            color: #555;
+        }
+
+        #projectModal .project-week-name {
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 20px;
+            text-align: center;
+            color: var(--feriiz-text);
+        }
+
+        #projectModal .project-week-day.is-all {
+            margin-right: 8px;
+            padding: 8px;
+            border-radius: 8px;
+            background: var(--feriiz-primary-soft);
+        }
+
+        #projectModal .project-week-day input {
+            padding-left: 12px !important;
+        }
+
+        #projectModal .project-week-day input::placeholder {
+            font-size: 12px;
+            color: var(--feriiz-text-hint);
+        }
+
+        /* An empty field says "No hours" or "Mixed" in its own width, without the unit. */
+        #projectModal .project-week-day input:placeholder-shown {
+            padding-right: 6px !important;
+        }
+
+        #projectModal .project-week-day input:placeholder-shown + .unit-input-suffix,
+        #projectModal .project-week-day input:disabled + .unit-input-suffix {
+            display: none;
+        }
+
+        #projectModal .project-week-day input:disabled {
             background: #F4F5F7 !important;
-            color: #333 !important;
-            -webkit-text-fill-color: #333;
-            opacity: 1;
-            cursor: default;
-            user-select: none;
+            cursor: not-allowed;
+        }
+
+        #projectModal .project-week-day input.is-invalid {
+            border-color: var(--feriiz-danger) !important;
+            box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.12);
         }
 
         /* A section title with its "?" (Working Day): the icon dark enough on the grey bar. */
@@ -1606,6 +1662,30 @@ body {
 
             #projectModal .project-working-hour-grid {
                 grid-template-columns: 1fr;
+            }
+
+            /* On a narrow screen a day is a row: its name, Working Hour, Overtime. */
+            #projectModal .project-week {
+                margin-top: 16px;
+            }
+
+            #projectModal .project-week-grid {
+                grid-template-columns: minmax(0, 1fr);
+                gap: 0;
+            }
+
+            #projectModal .project-week-labels,
+            #projectModal .project-week-day,
+            #projectModal .project-week-day.is-all {
+                grid-template-rows: none;
+                grid-template-columns: 72px minmax(0, 1fr) minmax(0, 1fr);
+                align-items: center;
+                margin: 0;
+                padding: 4px 8px;
+            }
+
+            #projectModal .project-week-name {
+                text-align: left;
             }
         }
 
@@ -2938,9 +3018,92 @@ div.report-layout .selectable-report-table tbody tr td.day-col {
     color: #B42318;
 }
 
-/* Set Default Hours (09-12-2026, Overwrite Hours until 14-12-2026): since 14-12-2026 no choice, a warning first (Baldy: "ketika di
-   select dan overwrite hour itu kita musti ada peringatan dulu"): the days whose hours will be
-   replaced, where the hours come from, that the logs and the History stay. */
+/* Set Default Hours (09-12-2026): where the hours come from, the Project or the Occupation, side by
+   side (two choices again since 15-12-2026), then the warning. */
+.apply-hours-choices {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+@media (max-width: 520px) {
+    .apply-hours-choices {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.apply-hours-choice {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin: 0;
+    padding: 12px 14px;
+    border: 1px solid #D0D5DD;
+    border-radius: 8px;
+    background: #fff;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.apply-hours-choice:hover {
+    border-color: #A9B4C0;
+}
+
+.apply-hours-choice:has(input:checked) {
+    border-color: var(--feriiz-primary);
+    box-shadow: inset 0 0 0 1px var(--feriiz-primary);
+    background: var(--feriiz-primary-soft);
+}
+
+.apply-hours-choice:has(input:focus-visible) {
+    outline: 2px solid var(--feriiz-primary);
+    outline-offset: 2px;
+}
+
+.apply-hours-choice input {
+    width: 18px;
+    height: 18px;
+    margin: 2px 0 0;
+    flex-shrink: 0;
+    accent-color: var(--feriiz-primary);
+    cursor: pointer;
+}
+
+.apply-hours-choice-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.apply-hours-choice-text strong {
+    font-size: 14px;
+    color: var(--feriiz-text);
+}
+
+.apply-hours-choice-text small {
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--feriiz-text-hint);
+}
+
+.apply-hours-choice.is-disabled {
+    border-color: var(--feriiz-border-soft);
+    background: #F8FAFC;
+    cursor: not-allowed;
+}
+
+.apply-hours-choice.is-disabled strong {
+    color: #98A2B3;
+}
+
+.apply-hours-choice.is-disabled input {
+    cursor: not-allowed;
+}
+
+/* What will happen, in one line, before it does (Baldy, 14-12-2026: "musti ada peringatan dulu",
+   "gausah rumit rumit deh"). */
 .apply-hours-warning {
     display: flex;
     align-items: flex-start;
@@ -3836,6 +3999,26 @@ div.report-layout .selectable-report-table tbody tr td.day-col {
 
     #projectModal .modal-card {
         max-height: calc(100vh - 64px) !important;
+    }
+}
+
+/* The project form on a short screen (a 768px laptop): closer together, so its week (Working Day)
+   shows whole over the buttons (15-12-2026). */
+@media (max-height: 840px) and (min-width: 821px) {
+    #projectModal .modal-header {
+        padding: 16px 32px !important;
+    }
+
+    #projectModal .modal-body {
+        padding: 20px 32px 12px !important;
+    }
+
+    #projectModal .modal-body .mb-4 {
+        margin-bottom: 12px !important;
+    }
+
+    #projectModalFooter {
+        padding: 8px 32px 16px !important;
     }
 }
 

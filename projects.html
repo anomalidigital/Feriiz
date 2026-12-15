@@ -7,11 +7,11 @@
     <title>Feriiz - Projects</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.178">
-    <link rel="stylesheet" href="assets/css/style.css?v=3.7.178">
+    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.179">
+    <link rel="stylesheet" href="assets/css/style.css?v=3.7.179">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" defer></script>
-    <script src="assets/js/data.js?v=3.7.178" defer></script>
-    <script src="assets/js/app.js?v=3.7.178" defer></script>
+    <script src="assets/js/data.js?v=3.7.179" defer></script>
+    <script src="assets/js/app.js?v=3.7.179" defer></script>
 </head>
 
 <body data-page="projects">
@@ -74,7 +74,7 @@
                 <nav id="projectsPager" aria-label="Project pages"></nav>
             </div>
         </div>
-        <div class="feriiz-u-032">version : 3.7.178</div>
+        <div class="feriiz-u-032">version : 3.7.179</div>
     </main>
 
     <!-- Project Modal Overlay -->
@@ -144,36 +144,6 @@
                             </div>
                         </div>
 
-                        <!-- Working Day (Baldy, 18-11-2026: "di project detail tambahin colom lagi namanya
-                             working day, jadi ini tuh buat default nya project itu, cuma cukup 2 coloms aja
-                             working hour yang sehari dan overtime nya"): the project's default day. The
-                             Working Hour is filled from the Working Time, less the hour of break, and can be
-                             typed over since 11-12-2026 ("ini boleh bisa di ganti ya, biar selaras sama yang
-                             batch update"), as Add Log's Working Hour is: a time changed fills it again. The
-                             Report's Set Default Hours gives these hours to an occupation without its own. A day ticked on the project's Occupation page
-                             starts at these hours (07-12-2026; until then every day of a new occupation
-                             did). The Default Hours per occupation stay on that page (taken out of this
-                             form on 10-11-2026). -->
-                        <div class="mb-4">
-                            <!-- Its explanation is the "?" beside the title (Baldy, 18-11-2026: "penjelasan nya
-                                 mungkin bisa di jadiin di icon, nah icon tanda tanya aja dan di samping working
-                                 day nya"), the help icon of the Report's Log Status. -->
-                            <h3 class="feriiz-u-202 project-section-help">Working Day
-                                <button type="button" class="tpl-help" data-bs-toggle="tooltip" data-bs-title="The Working Hour is filled from the Working Time, less a 1-hour break, and can be changed. The Report&#39;s Set Default Hours (for an occupation without its own hours) and a day ticked on this project&#39;s Occupation page use these hours."
-                                    aria-label="About Working Day"><i class="fa-regular fa-circle-question" aria-hidden="true"></i></button></h3>
-                            <div class="project-working-day-grid">
-                                <div>
-                                    <label class="feriiz-u-203" for="projWorkingHour">Working Hour</label>
-                                    <div class="unit-input"><input type="text" id="projWorkingHour" class="feriiz-u-205" inputmode="decimal"
-                                        placeholder="8"><span class="unit-input-suffix">h</span></div>
-                                </div>
-                                <div>
-                                    <label class="feriiz-u-203" for="projDefaultOvertime">Overtime</label>
-                                    <div class="unit-input"><input type="text" id="projDefaultOvertime" class="feriiz-u-205" inputmode="decimal"
-                                        placeholder="2"><span class="unit-input-suffix">h</span></div>
-                                </div>
-                            </div>
-                        </div>
                     </div>
                 </div>
 
@@ -235,6 +205,69 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- Working Day (Baldy, 18-11-2026: "di project detail tambahin colom lagi namanya working
+                     day, jadi ini tuh buat default nya project itu… working hour yang sehari dan overtime
+                     nya"): the project's default hours. Per weekday since 15-12-2026 ("yang mau project nya
+                     itu juga harus ada data dari minggu sampe sabtu nya… di form project detail"), under
+                     the two columns so the week reads across, Sunday to Saturday, as on the Occupation
+                     page. Every Day fills the seven at once. The Working Hour is filled from the Working
+                     Time, less the hour of break, and can be typed over (11-12-2026); a time changed fills
+                     the usual day again and leaves the days that differ. Empty (or 0) is a day without
+                     hours. The Report's Set Default Hours > Project gives these hours, the Client print an
+                     occupation without its own. -->
+                <div class="project-week" id="projWeek">
+                    <h3 class="feriiz-u-202 project-section-help">Working Day
+                        <button type="button" class="tpl-help" data-bs-toggle="tooltip" data-bs-title="The project&#39;s default hours, Sunday to Saturday. The Working Hour is filled from the Working Time, less a 1-hour break, and can be changed. Leave a day empty when it has no hours. The Report uses them with Set Default Hours &gt; Project."
+                            aria-label="About Working Day"><i class="fa-regular fa-circle-question" aria-hidden="true"></i></button></h3>
+                    <div class="project-week-grid">
+                        <div class="project-week-labels" aria-hidden="true">
+                            <span class="project-week-name"></span>
+                            <span>Working Hour</span>
+                            <span>Overtime</span>
+                        </div>
+                        <div class="project-week-day is-all" data-day="all" role="group" aria-label="Every day">
+                            <span class="project-week-name">Every Day</span>
+                            <div class="unit-input"><input type="text" class="feriiz-u-205" data-part="work" inputmode="decimal" autocomplete="off" aria-label="Every day working hour"><span class="unit-input-suffix">h</span></div>
+                            <div class="unit-input"><input type="text" class="feriiz-u-205" data-part="ot" inputmode="decimal" autocomplete="off" aria-label="Every day overtime"><span class="unit-input-suffix">h</span></div>
+                        </div>
+                        <div class="project-week-day" data-day="Sun" role="group" aria-label="Sunday">
+                            <span class="project-week-name">Sun</span>
+                            <div class="unit-input"><input type="text" class="feriiz-u-205" data-part="work" inputmode="decimal" autocomplete="off" aria-label="Sunday working hour"><span class="unit-input-suffix">h</span></div>
+                            <div class="unit-input"><input type="text" class="feriiz-u-205" data-part="ot" inputmode="decimal" autocomplete="off" aria-label="Sunday overtime"><span class="unit-input-suffix">h</span></div>
+                        </div>
+                        <div class="project-week-day" data-day="Mon" role="group" aria-label="Monday">
+                            <span class="project-week-name">Mon</span>
+                            <div class="unit-input"><input type="text" class="feriiz-u-205" data-part="work" inputmode="decimal" autocomplete="off" aria-label="Monday working hour"><span class="unit-input-suffix">h</span></div>
+                            <div class="unit-input"><input type="text" class="feriiz-u-205" data-part="ot" inputmode="decimal" autocomplete="off" aria-label="Monday overtime"><span class="unit-input-suffix">h</span></div>
+                        </div>
+                        <div class="project-week-day" data-day="Tue" role="group" aria-label="Tuesday">
+                            <span class="project-week-name">Tue</span>
+                            <div class="unit-input"><input type="text" class="feriiz-u-205" data-part="work" inputmode="decimal" autocomplete="off" aria-label="Tuesday working hour"><span class="unit-input-suffix">h</span></div>
+                            <div class="unit-input"><input type="text" class="feriiz-u-205" data-part="ot" inputmode="decimal" autocomplete="off" aria-label="Tuesday overtime"><span class="unit-input-suffix">h</span></div>
+                        </div>
+                        <div class="project-week-day" data-day="Wed" role="group" aria-label="Wednesday">
+                            <span class="project-week-name">Wed</span>
+                            <div class="unit-input"><input type="text" class="feriiz-u-205" data-part="work" inputmode="decimal" autocomplete="off" aria-label="Wednesday working hour"><span class="unit-input-suffix">h</span></div>
+                            <div class="unit-input"><input type="text" class="feriiz-u-205" data-part="ot" inputmode="decimal" autocomplete="off" aria-label="Wednesday overtime"><span class="unit-input-suffix">h</span></div>
+                        </div>
+                        <div class="project-week-day" data-day="Thu" role="group" aria-label="Thursday">
+                            <span class="project-week-name">Thu</span>
+                            <div class="unit-input"><input type="text" class="feriiz-u-205" data-part="work" inputmode="decimal" autocomplete="off" aria-label="Thursday working hour"><span class="unit-input-suffix">h</span></div>
+                            <div class="unit-input"><input type="text" class="feriiz-u-205" data-part="ot" inputmode="decimal" autocomplete="off" aria-label="Thursday overtime"><span class="unit-input-suffix">h</span></div>
+                        </div>
+                        <div class="project-week-day" data-day="Fri" role="group" aria-label="Friday">
+                            <span class="project-week-name">Fri</span>
+                            <div class="unit-input"><input type="text" class="feriiz-u-205" data-part="work" inputmode="decimal" autocomplete="off" aria-label="Friday working hour"><span class="unit-input-suffix">h</span></div>
+                            <div class="unit-input"><input type="text" class="feriiz-u-205" data-part="ot" inputmode="decimal" autocomplete="off" aria-label="Friday overtime"><span class="unit-input-suffix">h</span></div>
+                        </div>
+                        <div class="project-week-day" data-day="Sat" role="group" aria-label="Saturday">
+                            <span class="project-week-name">Sat</span>
+                            <div class="unit-input"><input type="text" class="feriiz-u-205" data-part="work" inputmode="decimal" autocomplete="off" aria-label="Saturday working hour"><span class="unit-input-suffix">h</span></div>
+                            <div class="unit-input"><input type="text" class="feriiz-u-205" data-part="ot" inputmode="decimal" autocomplete="off" aria-label="Saturday overtime"><span class="unit-input-suffix">h</span></div>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <div id="projectModalFooter" class="feriiz-u-209">
@@ -272,14 +305,7 @@
             document.getElementById('projStartHour').value = (project && project.workStart) || '';
             document.getElementById('projEndHour').value = (project && project.workEnd) || '';
             document.getElementById('projCutOffHour').value = (project && project.cutOff) || '';
-            var overtime = project && project.defaultOvertime != null && project.defaultOvertime !== '' ? project.defaultOvertime : 2;
-            document.getElementById('projDefaultOvertime').value = overtime;
-            document.getElementById('projDefaultOvertime').classList.remove('is-invalid');
-            refreshWorkingHour();
-            // Its own Working Hour, when it was given one, over what the Working Time gives.
-            var ownWork = project && project.defaultWork != null && project.defaultWork !== '' ? Number(project.defaultWork) : null;
-            if (ownWork) document.getElementById('projWorkingHour').value = hoursText(ownWork);
-            document.getElementById('projWorkingHour').classList.remove('is-invalid');
+            fillWeek(project);
             if (pAdvContent) pAdvContent.style.display = '';
             if (pAdvLeft) pAdvLeft.style.display = '';
             if (footer) footer.style.display = 'flex';
@@ -318,11 +344,24 @@
             return (window.FeriizTime && window.FeriizTime.clock(value)) || value;
         }
 
-        // Working Day: the Working Hour as the Working Time gives it (empty until both hours are
-        // written; the placeholder is what 08:00-17:00 gives). A Start or End changed fills it again,
-        // as the times fill Add Log's Working Hour; typed, it is the project's own (Baldy, 11-12-2026: "ini boleh bisa di ganti ya, biar selaras sama yang batch update").
+        /* Working Day, Sunday to Saturday (15-12-2026). A day without a working hour has no hours, and
+           its Overtime waits, disabled, until it has one. */
+        var WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        var WEEK_NAMES = { Sun: 'Sunday', Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday' };
+
         function hoursText(h) { return String(Math.round(h * 100) / 100); }
 
+        function dayField(d, part) { return document.querySelector('#projWeek [data-day="' + d + '"] [data-part="' + part + '"]'); }
+
+        // '' for an empty field, a number of hours up to 24, or null for anything else.
+        function readHours(field) {
+            var text = field.value.trim().replace(',', '.');
+            if (!text) return '';
+            if (!/^\d+(\.\d+)?$/.test(text)) return null;
+            return Number(text) <= 24 ? Number(text) : null;
+        }
+
+        // The hours the Working Time gives, less the hour of break; 0 until both are written.
         function timesHours() {
             var data = window.FERIIZ_DATA;
             return data && data.workingHours
@@ -330,34 +369,93 @@
                 : 0;
         }
 
+        // The value most days have (the week from Monday, so a tie goes to the working days).
+        function usualOf(values) {
+            var best = null, most = 0;
+            values.slice(1).concat(values[0]).forEach(function (v, i, list) {
+                var n = list.filter(function (x) { return x === v; }).length;
+                if (v && n > most) { best = v; most = n; }
+            });
+            return best;
+        }
+
+        function fillWeek(project) {
+            WEEK.forEach(function (d) {
+                var day = window.FERIIZ_DATA.projectWorkingDay(project, d);
+                dayField(d, 'work').value = day.off ? '' : hoursText(day.work);
+                dayField(d, 'ot').value = day.off ? '' : hoursText(day.ot);
+                delete dayField(d, 'ot').dataset.kept;
+            });
+            refreshWeek();
+        }
+
+        // Overtime only where the day has hours; Every Day shows what all seven share.
+        function refreshWeek() {
+            WEEK.forEach(function (d) {
+                var work = dayField(d, 'work'), ot = dayField(d, 'ot');
+                var off = !readHours(work) && readHours(work) !== null;
+                work.placeholder = 'No hours';
+                if (off && !ot.disabled) { ot.dataset.kept = ot.value; ot.value = ''; ot.classList.remove('is-invalid'); }
+                if (!off && ot.disabled && !ot.value) ot.value = ot.dataset.kept || '0';
+                ot.disabled = off;
+                ot.closest('.project-week-day').classList.toggle('is-off', off);
+            });
+            ['work', 'ot'].forEach(function (part) {
+                var all = dayField('all', part);
+                if (all === document.activeElement) return;
+                // A day without hours has no Overtime to compare.
+                var values = WEEK.map(function (d) { return dayField(d, part); })
+                    .filter(function (f) { return !f.disabled; }).map(function (f) { return f.value.trim(); });
+                var first = values[0] || '';
+                var same = values.every(function (v) { return v === first; });
+                all.value = same ? first : '';
+                all.placeholder = !same ? 'Mixed' : part === 'work' ? 'No hours' : '';
+                all.classList.remove('is-invalid');
+            });
+        }
+
+        // A Start or End changed: the days at the usual working hour take the new one, those that
+        // differ (a short Saturday, a Sunday without hours) stay.
         function refreshWorkingHour() {
-            var data = window.FERIIZ_DATA;
-            if (!data || !data.workingHours) return;
-            var field = document.getElementById('projWorkingHour');
             var hours = timesHours();
-            field.value = hours ? hoursText(hours) : '';
-            field.placeholder = hoursText(data.workingHours('08:00', '17:00'));
-            field.classList.remove('is-invalid');
+            if (!hours) return;
+            var usual = usualOf(WEEK.map(function (d) { return readHours(dayField(d, 'work')); }));
+            WEEK.forEach(function (d) {
+                var field = dayField(d, 'work');
+                if (readHours(field) === usual) { field.value = hoursText(hours); field.classList.remove('is-invalid'); }
+            });
+            refreshWeek();
         }
 
-        // The Working Hour typed: '' when empty, the hours, or null when it is not a number of hours
-        // from more than 0 to 24.
-        function readWorkingHour() {
-            var text = document.getElementById('projWorkingHour').value.trim().replace(',', '.');
-            if (!text) return '';
-            if (!/^\d+(\.\d+)?$/.test(text)) return null;
-            var work = Number(text);
-            return work > 0 && work <= 24 ? work : null;
+        // The week as typed, { days: { Sun: { work, ot } } }, or { field, message } at the first
+        // field that cannot be read.
+        function readWeek() {
+            var days = {};
+            for (var i = 0; i < WEEK.length; i++) {
+                var d = WEEK[i];
+                var work = readHours(dayField(d, 'work'));
+                if (work === null) return { field: dayField(d, 'work'), message: WEEK_NAMES[d] + ': write the working hour, like 8, or leave it empty for no hours.' };
+                var ot = work ? readHours(dayField(d, 'ot')) : 0;
+                if (ot === null || work + ot > 24) return { field: dayField(d, 'ot'), message: WEEK_NAMES[d] + ': write the overtime, like 2, so the day stays within 24 hours.' };
+                days[d] = { work: work || 0, ot: ot || 0 };
+            }
+            return { days: days };
         }
 
-        // The Overtime typed, in hours, or null when it is not a number of hours that fits the day.
-        function readDefaultOvertime() {
-            var text = document.getElementById('projDefaultOvertime').value.trim().replace(',', '.');
-            if (!text) return 0;
-            if (!/^\d+(\.\d+)?$/.test(text)) return null;
-            var ot = Number(text);
-            var work = Number(readWorkingHour()) || timesHours() || 8;
-            return work + ot <= 24 ? ot : null;
+        // As it is kept: the usual day (defaultWork '' while it is what the Working Time gives, so it
+        // follows it) and the days that differ from it.
+        function weekToSave(days) {
+            var key = function (d) { return days[d].work ? days[d].work + '|' + days[d].ot : ''; };
+            var usual = usualOf(WEEK.map(key));
+            var work = usual ? Number(usual.split('|')[0]) : 0;
+            var ot = usual ? Number(usual.split('|')[1]) : 2;
+            var differ = {};
+            WEEK.forEach(function (d) { if (key(d) !== (usual || 'none')) differ[d] = days[d]; });
+            return {
+                defaultWork: !work || Math.round(work * 100) === Math.round((timesHours() || 8) * 100) ? '' : work,
+                defaultOvertime: ot,
+                defaultDays: differ
+            };
         }
 
         function closeProjectModal() {
@@ -386,24 +484,11 @@
                 return;
             }
 
-            var workingHour = readWorkingHour();
-            if (workingHour == null) {
-                var whInput = document.getElementById('projWorkingHour');
-                whInput.classList.add('is-invalid');
-                whInput.focus();
-                if (window.FeriizNotify) FeriizNotify.warning('Working Day working hour: write the hours of a day, like 8.', 'Project not saved');
-                return;
-            }
-            // The same as the Working Time gives (or empty) is no hours of its own: it then follows
-            // the Working Time when that changes.
-            var defaultWork = workingHour === '' || Math.round(workingHour * 100) === Math.round(timesHours() * 100) ? '' : workingHour;
-
-            var defaultOvertime = readDefaultOvertime();
-            if (defaultOvertime == null) {
-                var otInput = document.getElementById('projDefaultOvertime');
-                otInput.classList.add('is-invalid');
-                otInput.focus();
-                if (window.FeriizNotify) FeriizNotify.warning('Working Day overtime: write the hours, like 2, so the day stays within 24 hours.', 'Project not saved');
+            var week = readWeek();
+            if (week.field) {
+                week.field.classList.add('is-invalid');
+                week.field.focus();
+                if (window.FeriizNotify) FeriizNotify.warning(week.message, 'Project not saved');
                 return;
             }
 
@@ -422,13 +507,15 @@
                 target.workStart = timeOf('projStartHour') || target.workStart;
                 target.workEnd = timeOf('projEndHour') || target.workEnd;
                 target.cutOff = timeOf('projCutOffHour') || target.cutOff;
-                target.defaultOvertime = defaultOvertime;
-                target.defaultWork = defaultWork;
+                var kept = weekToSave(week.days);
+                target.defaultOvertime = kept.defaultOvertime;
+                target.defaultWork = kept.defaultWork;
+                target.defaultDays = kept.defaultDays;
                 if (isNew) projectList.unshift(target);
                 if (window.FERIIZ_DATA && window.FERIIZ_DATA.saveProjectSettings) {
                     window.FERIIZ_DATA.saveProjectSettings(code, {
                         workStart: target.workStart, workEnd: target.workEnd, cutOff: target.cutOff,
-                        defaultWork: defaultWork, defaultOvertime: defaultOvertime
+                        defaultWork: kept.defaultWork, defaultOvertime: kept.defaultOvertime, defaultDays: kept.defaultDays
                     });
                 }
                 refreshProjects();
@@ -445,8 +532,22 @@
         ['projStartHour', 'projEndHour'].forEach(function (id) {
             document.getElementById(id).addEventListener('input', refreshWorkingHour);
         });
-        document.getElementById('projDefaultOvertime').addEventListener('input', function () { this.classList.remove('is-invalid'); });
-        document.getElementById('projWorkingHour').addEventListener('input', function () { this.classList.remove('is-invalid'); });
+        // Every Day typed goes to the seven days (its Overtime to those with hours).
+        document.getElementById('projWeek').addEventListener('input', function (e) {
+            var field = e.target;
+            var part = field.dataset.part;
+            field.classList.remove('is-invalid');
+            if (field.closest('[data-day]').dataset.day === 'all') {
+                WEEK.forEach(function (d) {
+                    var own = dayField(d, part);
+                    if (own.disabled) { own.dataset.kept = field.value; return; }
+                    own.value = field.value;
+                    own.classList.remove('is-invalid');
+                });
+            }
+            refreshWeek();
+        });
+        document.getElementById('projWeek').addEventListener('focusout', function () { setTimeout(refreshWeek, 0); });
         // The "?" of Working Day (Bootstrap is loaded with defer, so after it).
         document.addEventListener('DOMContentLoaded', function () {
             if (!window.bootstrap || !window.bootstrap.Tooltip) return;

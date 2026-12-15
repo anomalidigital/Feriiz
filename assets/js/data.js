@@ -248,7 +248,7 @@
             assignedEdits[projectCode + '|' + employeeCode] = list;
             try { localStorage.setItem(ASSIGNED_KEY, JSON.stringify(assignedEdits)); } catch (e) { /* kept for this page only */ }
         },
-        // settings = { workStart, workEnd, cutOff, defaultWork, defaultOvertime, tolerance, penalty } from the
+        // settings = { workStart, workEnd, cutOff, defaultWork, defaultOvertime, defaultDays, tolerance, penalty } from the
         // project's Work Hours page (Settings until 24-11-2026; on Project Detail until 18-11), or
         // { defaultHours } from its Occupation page: { occupations: [{ occupation, custom, days: {
         // Sun: { use, in, out }, ... } }] }: a tick per weekday and, when the day has its own, a
@@ -282,10 +282,20 @@
         // ketika working time nya di isi"), unless it was typed there (defaultWork, since
         // 11-12-2026: "ini boleh bisa di ganti ya, biar selaras sama yang batch update"; it could
         // not be until then); the overtime is set there (defaultOvertime), 2 until it is. The
-        // Report's Set Default Hours gives these hours where an occupation has none. A day on the project's Occupation
+        // Report's Set Default Hours gives these hours with Project picked. A day on the project's Occupation
         // page starts at it ("ketika ada occupation baru di sana dia waktu nya lansung mengikuti
         // working day dari project nya") and follows it until it is given its own log in and out.
-        projectWorkingDay: function (project) {
+        // With a weekday ('Sat'), that day's: since 15-12-2026 the project has its hours per weekday,
+        // Sunday to Saturday (Baldy: "yang mau project nya itu juga harus ada data dari minggu sampe
+        // sabtu nya… di form project detail"). Kept as defaultDays { Sat: { work, ot } }, only the days
+        // that differ from the most common one, which stays defaultWork / defaultOvertime; 0 work is a
+        // day without hours (off: true).
+        projectWorkingDay: function (project, dayName) {
+            var day = dayName && project && project.defaultDays && project.defaultDays[dayName];
+            if (day) {
+                var dayWork = Math.max(0, Number(day.work) || 0);
+                return dayWork ? { work: dayWork, ot: Math.max(0, Number(day.ot) || 0) } : { work: 0, ot: 0, off: true };
+            }
             var own = project && project.defaultWork != null && project.defaultWork !== '' ? Number(project.defaultWork) : 0;
             var work = own > 0 ? own : API.workingHours((project && project.workStart) || '08:00', (project && project.workEnd) || '17:00');
             var ot = project && project.defaultOvertime != null && project.defaultOvertime !== '' ? Number(project.defaultOvertime) : NEW_OCCUPATION_DAY.ot;
@@ -317,8 +327,10 @@
         },
         // The log in and log out of the project's Working Day: its Working Time, the out later by
         // its Overtime. A ticked day that was never edited has these.
-        projectDefaultTimes: function (project) {
-            var day = API.projectWorkingDay(project);
+        // With a weekday, that day's; one without hours has the usual day's.
+        projectDefaultTimes: function (project, dayName) {
+            var day = API.projectWorkingDay(project, dayName);
+            if (day.off) day = API.projectWorkingDay(project);
             return API.timesFromHours(project, day.work, day.ot);
         },
         // The Default Hours of an occupation in a project on one weekday ('Mon'), as its Occupation
@@ -343,9 +355,10 @@
             for (var i = 0; i < rows.length; i++) {
                 if (rows[i].occupation === occupation) { row = rows[i]; break; }
             }
-            var base = API.projectDefaultTimes(project);
-            var std = API.projectWorkingDay(project);
-            var follows = { use: false, in: base.in, out: base.out, work: std.work, ot: std.ot, custom: false };
+            var base = API.projectDefaultTimes(project, dayName);
+            var std = API.projectWorkingDay(project, dayName);
+            // follows: the day has the project's hours of that weekday, not its own.
+            var follows = { use: false, in: base.in, out: base.out, work: std.work, ot: std.ot, custom: false, follows: true };
             var oldUse = row && typeof row.use === 'boolean' ? row.use : Boolean(dh.useInReport);
             if (!row) { follows.use = oldUse; return follows; }
             var saved = (row.days || {})[dayName] || row.daily || null;
@@ -362,7 +375,7 @@
             if (saved && saved.work != null) {
                 var work = Math.max(0, Number(saved.work) || 0);
                 var ot = Math.max(0, Number(saved.ot) || 0);
-                if (!work) { follows.work = 0; follows.ot = 0; follows.off = true; return follows; }
+                if (!work) { follows.work = 0; follows.ot = 0; follows.off = true; follows.follows = false; return follows; }
                 if (work === std.work && ot === std.ot) { follows.use = use; return follows; }
                 var made = API.timesFromHours(project, work, ot);
                 return { use: use, in: made.in, out: made.out, work: work, ot: ot, custom: true, hours: true };
@@ -376,6 +389,14 @@
         defaultHoursOf: function (project, occupation, dayName) {
             var day = API.defaultDayOf(project, occupation, dayName);
             return day.work > 0 ? { work: day.work, ot: day.ot } : null;
+        },
+        // The hours a full day needs on that weekday, where real logs are cut and the rest is
+        // overtime (the Report, Attendance): the occupation's own, else the project's usual day. The
+        // project's hours of one weekday do not cut the logs: they count only where an admin sets
+        // them (Set Default Hours, 15-12-2026) and in the Client print. Null without hours.
+        fullDayOf: function (project, occupation, dayName) {
+            var day = API.defaultDayOf(project, occupation, dayName);
+            return (day.follows ? API.projectWorkingDay(project).work : day.work) || null;
         },
         // A project's occupations, A to Z: the ones saved on its Settings page (Manage Occupations,
         // Baldy, 17-11-2026: "di project setting tambahin manage occupation, jadi bisa add

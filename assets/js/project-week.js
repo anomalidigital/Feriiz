@@ -81,7 +81,7 @@
         var pen = '<button type="button" class="project-week-edit" title="Edit" aria-label="Edit ' + DAY_NAMES[d] + '">' +
             '<i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></button>';
         return '<div class="project-week-day" data-day="' + d + '" role="group" aria-label="' + DAY_NAMES[d] + '">' +
-            '<div class="occ-day-head">' + d + '</div>' +
+            '<div class="occ-day-head">' + DAY_NAMES[d] + '</div>' +
             (day
                 ? '<div class="occ-cell is-on">' +
                     '<div class="occ-cell-top"><span class="occ-cell-hours" title="Hours / overtime">' + hourText(day.work) + ' / ' + hourText(day.ot) + '</span>' + pen + '</div>' +

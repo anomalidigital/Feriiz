@@ -27,6 +27,8 @@
     'use strict';
 
     var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];   // the week runs Sunday to Saturday (Baldy, 30-10-2026)
+    // As written in the form, whole as in the Report (Baldy, 15-12-2026: "coba samain").
+    var DAY_NAMES = { Sun: 'Sunday', Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday' };
     var uid = 0;
 
     function esc(v) {
@@ -194,7 +196,7 @@
         var days = DAYS.map(function (d) {
             var weekend = d === 'Sat' || d === 'Sun';
             return '<label class="' + (weekend ? 'feriiz-u-051' : 'feriiz-u-049') + '">' +
-                '<input type="checkbox" class="feriiz-u-050" name="workingDays" value="' + d + '"> ' + d + '</label>';
+                '<input type="checkbox" class="feriiz-u-050" name="workingDays" value="' + d + '"> ' + DAY_NAMES[d] + '</label>';
         }).join('');
 
         return '' +

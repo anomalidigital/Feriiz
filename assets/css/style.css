@@ -1700,7 +1700,7 @@ body {
 
             #projectModal .project-week-day {
                 display: grid;
-                grid-template-columns: 88px minmax(0, 1fr);
+                grid-template-columns: 104px minmax(0, 1fr);
                 gap: 8px;
             }
 
@@ -7475,6 +7475,13 @@ div.report-layout .report-search-input {
     font-size: 12px;
     line-height: 18px;
     color: #555;
+}
+
+/* The working days, their whole names in even columns: four and three (15-12-2026). */
+.emp-form .feriiz-u-048 {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 10px 12px;
 }
 
 /* One height for every field, so the rows of the two columns stay level (15-12-2026). */

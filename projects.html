@@ -7,12 +7,12 @@
     <title>Feriiz - Projects</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.183">
-    <link rel="stylesheet" href="assets/css/style.css?v=3.7.183">
+    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.184">
+    <link rel="stylesheet" href="assets/css/style.css?v=3.7.184">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" defer></script>
-    <script src="assets/js/data.js?v=3.7.183" defer></script>
-    <script src="assets/js/app.js?v=3.7.183" defer></script>
-    <script src="assets/js/project-week.js?v=3.7.183" defer></script>
+    <script src="assets/js/data.js?v=3.7.184" defer></script>
+    <script src="assets/js/app.js?v=3.7.184" defer></script>
+    <script src="assets/js/project-week.js?v=3.7.184" defer></script>
 </head>
 
 <body data-page="projects">
@@ -75,7 +75,7 @@
                 <nav id="projectsPager" aria-label="Project pages"></nav>
             </div>
         </div>
-        <div class="feriiz-u-032">version : 3.7.183</div>
+        <div class="feriiz-u-032">version : 3.7.184</div>
     </main>
 
     <!-- Project Modal Overlay -->
@@ -203,13 +203,11 @@
                         </div>
                     </div>
 
-                    <!-- Penalty & Config -->
+                    <!-- Penalty & Config: always open, a section like the others (Baldy, 15-12-2026: "ini
+                         gausah di tutup, jadi di buka aja"). -->
                     <div>
-                        <button type="button" class="project-config-toggle" onclick="toggleProjectPenaltyConfig(this)">
-                            <span>Show Penalty & Config</span>
-                            <i class="fa-solid fa-chevron-down"></i>
-                        </button>
-                        <div id="projectPenaltyConfig" class="project-penalty-config" hidden>
+                        <h3 class="feriiz-u-202">Penalty &amp; Config</h3>
+                        <div class="project-penalty-config">
                             <div class="feriiz-u-198">
                                 <div>
                                     <label class="feriiz-u-203" for="penaltyForgot">Forgot
@@ -346,33 +344,9 @@
             if (pAdvContent) pAdvContent.style.display = '';
             if (pAdvLeft) pAdvLeft.style.display = '';
             if (footer) footer.style.display = 'flex';
-            resetProjectPenaltyConfig();
-
 
             modal.classList.add('show');
             document.body.style.overflow = 'hidden';
-        }
-
-        function resetProjectPenaltyConfig() {
-            const panel = document.getElementById('projectPenaltyConfig');
-            const button = document.querySelector('#projectModal .project-config-toggle');
-            if (!panel || !button) return;
-
-            panel.hidden = true;
-            button.classList.remove('is-open');
-            const text = button.querySelector('span');
-            if (text) text.textContent = 'Show Penalty & Config';
-        }
-
-        function toggleProjectPenaltyConfig(button) {
-            const panel = document.getElementById('projectPenaltyConfig');
-            if (!panel) return;
-
-            const isOpening = panel.hidden;
-            panel.hidden = !isOpening;
-            button.classList.toggle('is-open', isOpening);
-            const text = button.querySelector('span');
-            if (text) text.textContent = isOpening ? 'Hide Penalty & Config' : 'Show Penalty & Config';
         }
 
         // A time field as saved: "8:30" -> "08:30"; one that cannot be read stays as typed.

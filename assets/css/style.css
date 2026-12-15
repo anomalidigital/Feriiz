@@ -1470,6 +1470,7 @@ body {
 
         #projectModal input:not([type="checkbox"]),
         #projectModal select {
+            height: 42px;
             min-height: 42px;
             border-radius: 7px !important;
             border-color: #D4D4D4 !important;
@@ -1513,7 +1514,7 @@ body {
         }
 
         #projectModal .project-tolerance-grid input+label {
-            margin-top: 14px !important;
+            margin-top: 16px !important;
         }
 
         #projectModal .project-working-hour-grid {
@@ -1649,33 +1650,25 @@ body {
             padding: 10px 14px !important;
         }
 
-        #projectModal .project-config-toggle {
-            width: 100%;
-            border: 0;
-            border-radius: 5px;
-            background: #D5D5D5;
-            color: #1a1a1a;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            font-size: 15px;
-            font-weight: 700;
-            margin: 0 0 14px;
-            padding: 10px 14px;
+        /* The two columns keep the same rows (Baldy, 15-12-2026: "boleh rapikan ya ini"): one
+           distance from label to field, one field height, one distance between rows. */
+        #projectModal .feriiz-u-199,
+        #projectModal .feriiz-u-203 {
+            margin-bottom: 6px !important;
+            line-height: 18px;
         }
 
-        #projectModal .project-config-toggle i {
-            font-size: 12px;
-            transition: transform 0.2s ease;
+        #projectModal .mb-4 > .feriiz-u-198:last-child {
+            margin-bottom: 0;
         }
 
-        #projectModal .project-config-toggle.is-open i {
-            transform: rotate(180deg);
+        /* On a phone one of the labels takes two lines: the fields stay level. */
+        #projectModal .project-penalty-config .feriiz-u-198 {
+            align-items: end;
         }
 
-        #projectModal .project-penalty-config[hidden] {
-            display: none !important;
+        #projectModal .project-penalty-config .feriiz-u-206 {
+            margin-top: 16px;
         }
 
         #projectModalFooter {
@@ -4083,8 +4076,7 @@ div.report-layout .selectable-report-table tbody tr td.day-col {
         margin-bottom: 12px !important;
     }
 
-    #projectModal h3,
-    #projectModal .project-config-toggle {
+    #projectModal h3 {
         margin-bottom: 10px !important;
         padding-top: 8px !important;
         padding-bottom: 8px !important;
@@ -4108,8 +4100,7 @@ div.report-layout .selectable-report-table tbody tr td.day-col {
         margin-bottom: 10px !important;
     }
 
-    #projectModal h3,
-    #projectModal .project-config-toggle {
+    #projectModal h3 {
         margin-bottom: 8px !important;
         padding-top: 5px !important;
         padding-bottom: 5px !important;
@@ -7477,7 +7468,17 @@ div.report-layout .report-search-input {
     display: block;
     margin-bottom: 6px;
     font-size: 12px;
+    line-height: 18px;
     color: #555;
+}
+
+/* One height for every field, so the rows of the two columns stay level (15-12-2026). */
+.emp-form input:not([type="checkbox"]):not([type="file"]),
+.emp-form select,
+.emp-form .emp-occ-trigger,
+.emp-form .emp-reset-btn,
+.emp-form .emp-copy-btn {
+    height: 38px;
 }
 
 .emp-req {
@@ -7627,7 +7628,7 @@ div.report-layout .report-search-input {
 }
 
 .emp-password {
-    margin-bottom: 20px;
+    margin-bottom: 10px;
 }
 
 .emp-reset-btn {
@@ -7662,6 +7663,7 @@ div.report-layout .report-search-input {
 }
 
 .emp-password .emp-hint {
+    min-height: 38px;
     margin-top: 0;
 }
 
@@ -7941,10 +7943,9 @@ div.report-layout .report-search-input {
     align-self: stretch;
     display: flex;
     align-items: center;
-    gap: 10px;
     margin: 0;
+    padding-left: 26px;             /* over the names, past their ticks */
     background: var(--feriiz-card);
-    cursor: pointer;
     font-size: 12px;
     font-weight: 700;
     color: var(--feriiz-text-hint);
@@ -9174,7 +9175,7 @@ div.report-layout .report-table thead th.col-cli-addtotal {
 }
 
 #projectModal .project-tolerance-grid .unit-input + label {
-    margin-top: 14px;
+    margin-top: 16px;
 }
 
 /* --- Assigned Requests (employee_personal_request.html, 03-11-2026): one person's request quotas,
@@ -9680,4 +9681,18 @@ div.report-layout .report-table thead th.col-cli-addtotal {
     .facd-viewer-img {
         max-width: calc(100% - 104px);
     }
+}
+
+/* Windows with a form: one height for the fields of a row and for the buttons under them, so they
+   stay level (Baldy, 15-12-2026: "makesure di form lain juga rapi"). */
+.modal-field input:not([type="checkbox"]):not([type="radio"]),
+.modal-field select {
+    height: 42px;
+}
+
+.modal-footer > .btn,
+.report-fix-footer > .btn,
+.report-fix-footer > .project-hours-delete,
+#projectModalFooter > .btn {
+    min-height: 40px;
 }

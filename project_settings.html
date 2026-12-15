@@ -7,12 +7,12 @@
     <title>Feriiz - Occupation</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.183">
-    <link rel="stylesheet" href="assets/css/style.css?v=3.7.183">
+    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.184">
+    <link rel="stylesheet" href="assets/css/style.css?v=3.7.184">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" defer></script>
-    <script src="assets/js/data.js?v=3.7.183" defer></script>
-    <script src="assets/js/app.js?v=3.7.183" defer></script>
-    <script src="assets/js/occupation-assign.js?v=3.7.183" defer></script>
+    <script src="assets/js/data.js?v=3.7.184" defer></script>
+    <script src="assets/js/app.js?v=3.7.184" defer></script>
+    <script src="assets/js/occupation-assign.js?v=3.7.184" defer></script>
 </head>
 
 <!-- A project's Occupation page (Projects > a project > Occupation). "Settings" from 10-11-2026,
@@ -32,7 +32,7 @@
        tambah kali ya? pas select aja… kalau mau delete tinggal batch update lagi"; from 07-12 a +
        added a day at once).
      - Every day has a tick to select it, as a Report day; a weekday's head selects that day of
-       every occupation, an occupation's tick its week, the corner's all of them ("yang agak susah
+       every occupation, an occupation's tick its week (the corner's, all of them, went on 15-12-2026) ("yang agak susah
        kalau misal mau nambahin sekaligus banyak"). With days selected, Batch Update in the bar
        over the table: Set Hours (their log in and log out, as the Report's Add Log; days without
        Default Hours get them) and Delete Hours (back to empty, after a check) ("kalau mau edit isinya
@@ -129,7 +129,7 @@
                 <span class="visually-hidden">Loading occupations…</span>
             </div>
         </section>
-        <div class="feriiz-u-032">version : 3.7.183</div>
+        <div class="feriiz-u-032">version : 3.7.184</div>
     </main>
 
     <!-- Batch Update > Set Hours, laid out as the Report's Add Log: the days' log in and log out,
@@ -293,7 +293,7 @@
                day without is an empty box; a click anywhere on a day selects it (08-12-2026: no
                +, "pas select aja… kalau mau delete tinggal batch update lagi"). Days are selected
                first, as in the Report: a day's own tick, a weekday's in its head (that day of every
-               occupation), an occupation's beside its name (its week), the corner's (all of them).
+               occupation), an occupation's beside its name (its week).
                Batch Update then sets their hours, adding the days without, or deletes them ("kalau
                mau edit isinya itu kita harus select dulu kaya batch update… cuma ini bakal langsung
                update… ketika mau delete ini boleh di pikirin"). Everything is kept at once: there
@@ -472,9 +472,8 @@
 
             function headHTML() {
                 return '<div class="occ-hours-row is-head">' +
-                    '<label class="occ-hours-head-name">' +
-                        '<input type="checkbox" class="occ-row-select" data-select-all aria-label="Select every day of every occupation" title="Select all">' +
-                        '<span>Name</span></label>' +
+                    // No tick for everything (Baldy, 15-12-2026: "tolong jangan ada bisa select semua").
+                    '<div class="occ-hours-head-name"><span>Name</span></div>' +
                     DAYS.map(function (d) {
                         return '<label class="occ-day-head"><span>' + d + '</span>' +
                             '<input type="checkbox" data-day-all="' + d + '" title="Select ' + DAY_NAMES[d] + ' of every occupation"' +
@@ -690,10 +689,9 @@
                 box.indeterminate = on > 0 && on < total;
             }
 
-            // The selection drawn: the days, the weeks' and weekdays' ticks, the corner's, and the
+            // The selection drawn: the days, the weeks' and weekdays' ticks, and the
             // count with Batch Update (there only with a day selected).
             function paintSelection() {
-                var all = 0;
                 var perDay = {};
                 DAYS.forEach(function (d) { perDay[d] = 0; });
                 projectOccupations.forEach(function (o) {
@@ -708,13 +706,11 @@
                         var box = cell.querySelector('[data-select]');
                         if (box) box.checked = sel;
                     });
-                    all += on;
                     tickState(row && row.querySelector('[data-select-row]'), on, DAYS.length);
                 });
                 DAYS.forEach(function (d) {
                     tickState(document.querySelector('#occHead [data-day-all="' + d + '"]'), perDay[d], projectOccupations.length);
                 });
-                tickState(document.querySelector('#occHead [data-select-all]'), all, projectOccupations.length * DAYS.length);
                 var days = selectedDays();
                 var withHours = days.filter(function (x) { return modelFor(x.name)[x.d].use; }).length;
                 $('occBulk').hidden = !days.length;
@@ -736,11 +732,6 @@
             // An occupation's tick: its whole week.
             function selectWeek(name, on) {
                 DAYS.forEach(function (d) { setSelected(name, d, on); });
-                paintSelection();
-            }
-
-            function selectAll(on) {
-                projectOccupations.forEach(function (o) { DAYS.forEach(function (d) { setSelected(o.name, d, on); }); });
                 paintSelection();
             }
 
@@ -1331,14 +1322,13 @@
 
             document.addEventListener('DOMContentLoaded', function () {
                 // The table: a day's tick and its +, a weekday's tick, an occupation's tick and its
-                // people, the corner's tick.
+                // people.
                 var table = $('occHours');
-                // The heads, over the rows: a weekday's tick selects that day of every occupation,
-                // the corner's all of them; they move sideways with the rows.
+                // The heads, over the rows: a weekday's tick selects that day of every occupation;
+                // they move sideways with the rows.
                 $('occHead').addEventListener('change', function (e) {
                     if (!project) return;
                     if (e.target.matches('[data-day-all]')) selectWeekday(e.target.dataset.dayAll, e.target.checked);
-                    else if (e.target.matches('[data-select-all]')) selectAll(e.target.checked);
                 });
                 table.addEventListener('scroll', function () { $('occHead').scrollLeft = table.scrollLeft; }, { passive: true });
                 // Stuck at the top of the screen, the heads say so (on a phone a strip covers the rows

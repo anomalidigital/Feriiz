@@ -287,10 +287,10 @@
         // working day dari project nya") and follows it until it is given its own log in and out.
         // With a weekday ('Sat'), that day's: since 15-12-2026 the project has its hours per weekday,
         // Sunday to Saturday (Baldy: "yang mau project nya itu juga harus ada data dari minggu sampe
-        // sabtu nya… di form project detail"). Kept as defaultDays { Sat: { work, ot, in, out } }, only
-        // the days that differ from the most common one, which stays defaultWork / defaultOvertime; 0
-        // work is a day without hours (off: true). in / out are its log in and log out (set as on the
-        // Occupation page, project-week.js); a day kept before that has none.
+        // sabtu nya… di form project detail"), its Default Hours there. Kept as defaultDays { Sat: {
+        // work, ot, in, out } }, only the days set; the others follow the Working Day. 0 work is a day
+        // without hours (off: true). in / out are its log in and log out (project-week.js); a day kept
+        // by v3.7.179 has none.
         projectWorkingDay: function (project, dayName) {
             var day = dayName && project && project.defaultDays && project.defaultDays[dayName];
             if (day) {

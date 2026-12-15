@@ -1,21 +1,22 @@
 /* ============================================================
-   FERIIZ — Project Detail > Working Day: the project's default hours, Sunday to Saturday.
+   FERIIZ — Project Detail > Default Hours: the project's hours per weekday, Sunday to Saturday.
 
    Each day is drawn as on the project's Occupation page, the hours / overtime over a log in and a
    log out, with a pen that opens its hours (Baldy, 15-12-2026: "ini samain kaya yang kaya di
-   project occupation", then "jangan sama banget deh, kayanya kita cukup kasih icon pen edit aja":
-   the ticks and Batch Update of v3.7.181 are gone). A click anywhere on the day opens it too. The
-   window: Log In and Log Out, which fill Working Hour and Overtime (typed, those are the day's
-   own), and Delete Hours, which leaves the day with "No hours".
+   project occupation", then "jangan sama banget deh, kayanya kita cukup kasih icon pen edit aja").
+   A click anywhere on the day opens it too. The window: Log In and Log Out, which fill Working
+   Hour and Overtime (typed, those are the day's own), and Delete Hours, which leaves the day with
+   "No hours".
+
+   A day nobody set follows the form's Working Day (Working Hour and Overtime, from the Start Hour),
+   which stays a section of its own ("working day nya itu jangan di ubah, musti tetep ada… di pisah
+   aja"). A day set here keeps its own hours when the Working Day changes.
 
    This is a form, so the days wait for its Save Changes, and Cancel leaves them as they were.
 
-   A day nobody set follows the Working Time above it: a Start or End Hour changed gives it new
-   hours and times. A day set here keeps its own.
-
-   FeriizProjectWeek.open(project)     the form opened; null for Add Project
-   FeriizProjectWeek.timesChanged()    Start Hour or End Hour typed
-   FeriizProjectWeek.toSave()          { defaultWork, defaultOvertime, defaultDays }
+   FeriizProjectWeek.open(project)   the form opened, its fields filled; null for Add Project
+   FeriizProjectWeek.refresh()       the Working Time or the Working Day typed
+   FeriizProjectWeek.toSave()        defaultDays: { Sat: { work, ot, in, out } }, the days set
    ============================================================ */
 (function () {
     'use strict';
@@ -44,11 +45,26 @@
         return text ? window.FeriizTime.clock(text) : kept || el.placeholder;
     }
 
-    // The project's Working Time as the form has it now, or null.
-    function workingTime() {
+    // The project as the form has it now, its Working Time and Working Hour, with the day they and
+    // the Overtime make: { project, day: { work, ot, in, out } }. Null while a field cannot be read.
+    function workingDay() {
         var start = timeIn('projStartHour', current && current.workStart);
         var end = timeIn('projEndHour', current && current.workEnd);
-        return start && end ? { workStart: start, workEnd: end } : null;
+        if (!start || !end) return null;
+        var work = numberIn($('projWorkingHour'));
+        if (work === '') work = data().workingHours(start, end);
+        var ot = numberIn($('projDefaultOvertime'));
+        if (!work || work > 24 || ot === null || work + (ot || 0) > 24) return null;
+        var project = { workStart: start, workEnd: end, defaultWork: work };
+        var times = data().timesFromHours(project, work, ot || 0);
+        return { project: project, day: { work: work, ot: ot || 0, in: times.in, out: times.out } };
+    }
+
+    // '' for an empty field, a number, or null for one that is not a number.
+    function numberIn(el) {
+        var text = el.value.trim().replace(',', '.');
+        if (!text) return '';
+        return /^\d+(\.\d+)?$/.test(text) ? Number(text) : null;
     }
 
     /* ---------- drawing ---------- */
@@ -106,67 +122,38 @@
         render();
     }
 
-    // Start or End Hour typed: the days nobody set take the hours it gives (less the hour of
-    // break), from its start, their overtime as it is.
-    function timesChanged() {
-        var time = workingTime();
-        var hours = time && data().workingHours(time.workStart, time.workEnd);
-        if (!hours) return;
+    // The Working Time or the Working Day typed: the days nobody set take it.
+    function refresh() {
+        var now = workingDay();
+        if (!now) return;
         DAYS.forEach(function (d) {
-            if (!week[d] || !week[d].follows) return;
-            var times = data().timesFromHours(time, hours, week[d].ot);
-            week[d] = { work: hours, ot: week[d].ot, in: times.in, out: times.out, follows: true };
+            if (week[d] && week[d].follows) week[d] = Object.assign({ follows: true }, now.day);
         });
         render();
     }
 
-    // The value most days have (the week from Monday, so a tie goes to the working days).
-    function usualOf(values) {
-        var best = null, most = 0;
-        values.slice(1).concat(values[0]).forEach(function (v, i, list) {
-            var n = list.filter(function (x) { return x === v; }).length;
-            if (v && n > most) { best = v; most = n; }
-        });
-        return best;
-    }
-
-    // As it is kept: the usual day (defaultWork '' while it is what the Working Time gives, so it
-    // follows it) and the days that differ from it, in their hours or in their log in and log out.
+    // As it is kept: only the days set, and not as the Working Day has them (those go on following it).
     function toSave() {
-        var time = workingTime() || { workStart: current && current.workStart, workEnd: current && current.workEnd };
-        var full = data().workingHours(time.workStart || '08:00', time.workEnd || '17:00') || 8;
-        var key = function (d) { return week[d] ? week[d].work + '|' + week[d].ot : ''; };
-        var usual = usualOf(DAYS.map(key));
-        var work = usual ? Number(usual.split('|')[0]) : 0;
-        var kept = {
-            defaultWork: !work || Math.round(work * 100) === Math.round(full * 100) ? '' : work,
-            defaultOvertime: usual ? Number(usual.split('|')[1]) : 2,
-            defaultDays: {}
-        };
-        var project = { workStart: time.workStart, workEnd: time.workEnd, defaultWork: kept.defaultWork };
+        var now = workingDay();
+        var days = {};
         DAYS.forEach(function (d) {
             var day = week[d];
-            if (!day) { kept.defaultDays[d] = { work: 0, ot: 0 }; return; }
-            var usualTimes = data().timesFromHours(project, day.work, day.ot);
-            if (key(d) === usual && day.in === usualTimes.in && day.out === usualTimes.out) return;
-            kept.defaultDays[d] = { work: day.work, ot: day.ot, in: day.in, out: day.out };
+            if (!day) { days[d] = { work: 0, ot: 0 }; return; }
+            var same = now && ['work', 'ot', 'in', 'out'].every(function (k) { return day[k] === now.day[k]; });
+            if (!day.follows && !same) days[d] = { work: day.work, ot: day.ot, in: day.in, out: day.out };
         });
-        return kept;
+        return days;
     }
 
     /* ---------- a day's hours: the window of the Occupation page ---------- */
 
     function typedTime(id) { return window.FeriizTime.clock($(id).value.trim()) || ''; }
 
-    // '' for an empty field, a number, or null for one that is not a number.
-    function numberIn(el) {
-        var text = el.value.trim().replace(',', '.');
-        if (!text) return '';
-        return /^\d+(\.\d+)?$/.test(text) ? Number(text) : null;
+    // What two times count in this project: up to its Working Hour, the rest overtime.
+    function counted(i, o) {
+        var now = workingDay();
+        return data().hoursFromTimes(now ? now.project : current, i, o);
     }
-
-    // What two times count in this project: up to the hours of its Working Time, the rest overtime.
-    function counted(i, o) { return data().hoursFromTimes(workingTime() || current, i, o); }
 
     // The two times fill Working Hour and Overtime; typed, those stay until a time changes.
     function timesTyped() {
@@ -185,15 +172,10 @@
         $('projHoursOt').classList.remove('is-invalid');
     }
 
-    // A day as the window starts it: one without hours at the project's usual day.
+    // A day as the window starts it: one without hours at the Working Day.
     function startOf(d) {
-        if (week[d]) return week[d];
-        var time = workingTime();
-        var usual = usualOf(DAYS.map(function (x) { return week[x] ? week[x].work + '|' + week[x].ot : ''; }));
-        var work = usual ? Number(usual.split('|')[0]) : (time && data().workingHours(time.workStart, time.workEnd)) || 8;
-        var ot = usual ? Number(usual.split('|')[1]) : 2;
-        var times = data().timesFromHours(Object.assign({ defaultWork: work }, time), work, ot);
-        return { work: work, ot: ot, in: times.in, out: times.out };
+        var now = week[d] ? null : workingDay();
+        return week[d] || (now ? now.day : { work: 8, ot: 2, in: '08:00', out: '19:00' });
     }
 
     function openHours(d) {
@@ -282,5 +264,5 @@
         });
     });
 
-    window.FeriizProjectWeek = { open: open, timesChanged: timesChanged, toSave: toSave };
+    window.FeriizProjectWeek = { open: open, refresh: refresh, toSave: toSave };
 })();

@@ -1522,7 +1522,15 @@ body {
             gap: 16px;
         }
 
-        /* Working Day, Sunday to Saturday (15-12-2026): under the two columns, the Occupation page's
+        /* Working Day (18-11-2026): Working Hour (from the Working Time, typed over since
+           11-12-2026) and Overtime. */
+        #projectModal .project-working-day-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        /* Default Hours, Sunday to Saturday (15-12-2026): under the two columns, the Occupation page's
            weekday heads over its days (.occ-day-head, .occ-cell: assets/js/project-week.js), a line
            between them; a day has a pen instead of a tick. */
         #projectModal .project-week {
@@ -3042,7 +3050,7 @@ div.report-layout .selectable-report-table tbody tr td.day-col {
     color: #B42318;
 }
 
-/* Project Detail > Working Day > a day's window: Delete Hours at the left of its footer. */
+/* Project Detail > Default Hours > a day's window: Delete Hours at the left of its footer. */
 .project-hours-delete {
     margin-right: auto;
     padding: 8px 4px;
@@ -4051,9 +4059,18 @@ div.report-layout .selectable-report-table tbody tr td.day-col {
     }
 }
 
-/* The project form on a short screen (a 768px laptop): closer together, so its week (Working Day)
-   shows whole over the buttons (15-12-2026). */
-@media (max-height: 840px) and (min-width: 821px) {
+/* The project form on a laptop's screen: closer together, so Default Hours, its last section, shows
+   over the buttons without scrolling (15-12-2026); on a 768px one closer still. */
+@media (max-height: 1020px) and (min-width: 821px) {
+    #projectModal {
+        padding-top: 16px;
+        padding-bottom: 16px;
+    }
+
+    #projectModal .modal-card {
+        max-height: calc(100vh - 32px) !important;
+    }
+
     #projectModal .modal-header {
         padding: 16px 32px !important;
     }
@@ -4066,8 +4083,46 @@ div.report-layout .selectable-report-table tbody tr td.day-col {
         margin-bottom: 12px !important;
     }
 
+    #projectModal h3,
+    #projectModal .project-config-toggle {
+        margin-bottom: 10px !important;
+        padding-top: 8px !important;
+        padding-bottom: 8px !important;
+    }
+
     #projectModalFooter {
         padding: 8px 32px 16px !important;
+    }
+}
+
+@media (max-height: 820px) and (min-width: 821px) {
+    #projectModal .modal-header {
+        padding: 10px 32px !important;
+    }
+
+    #projectModal .modal-body {
+        padding: 14px 32px 8px !important;
+    }
+
+    #projectModal .modal-body .mb-4 {
+        margin-bottom: 10px !important;
+    }
+
+    #projectModal h3,
+    #projectModal .project-config-toggle {
+        margin-bottom: 8px !important;
+        padding-top: 5px !important;
+        padding-bottom: 5px !important;
+    }
+
+    #projectModal input:not([type="checkbox"]),
+    #projectModal select {
+        min-height: 38px;
+        height: 38px;
+    }
+
+    #projectModalFooter {
+        padding: 4px 32px 12px !important;
     }
 }
 

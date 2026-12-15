@@ -287,9 +287,10 @@
         // working day dari project nya") and follows it until it is given its own log in and out.
         // With a weekday ('Sat'), that day's: since 15-12-2026 the project has its hours per weekday,
         // Sunday to Saturday (Baldy: "yang mau project nya itu juga harus ada data dari minggu sampe
-        // sabtu nya… di form project detail"). Kept as defaultDays { Sat: { work, ot } }, only the days
-        // that differ from the most common one, which stays defaultWork / defaultOvertime; 0 work is a
-        // day without hours (off: true).
+        // sabtu nya… di form project detail"). Kept as defaultDays { Sat: { work, ot, in, out } }, only
+        // the days that differ from the most common one, which stays defaultWork / defaultOvertime; 0
+        // work is a day without hours (off: true). in / out are its log in and log out (set as on the
+        // Occupation page, project-week.js); a day kept before that has none.
         projectWorkingDay: function (project, dayName) {
             var day = dayName && project && project.defaultDays && project.defaultDays[dayName];
             if (day) {
@@ -327,9 +328,12 @@
         },
         // The log in and log out of the project's Working Day: its Working Time, the out later by
         // its Overtime. A ticked day that was never edited has these.
-        // With a weekday, that day's; one without hours has the usual day's.
+        // With a weekday, that day's: the two set in Project Detail, else the ones its hours make;
+        // one without hours has the usual day's.
         projectDefaultTimes: function (project, dayName) {
             var day = API.projectWorkingDay(project, dayName);
+            var set = !day.off && dayName && project && project.defaultDays && project.defaultDays[dayName];
+            if (set && clockMinutes(set.in) != null && clockMinutes(set.out) != null) return { in: set.in, out: set.out };
             if (day.off) day = API.projectWorkingDay(project);
             return API.timesFromHours(project, day.work, day.ot);
         },

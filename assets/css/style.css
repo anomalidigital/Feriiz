@@ -1522,80 +1522,111 @@ body {
             gap: 16px;
         }
 
-        /* Working Day, Sunday to Saturday (15-12-2026): under the two columns, a column per day with
-           its Working Hour over its Overtime; Every Day, which fills the seven, on a soft ground. */
+        /* Working Day, Sunday to Saturday (15-12-2026): under the two columns, the Occupation page's
+           weekday heads over its days (.occ-day-head, .occ-cell: assets/js/project-week.js), a line
+           between them. Its actions sit in the section's grey bar, the All Days tick at the right,
+           over the ticks of the days. */
         #projectModal .project-week {
             grid-column: 1 / -1;
             min-width: 0;
         }
 
-        #projectModal .project-week-grid {
-            display: grid;
-            grid-template-columns: max-content repeat(8, minmax(0, 1fr));
-            gap: 8px;
-            align-items: end;
+        #projectModal .project-week-bar {
+            min-height: 42px;
+            margin: 0 0 12px;
+            padding: 4px 9px 4px 14px;
+            border: 0;
+            border-radius: 5px;
+            background: #D5D5D5;
         }
 
-        #projectModal .project-week-labels,
-        #projectModal .project-week-day {
-            display: grid;
-            grid-template-rows: 20px 42px 42px;
-            gap: 8px;
-            min-width: 0;
-            padding: 8px 0;
+        #projectModal .project-week-bar h3 {
+            margin: 0 !important;
+            padding: 0 !important;
+            background: transparent !important;
         }
 
-        #projectModal .project-week-labels span {
-            display: flex;
-            align-items: center;
-            padding-right: 8px;
+        #projectModal .project-week-bar .occ-bulk-wrap {
+            gap: 8px 16px;
+        }
+
+        #projectModal .project-week-bar .occ-bulk-hint,
+        #projectModal .project-week-bar .report-bulk-summary,
+        #projectModal .project-week-bar .report-actions .btn-action {
+            min-height: 32px;
             font-size: 12px;
-            font-weight: 500;
+        }
+
+        #projectModal .project-week-bar .occ-bulk-hint {
             color: #555;
         }
 
-        #projectModal .project-week-name {
-            font-size: 13px;
-            font-weight: 600;
-            line-height: 20px;
-            text-align: center;
-            color: var(--feriiz-text);
+        #projectModal .project-week-bar .report-actions .btn-action {
+            padding: 4px 14px;
         }
 
-        #projectModal .project-week-day.is-all {
-            margin-right: 8px;
-            padding: 8px;
-            border-radius: 8px;
-            background: var(--feriiz-primary-soft);
+        #projectModal .project-week-all {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 32px;
+            margin: 0;
+            color: var(--feriiz-text) !important;
+            font-weight: 600 !important;
+            cursor: pointer;
         }
 
-        #projectModal .project-week-day input {
-            padding-left: 12px !important;
+        #projectModal .project-week input[type="checkbox"] {
+            width: 16px !important;
+            height: 16px !important;
+            cursor: pointer;
         }
 
-        #projectModal .project-week-day input::placeholder {
+        #projectModal .project-week-grid {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            grid-template-rows: auto 1px auto;
+            gap: 8px;
+        }
+
+        #projectModal .project-week-grid::before {
+            content: "";
+            grid-row: 2;
+            grid-column: 1 / -1;
+            background: var(--feriiz-border-soft);
+        }
+
+        #projectModal .project-week-day {
+            display: contents;
+        }
+
+        #projectModal .occ-day-head {
+            grid-row: 1;
+            color: var(--feriiz-text) !important;
+            font-weight: 700 !important;
+        }
+
+        #projectModal .occ-cell {
+            grid-row: 3;
+            min-height: 68px;
+        }
+
+        /* the day's tick at the right (the form's checkboxes have no margin to push it there) */
+        #projectModal .occ-cell-top {
+            justify-content: space-between;
+        }
+
+        /* The seven days share the form's width, narrower than on the page: the log in and log out
+           a size smaller, so they stay side by side. */
+        #projectModal .occ-cell-logs .feriiz-u-141 {
+            padding: 5px 2px;
             font-size: 12px;
-            color: var(--feriiz-text-hint);
         }
 
-        /* An empty field says "No hours" or "Mixed" in its own width, without the unit. */
-        #projectModal .project-week-day input:placeholder-shown {
-            padding-right: 6px !important;
-        }
-
-        #projectModal .project-week-day input:placeholder-shown + .unit-input-suffix,
-        #projectModal .project-week-day input:disabled + .unit-input-suffix {
-            display: none;
-        }
-
-        #projectModal .project-week-day input:disabled {
-            background: #F4F5F7 !important;
-            cursor: not-allowed;
-        }
-
-        #projectModal .project-week-day input.is-invalid {
-            border-color: var(--feriiz-danger) !important;
-            box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.12);
+        #projectModal .occ-cell-logs .feriiz-u-142,
+        #projectModal .occ-cell-logs .feriiz-u-144 {
+            margin-right: 3px;
+            font-size: 11px;
         }
 
         /* A section title with its "?" (Working Day): the icon dark enough on the grey bar. */
@@ -1664,28 +1695,54 @@ body {
                 grid-template-columns: 1fr;
             }
 
-            /* On a narrow screen a day is a row: its name, Working Hour, Overtime. */
+            /* Working Day's bar: the title and All Days on one row, the actions under them. */
+            #projectModal .project-week-bar .occ-bulk-wrap {
+                display: contents;
+            }
+
+            #projectModal .project-week-all {
+                order: 1;
+                margin-left: auto;
+            }
+
+            #projectModal .project-week-bar .occ-bulk-hint,
+            #projectModal .project-week-bar .report-bulk-actions {
+                order: 2;
+                flex: 1 0 100%;
+            }
+
+            #projectModal .project-week-bar .batch-update-dropdown {
+                right: auto;
+                left: 0;
+            }
+
+            /* On a narrow screen a day is a row: its head, then the day. */
             #projectModal .project-week {
                 margin-top: 16px;
             }
 
             #projectModal .project-week-grid {
                 grid-template-columns: minmax(0, 1fr);
-                gap: 0;
-            }
-
-            #projectModal .project-week-labels,
-            #projectModal .project-week-day,
-            #projectModal .project-week-day.is-all {
                 grid-template-rows: none;
-                grid-template-columns: 72px minmax(0, 1fr) minmax(0, 1fr);
-                align-items: center;
-                margin: 0;
-                padding: 4px 8px;
             }
 
-            #projectModal .project-week-name {
-                text-align: left;
+            #projectModal .project-week-grid::before {
+                content: none;
+            }
+
+            #projectModal .project-week-day {
+                display: grid;
+                grid-template-columns: 88px minmax(0, 1fr);
+                gap: 8px;
+            }
+
+            #projectModal .occ-day-head,
+            #projectModal .occ-cell {
+                grid-row: auto;
+            }
+
+            #projectModal .occ-cell {
+                min-height: 0;
             }
         }
 

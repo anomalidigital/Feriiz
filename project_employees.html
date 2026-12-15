@@ -7,13 +7,13 @@
     <title>Feriiz - Anomali - Activity</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.179">
-    <link rel="stylesheet" href="assets/css/style.css?v=3.7.179">
+    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.180">
+    <link rel="stylesheet" href="assets/css/style.css?v=3.7.180">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" defer></script>
-    <script src="assets/js/data.js?v=3.7.179" defer></script>
-    <script src="assets/js/app.js?v=3.7.179" defer></script>
-    <script src="assets/js/face-data.js?v=3.7.179" defer></script>
-    <script src="assets/js/employee-form.js?v=3.7.179" defer></script>
+    <script src="assets/js/data.js?v=3.7.180" defer></script>
+    <script src="assets/js/app.js?v=3.7.180" defer></script>
+    <script src="assets/js/face-data.js?v=3.7.180" defer></script>
+    <script src="assets/js/employee-form.js?v=3.7.180" defer></script>
 </head>
 
 <body data-page="project-activity">
@@ -180,10 +180,10 @@
                 var tr = document.createElement('tr');
                 tr.innerHTML =
                     '<td>' +
-                        // No Edit here since 19-11-2026: an employee's details are edited on the
-                        // Employees page only (Baldy: "edit form employee itu di hapus... jadi nya
-                        // employee detail itu adanya di employee pages aja").
+                        // Edit: taken out on 19-11-2026 ("employee detail itu adanya di employee pages
+                        // aja", no reason noted), back on 15-12-2026 (Baldy: "di adain lagi deh").
                         '<div class="action-cell">' +
+                            '<button type="button" class="btn-icon edit-project-employee-btn" title="Edit" aria-label="Edit ' + emp.name + '"><i class="fa-solid fa-pen-to-square"></i></button>' +
                             '<a href="project_employee_attendance.html?project=' + state.project.code + '&employee=' + emp.code + '" class="btn-icon" title="Attendance"><i class="fa-solid fa-calendar-check"></i></a>' +
                             '<a href="employee_report.html?project=' + state.project.code + '&employee=' + emp.code + '" class="btn-icon" title="Report"><i class="fa-regular fa-file-lines"></i></a>' +
                             '<a href="employee_personal_request.html?project=' + state.project.code + '&employee=' + emp.code + '" class="btn-icon" title="Assigned Requests"><i class="fa-solid fa-clipboard-list"></i></a>' +
@@ -206,6 +206,9 @@
                 tr.querySelector('img').addEventListener('error', function () {
                     if (this.dataset.fallback && this.src !== this.dataset.fallback) this.src = this.dataset.fallback;
                 });
+                tr.querySelector('.edit-project-employee-btn').addEventListener('click', function () {
+                    editProjectEmployee(emp);
+                });
                 return tr;
             }
 
@@ -221,9 +224,43 @@
                 return target;
             }
 
-            // Add New Employee (Manage Employees) uses the shared employee form
-            // (assets/js/employee-form.js); editing an employee is on the Employees page only.
-            function openProjectEmployeeForm(emp, prefillName) {
+            // Edit on a row: the same Employee Detail as on the Employees page, filled only when it is
+            // opened. It edits the employee themselves: someone moved to another occupation in this
+            // project (its Occupation page) is a copy here, so the form has their own occupation and
+            // the move stays. Their row keeps its place.
+            function editProjectEmployee(shown) {
+                var data = window.FERIIZ_DATA;
+                var own = data.findEmployeeByCode(shown.code) || shown;
+                window.FeriizEmployeeForm.open({
+                    employee: own,
+                    // The defaults of an empty field, from the same project as on Employees.
+                    project: data.findProjectByCode((own.projects || [])[0]) || state.project,
+                    onSave: function (v) {
+                        var ownBefore = own.occupation;
+                        copyFormValues(own, v);
+                        if (v.facePhotos && window.FeriizFaceData) window.FeriizFaceData.setPhotos(own, v.facePhotos);
+                        var here = data.projectOccupationOf(state.project, own);
+                        var row = here === own.occupation ? own
+                            : Object.assign({}, own, { occupation: here, masterOccupation: own.occupation });
+                        [state.all, state.filtered].forEach(function (list) {
+                            var i = list.indexOf(shown);
+                            if (i >= 0) list[i] = row;
+                        });
+                        if (here !== shown.occupation) window.addProjectOccupations([here]);
+                        else if (own.occupation !== ownBefore && window.FeriizNotify) {
+                            FeriizNotify.info('In this project ' + own.name + ' stays ' + here + ', as set on the Occupation page.', 'Occupation in this project');
+                        }
+                        window.FeriizFilters?.setOccupationPeople(state.all);
+                        var stat = document.querySelector('[data-stat="occupations"]');
+                        if (stat) stat.textContent = new Set(state.all.map(function (e) { return e.occupation; })).size.toLocaleString('id-ID');
+                        renderPage();
+                    }
+                });
+            }
+
+            // Add New Employee (Manage Employees) uses the shared employee form too
+            // (assets/js/employee-form.js).
+            function openProjectEmployeeForm(prefillName) {
                 window.FeriizEmployeeForm.open({
                     employee: null,
                     project: state.project,
@@ -243,7 +280,7 @@
                 });
             }
             // Manage Employees (its Add New Employee button) lives outside this closure.
-            window.addProjectEmployee = function (name) { openProjectEmployeeForm(null, name); };
+            window.addProjectEmployee = function (name) { openProjectEmployeeForm(name); };
 
             // An employee assigned here whose occupation the project does not have yet adds it to
             // the project's Occupation page, a row with no day ticked (Baldy, 17-11-2026: "kalau misal
@@ -371,7 +408,7 @@
         })();
         </script>
 
-        <div class="feriiz-u-032">version : 3.7.179</div>
+        <div class="feriiz-u-032">version : 3.7.180</div>
     </main>
 
     <script>

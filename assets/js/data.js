@@ -255,7 +255,8 @@
         // log in and a log out ("08:00"); a day without them follows the project's Working Day
         // (defaultDayOf reads them, and the rows saved before 07-12-2026: { use, daily, days: {
         // Sun: { work, ot } } } in hours, with defaultHours.useInReport). Or { occupationOverrides:
-        // { code: occupation } } (people moved there), or { occupations: [names] } from its
+        // { code: occupation } } (people moved there; occupationHistory is their log,
+        // occupation-history.js), or { occupations: [names] } from its
         // Manage Occupations.
         saveProjectSettings: function (code, settings) {
             if (!code || !settings) return;

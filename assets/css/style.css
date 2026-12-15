@@ -4367,6 +4367,21 @@ div.report-layout .report-table thead th.day-col.day-split-col {
     color: #6B7480;
 }
 
+/* Project > Occupation > History (occupation-history.js): the newest at the top */
+.occ-history-table td.occ-history-to {
+    font-weight: 600;
+}
+
+@media (min-width: 769px) {
+    #occHistorySearch {
+        width: 280px;
+    }
+}
+
+#occHistoryModal [hidden] {
+    display: none !important;
+}
+
 /* Not too close either (Baldy, 10-12-2026: "jangan dempet banget ya"): 10px between the halves,
    8px inside each; the log boxes alone stay tight enough for "08:00 / 20:00". */
 .day-split {

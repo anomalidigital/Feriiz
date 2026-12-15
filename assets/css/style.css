@@ -4906,9 +4906,14 @@ div.report-layout .report-table tbody td.filtered-out-cell > * {
     white-space: nowrap;
 }
 
-/* The weekday in Indonesian over each date (13-11-2026). */
+/* The weekday over each date, whole: SUNDAY, MONDAY (15-12-2026). A little smaller than the date,
+   so WEDNESDAY stays in one piece in the narrow columns of a month. */
 .report-unified-table th .th-weekday {
     display: block;
+    font-size: 0.84em;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    word-break: normal;
 }
 
 /* A group of people of one occupation, its name in the Name column (Baldy, 12-11-2026), on a

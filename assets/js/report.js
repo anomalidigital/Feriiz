@@ -12,7 +12,10 @@
 
        All dates are 'YYYY-MM-DD' strings in local time (never toISOString(),
        which shifts the day in UTC+7). */
-    var DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    var DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];   // as the hours are kept
+    // As written on the page: the whole name, never cut short (Baldy, 15-12-2026: "lansung sunday
+    // monday dan lain lain… di report dan di pas print, jadi jangan di singkat lagi").
+    var DAY_FULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
     var MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
                        'August', 'September', 'October', 'November', 'December'];
 
@@ -750,7 +753,7 @@
         var last = batches.length - 1;
         var occ = appliedReportFilters.occupations.length ? appliedReportFilters.occupationLabels.join(', ') : '';
         historyModal.querySelector('#importHistoryContext').textContent = projectContext.name + ' · ' +
-            DAY_NAMES[fromISO(date).getDay()] + ', ' + shortDate(date) + ' · ' + batches.length + ' changes' + (occ ? ' · ' + occ : '');
+            DAY_FULL[fromISO(date).getDay()] + ', ' + shortDate(date) + ' · ' + batches.length + ' changes' + (occ ? ' · ' + occ : '');
         historyModal.querySelector('#importHistoryHead').innerHTML = '<tr><th>Name</th>' + batches.map(function (b, i) {
             var who = accountOf(b.by, b.role);
             var tip = b.file || (b.note ? 'Note: ' + b.note : '');
@@ -1154,7 +1157,7 @@
         dates.forEach(function (date) {
             var th = document.createElement('th');
             var split = splitDates[date];
-            var label = DAY_NAMES[fromISO(date).getDay()] + ' ' + fromISO(date).getDate();
+            var label = DAY_FULL[fromISO(date).getDay()] + ' ' + fromISO(date).getDate();
             var changes = showOriginal() ? historyOn(date).length : 0;
             var history = changes > 1
                 ? '<button type="button" class="import-history-btn" data-date="' + date + '" title="Changed ' + changes + ' times. Click for the history."' +
@@ -1680,7 +1683,7 @@
         var parts = value.split('-').map(Number);
         var date = new Date(parts[0], parts[1] - 1, parts[2]);
         return date.toLocaleDateString('en-GB', {
-            weekday: 'short',
+            weekday: 'long',
             day: '2-digit',
             month: 'short',
             year: 'numeric'
@@ -1715,7 +1718,7 @@
         var parts = dates[0].split('-').map(Number);
         var date = new Date(parts[0], parts[1] - 1, parts[2]);
         return date.toLocaleDateString('en-GB', {
-            weekday: 'short',
+            weekday: 'long',
             day: '2-digit',
             month: 'short',
             year: 'numeric'

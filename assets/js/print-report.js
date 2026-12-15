@@ -433,14 +433,13 @@
     }
 
     // A date's header on paper: the weekday over the date (meeting 10-11-2026, 00:12:30: "tambahin
-    // tulisan hari"), in three English letters as the old Feriiz printed it (16-11-2026, on the
-    // client's marked-up print: "3 huruf bahasa inggris aja (kaya feriiz sebelumnya)"; it was the
-    // Indonesian name, MINGGU, SENIN…, from 13-11-2026).
-    var DAY3 = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    // tulisan hari"), in English and whole (Baldy, 15-12-2026: "lansung sunday monday dan lain lain… di
+    // report dan di pas print, jadi jangan di singkat lagi"). It was the Indonesian name from
+    // 13-11-2026 and three English letters, as the old Feriiz, from 16-11-2026.
 
     function dateHead(d) {
         var day = d.dow >= 0 ? d.dow : (fromISO(d.date) ? fromISO(d.date).getDay() : -1);
-        return (day >= 0 ? '<span class="th-weekday">' + DAY3[day] + '</span>' : '') + escapeHTML(d.label);
+        return (day >= 0 ? '<span class="th-weekday">' + DAY_EN[day] + '</span>' : '') + escapeHTML(d.label);
     }
 
     // A header as printed: "Overtime" may break as "Over / time" in a narrow column, no hyphen
@@ -460,13 +459,12 @@
 
     function pad2(n) { return (n < 10 ? '0' : '') + n; }
 
-    // "Mon, 09 November 2026"; with the whole weekday "Friday, 13 November 2026".
-    function longDate(d, wholeDay) {
-        var day = DAY_EN[d.getDay()];
-        return (wholeDay ? day : day.slice(0, 3)) + ', ' + pad2(d.getDate()) + ' ' + MONTH_EN[d.getMonth()] + ' ' + d.getFullYear();
+    // "Monday, 09 November 2026".
+    function longDate(d) {
+        return DAY_EN[d.getDay()] + ', ' + pad2(d.getDate()) + ' ' + MONTH_EN[d.getMonth()] + ' ' + d.getFullYear();
     }
 
-    // The Report's period, its first and last date: "Mon, 09 November 2026 - Sun, 15 November 2026".
+    // The Report's period, its first and last date: "Monday, 09 November 2026 - Sunday, 15 November 2026".
     function periodLine(job) {
         var first = job.dates.length ? fromISO(job.dates[0].date) : null;
         var last = job.dates.length ? fromISO(job.dates[job.dates.length - 1].date) : null;
@@ -875,7 +873,7 @@
         // The admin who printed it and the date, after the last table.
         html += '<div class="report-print-signoff">' +
             (job.printedBy ? '<div class="report-print-signoff-name">' + escapeHTML(job.printedBy) + '</div>' : '') +
-            '<div class="report-print-signoff-date">' + escapeHTML(longDate(now, true)) + '</div></div>';
+            '<div class="report-print-signoff-date">' + escapeHTML(longDate(now)) + '</div></div>';
 
         // Footer
         html += '<div class="report-print-footer">' +

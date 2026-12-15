@@ -38,7 +38,7 @@
 
     // What the page kept for each project until v3.7.130; removed from the browser on opening.
     var OLD_PREFS_KEY = 'feriiz_print_prefs_v1';
-    var DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    var DAY_FULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
     var FIELDS = [['p', 'Period (daily)'], ['o', 'Overtime (hour)']];
     var job = null;
     var state = null;
@@ -96,7 +96,7 @@
             var cls = on ? '' : ' class="is-off"';
             var key = ' data-key="' + esc(d.date) + '"';
             head += '<th scope="col"' + cls + '><label class="pp-date">' +
-                (d.dow >= 0 ? '<span class="pp-date-dow">' + DAY_SHORT[d.dow] + '</span>' : '') +
+                (d.dow >= 0 ? '<span class="pp-date-dow">' + DAY_FULL[d.dow] + '</span>' : '') +
                 '<span class="pp-date-day">' + esc(shortLabel(d)) + '</span>' +
                 box('date', key, on ? 'all' : 'none', d.label + ', the whole date') + '</label></th>';
             FIELDS.forEach(function (f) {

@@ -6728,30 +6728,6 @@ body[data-page="print-preview"] #ppSheet {
     white-space: nowrap;
 }
 
-.dash-panel-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 16px;
-    margin-bottom: 18px;
-}
-
-.dash-title {
-    font-size: 18px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    color: var(--dash-ink);
-}
-
-.dash-export {
-    height: 40px;
-}
-
-.dash-export:disabled {
-    opacity: 0.5;
-    cursor: default;
-}
-
 /* --- Attendance bars --- */
 .dash-bar {
     display: flex;
@@ -6797,79 +6773,10 @@ body[data-page="print-preview"] #ppSheet {
     border-radius: 50%;
 }
 
-/* --- Attendance per day: the four statuses, and an area of the one that is picked --- */
-[data-series="complete"] { --series: var(--dash-present); }
-
-[data-series="missing"] { --series: var(--dash-missing); }
-
-[data-series="leave"] { --series: var(--dash-leave); }
-
-[data-series="absent"] { --series: var(--dash-absent); }
-
-.dash-series {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
-    margin: 16px 0;
-}
-
-.dash-series[hidden] {
-    display: none;
-}
-
-.dash-series-btn {
-    padding: 12px 16px;
-    border: 1px solid var(--dash-line);
-    border-radius: 8px;
-    background: #fff;
-    font: inherit;
-    text-align: left;
-    color: var(--dash-text);
-    cursor: pointer;
-}
-
-.dash-series-btn span {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 13px;
-    line-height: 20px;
-}
-
-.dash-series-btn span::before {
-    content: '';
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--series);
-}
-
-.dash-series-btn strong {
-    display: block;
-    font-size: 22px;
-    font-weight: 600;
-    line-height: 32px;
-    color: var(--dash-ink);
-    font-variant-numeric: tabular-nums;
-}
-
-.dash-series-btn:hover {
-    border-color: var(--series);
-}
-
-.dash-series-btn[aria-pressed="true"] {
-    border-color: var(--series);
-    background: color-mix(in srgb, var(--series) 10%, #fff);
-    box-shadow: inset 0 0 0 1px var(--series);
-}
-
-.dash-series-btn:focus-visible {
-    outline: 2px solid var(--dash-present);
-    outline-offset: 2px;
-}
-
+/* --- Attendance per day: an area with a point a day --- */
 .dash-chart {
     --chart-h: 240px;
+    --series: var(--dash-present);
     position: relative;
     margin-top: 8px;
     padding: 8px 0 0 48px;
@@ -7101,12 +7008,6 @@ body[data-page="print-preview"] #ppSheet {
     padding: 2px 0;
 }
 
-/* The status on the chart, in the tooltip's list. */
-.dash-chart-tip span.is-on {
-    font-weight: 600;
-    color: var(--dash-ink);
-}
-
 .dash-chart-tip b {
     margin-left: auto;
     font-weight: 600;
@@ -7137,10 +7038,6 @@ body[data-page="print-preview"] #ppSheet {
     .dash-chart-area {
         left: 40px;
         width: calc(100% - 40px);
-    }
-
-    .dash-series {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
@@ -7290,116 +7187,6 @@ body[data-page="print-preview"] #ppSheet {
     color: var(--dash-muted);
 }
 
-/* --- Workforce matrix (heatmap) --- */
-.dash-matrix-wrap {
-    overflow-x: auto;
-    border: 1px solid var(--dash-line);
-    border-radius: 10px;
-}
-
-.dash-matrix {
-    width: 100%;
-    border-collapse: separate;
-    border-spacing: 0;
-    font-size: 13px;
-}
-
-.dash-matrix th,
-.dash-matrix td {
-    height: 42px;
-    padding: 0 8px;
-    border-bottom: 1px solid var(--feriiz-line);
-    text-align: center;
-    white-space: nowrap;
-}
-
-.dash-matrix thead th {
-    height: auto;
-    padding: 12px 8px;
-    border-bottom: 1px solid var(--dash-line);
-    background: #F8FAFC;
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--dash-text);
-    vertical-align: bottom;
-    white-space: normal;
-}
-
-/* Project names wrap in full; a cut-off name is worse than a taller header. */
-.dash-matrix-project {
-    min-width: 84px;
-    line-height: 1.35;
-}
-
-.dash-matrix .dash-matrix-corner,
-.dash-matrix .dash-matrix-occ {
-    position: sticky;
-    left: 0;
-    z-index: 1;
-    min-width: 180px;
-    padding-left: 16px;
-    border-right: 1px solid var(--dash-line);
-    background: #fff;
-    text-align: left;
-}
-
-.dash-matrix thead .dash-matrix-corner {
-    z-index: 2;
-    background: #F8FAFC;
-}
-
-.dash-matrix .dash-matrix-occ {
-    font-weight: 500;
-    color: var(--dash-ink);
-}
-
-/* Plain white cells: numbers carry the meaning, no colour scale. */
-.dash-matrix tbody td {
-    font-weight: 500;
-    color: var(--dash-ink);
-    background: #fff;
-}
-
-.dash-matrix tbody td.is-zero {
-    font-weight: 400;
-    color: #C0C7D1;
-    background: none;
-}
-
-.dash-matrix tbody tr:hover .dash-matrix-occ {
-    background: #F3F7FB;
-}
-
-.dash-matrix .dash-matrix-total {
-    padding: 0 16px;
-    border-left: 1px solid var(--dash-line);
-    background: #fff;
-    font-weight: 700;
-    color: var(--dash-ink);
-}
-
-.dash-matrix tfoot th,
-.dash-matrix tfoot td {
-    border-top: 1px solid var(--dash-line);
-    border-bottom: none;
-    background: #fff;
-    font-weight: 700;
-    color: var(--dash-ink);
-}
-
-.dash-matrix-empty {
-    padding: 32px 16px;
-    font-size: 13px;
-    color: var(--dash-muted);
-    text-align: left;
-}
-
-.dash-footnote {
-    margin-top: 12px;
-    font-size: 12px;
-    color: var(--dash-muted);
-}
-
 /* --- Focus + motion --- */
 .dash a:focus-visible,
 .dash button:focus-visible,
@@ -7434,8 +7221,7 @@ body[data-page="print-preview"] #ppSheet {
         border-radius: 10px;
     }
 
-    .dash-summary,
-    .dash-panel-head {
+    .dash-summary {
         flex-direction: column;
         align-items: flex-start;
         gap: 8px;
@@ -7493,11 +7279,6 @@ body[data-page="print-preview"] #ppSheet {
         font-size: 13px;
         font-weight: 400;
         color: var(--dash-muted);
-    }
-
-    .dash-matrix .dash-matrix-corner,
-    .dash-matrix .dash-matrix-occ {
-        min-width: 140px;
     }
 }
 

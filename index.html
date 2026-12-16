@@ -7,11 +7,11 @@
     <title>Feriiz - Dashboard</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.192">
-    <link rel="stylesheet" href="assets/css/style.css?v=3.7.192">
+    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.193">
+    <link rel="stylesheet" href="assets/css/style.css?v=3.7.193">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" defer></script>
-    <script src="assets/js/data.js?v=3.7.192" defer></script>
-    <script src="assets/js/app.js?v=3.7.192" defer></script>
+    <script src="assets/js/data.js?v=3.7.193" defer></script>
+    <script src="assets/js/app.js?v=3.7.193" defer></script>
 </head>
 
 <body data-page="dashboard">
@@ -59,6 +59,8 @@
             </div>
         </div>
 
+        <!-- The Dashboard is the chart and the projects, nothing else. "Workforce by occupation" went on
+             16-12-2026 (Baldy, for Arcon: "ini kayanya memusingkan dan di hapus aja jadi ada 2 aja"). -->
         <!-- Attendance for the selected day -->
         <section class="dash-panel" aria-labelledby="dashHeadline">
             <div class="dash-summary">
@@ -69,18 +71,12 @@
                 <p class="dash-rate" id="dashRate"></p>
             </div>
 
-            <!-- Attendance as a chart (meeting 15-12-2026). An area with a peak per day since
-                 16-12-2026 (Baldy: "grafik yang segitiga aja… mudah di lihat, dan mudah di gunain";
-                 stacked columns before). One status at a time, so every height is read from zero: the
-                 four statuses say the picked day's numbers and choose what the area shows. A click
-                 on a day shows that day here and in the projects below. Two weeks, one on a phone. -->
-            <div class="dash-series" id="dashSeries" role="group" aria-label="Status on the chart">
-                <button type="button" class="dash-series-btn" data-series="complete" aria-pressed="false"><span>Complete</span><strong data-count="complete">–</strong></button>
-                <button type="button" class="dash-series-btn" data-series="missing" aria-pressed="true"><span>Incomplete</span><strong data-count="missing">–</strong></button>
-                <button type="button" class="dash-series-btn" data-series="leave" aria-pressed="false"><span>On leave</span><strong data-count="leave">–</strong></button>
-                <button type="button" class="dash-series-btn" data-series="absent" aria-pressed="false"><span>Absent</span><strong data-count="absent">–</strong></button>
-            </div>
-            <div class="dash-chart" id="dashChart" data-series="missing">
+            <!-- Attendance as a chart (meeting 15-12-2026). An area with a peak per day (Baldy,
+                 16-12-2026: "grafik yang segitiga aja"): who is complete, as in the headline. The
+                 other statuses are in the day's tooltip; their cards went again the same day
+                 ("ga perlu ada card ini deh cukup grafik"). A click on a day shows that day here
+                 and in the projects below. Two weeks, one on a phone. -->
+            <div class="dash-chart" id="dashChart">
                 <div class="dash-chart-grid" id="dashChartGrid" aria-hidden="true"></div>
                 <svg class="dash-chart-area" id="dashChartArea" preserveAspectRatio="none" aria-hidden="true" focusable="false"></svg>
                 <div class="dash-chart-days" id="dashChartDays" role="group" aria-label="Attendance per day. Pick a day to see its projects."></div>
@@ -103,25 +99,7 @@
             </div>
         </section>
 
-        <!-- Workforce composition: occupation × project -->
-        <section class="dash-panel" aria-labelledby="dashWorkforceTitle">
-            <div class="dash-panel-head">
-                <div>
-                    <h2 class="dash-title" id="dashWorkforceTitle">Workforce by occupation</h2>
-                    <p class="dash-scope" id="dashWorkforceScope"></p>
-                </div>
-                <button type="button" class="btn btn-outline dash-export" id="dashExport" disabled>
-                    <i class="fa-solid fa-file-arrow-down"></i>
-                    Export CSV
-                </button>
-            </div>
-            <div class="dash-matrix-wrap" id="dashMatrixWrap">
-                <table class="dash-matrix" id="dashMatrix"></table>
-            </div>
-            <p class="dash-footnote">Workers assigned to more than one project are counted once in each project.</p>
-        </section>
-
-        <div class="feriiz-u-032">version : 3.7.192</div>
+        <div class="feriiz-u-032">version : 3.7.193</div>
     </main>
 
     <script>
@@ -141,16 +119,12 @@
 
         var state = {
             projects: [],
-            occupations: [],
             dates: [],
             byDate: {},
             empByCode: {},
-            workforce: {},            // occupation -> projectCode -> headcount
             defaultDate: '',
             applied: { date: '', occupations: [] },
             query: '',
-            matrixModel: null,
-            series: 'missing',        // the status on the chart: who is complete is in the headline
             chartEnd: null,           // the last day on the chart, its place in dates
             chartTips: []
         };
@@ -299,11 +273,6 @@
             }
 
             renderChart(projects);
-            SEGMENTS.forEach(function (key) {
-                var node = document.querySelector('[data-count="' + key + '"]');
-                if (node) node.textContent = fmt(total[key]);
-            });
-
             renderProjectRows(projects, result.byProject);
         }
 
@@ -332,12 +301,12 @@
             if (!t.scheduled) return '<strong>' + longDate(date) + '</strong><span>' + (t.off ? 'Day off' : 'No attendance') + '</span>';
             return '<strong>' + longDate(date) + '</strong>' + SEGMENTS.map(function (key) {
                 var label = SEGMENT_LABELS[key];
-                return '<span' + (key === state.series ? ' class="is-on"' : '') + '><i class="dash-dot dash-dot--' + key + '"></i>' + label.charAt(0).toUpperCase() + label.slice(1) + '<b>' + fmt(t[key]) + '</b></span>';
+                return '<span><i class="dash-dot dash-dot--' + key + '"></i>' + label.charAt(0).toUpperCase() + label.slice(1) + '<b>' + fmt(t[key]) + '</b></span>';
             }).join('') + '<span class="dash-chart-tip-total">Scheduled<b>' + fmt(t.scheduled) + '</b></span>';
         }
 
         // The area: a straight line from day to day, down to zero. A day off breaks it, so it is not
-        // read as a day when no one was incomplete. A day is 100 wide, its point in the middle.
+        // read as a day when no one came. A day is 100 wide, its point in the middle.
         function areaSVG(values, top) {
             var runs = [], run = null;
             values.forEach(function (v, i) {
@@ -360,13 +329,8 @@
             var tallies = dates.map(function (d) { return tallyDay(d, projects).total; });
             var any = tallies.some(function (t) { return t.scheduled > 0; });
             $('dashChart').hidden = !any;
-            $('dashSeries').hidden = !any;
             if (!any) return;
-            var key = state.series;
-            $('dashChart').dataset.series = key;
-            $('dashSeries').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.series === key)); });
-
-            var values = tallies.map(function (t) { return t.scheduled ? t[key] : null; });
+            var values = tallies.map(function (t) { return t.scheduled ? t.complete : null; });
             // Some room over the highest day, for the number over its point.
             var max = Math.max(1, Math.max.apply(null, values)) * 1.12;
             var step = niceStep(max);
@@ -399,8 +363,7 @@
 
         function showTip(e) {
             var btn = e.target.closest('.dash-chart-day');
-            // A phone has no hover: the legend has the picked day's numbers.
-            if (!btn || window.matchMedia('(hover: none)').matches) return;
+            if (!btn) return;
             var tip = $('dashChartTip');
             tip.innerHTML = state.chartTips[btn.dataset.i];
             tip.hidden = false;
@@ -414,18 +377,14 @@
         function hideTip() { $('dashChartTip').hidden = true; }
 
         function bindChart() {
-            $('dashSeries').addEventListener('click', function (e) {
-                var btn = e.target.closest('[data-series]');
-                if (!btn) return;
-                state.series = btn.dataset.series;
-                renderChart(visibleProjects());
-            });
             var days = $('dashChartDays');
             days.addEventListener('click', function (e) {
                 var btn = e.target.closest('.dash-chart-day');
                 if (!btn) return;
                 state.applied.date = btn.dataset.date;
                 render();
+                // A tap on a phone has no hover: the day's numbers come with the pick.
+                showTip({ target: days.querySelector('[aria-pressed="true"]') });
             });
             days.addEventListener('mouseover', showTip);
             days.addEventListener('focusin', showTip);
@@ -493,137 +452,6 @@
             });
         }
 
-        /* ---------- workforce matrix ---------- */
-        function buildMatrixModel(projects) {
-            var rows = [];
-            var colTotals = projects.map(function () { return 0; });
-            var max = 0;
-
-            state.occupations.forEach(function (occ) {
-                if (!matchesOccupation(occ)) return;
-                var counts = projects.map(function (p) { return (state.workforce[occ] || {})[p.code] || 0; });
-                var rowTotal = counts.reduce(function (s, n) { return s + n; }, 0);
-                if (rowTotal === 0) return;
-                counts.forEach(function (n, i) {
-                    colTotals[i] += n;
-                    if (n > max) max = n;
-                });
-                rows.push({ occupation: occ, counts: counts, total: rowTotal });
-            });
-
-            return {
-                projects: projects,
-                rows: rows,
-                colTotals: colTotals,
-                grandTotal: colTotals.reduce(function (s, n) { return s + n; }, 0),
-                max: max
-            };
-        }
-
-        function renderMatrix(projects) {
-            var model = buildMatrixModel(projects);
-            var table = $('dashMatrix');
-            table.innerHTML = '';
-            state.matrixModel = model;
-
-            var workers = state.employeeCount;
-            $('dashWorkforceScope').textContent = fmt(workers) + ' workers across ' +
-                fmt(state.projects.length) + ' projects and ' + fmt(state.occupations.length) + ' occupations.';
-
-            if (projects.length === 0 || model.rows.length === 0) {
-                var empty = make('caption', 'dash-matrix-empty',
-                    projects.length === 0 ? 'No project matches your search.' : 'No workers match the selected occupations.');
-                table.appendChild(empty);
-                $('dashExport').disabled = true;
-                return;
-            }
-            $('dashExport').disabled = false;
-
-            var thead = make('thead');
-            var headRow = make('tr');
-            var corner = make('th', 'dash-matrix-corner', 'Occupation');
-            corner.scope = 'col';
-            headRow.appendChild(corner);
-            projects.forEach(function (p) {
-                var th = make('th', 'dash-matrix-project', p.name);
-                th.scope = 'col';
-                th.title = p.code;
-                headRow.appendChild(th);
-            });
-            var totalHead = make('th', 'dash-matrix-total', 'Total');
-            totalHead.scope = 'col';
-            headRow.appendChild(totalHead);
-            thead.appendChild(headRow);
-            table.appendChild(thead);
-
-            var tbody = make('tbody');
-            model.rows.forEach(function (row) {
-                var tr = make('tr');
-                var th = make('th', 'dash-matrix-occ', row.occupation);
-                th.scope = 'row';
-                tr.appendChild(th);
-                row.counts.forEach(function (n, i) {
-                    var td = make('td', n === 0 ? 'is-zero' : '', n === 0 ? '–' : fmt(n));
-                    td.title = row.occupation + ' at ' + projects[i].name + ': ' + fmt(n);
-                    tr.appendChild(td);
-                });
-                tr.appendChild(make('td', 'dash-matrix-total', fmt(row.total)));
-                tbody.appendChild(tr);
-            });
-            table.appendChild(tbody);
-
-            var tfoot = make('tfoot');
-            var footRow = make('tr');
-            var footHead = make('th', 'dash-matrix-occ', 'Total');
-            footHead.scope = 'row';
-            footRow.appendChild(footHead);
-            model.colTotals.forEach(function (n) { footRow.appendChild(make('td', '', fmt(n))); });
-            footRow.appendChild(make('td', 'dash-matrix-total', fmt(model.grandTotal)));
-            tfoot.appendChild(footRow);
-            table.appendChild(tfoot);
-        }
-
-        // Exporting shows its loading on the button, like every download (Baldy, 05-11-2026).
-        function exportMatrix() {
-            var model = state.matrixModel;
-            var btn = $('dashExport');
-            if (!model || model.rows.length === 0 || btn.classList.contains('is-loading')) return;
-            var label = btn.innerHTML;
-            btn.classList.add('is-loading');
-            btn.disabled = true;
-            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Exporting...';
-            window.setTimeout(function () {
-                downloadMatrix(model);
-                btn.innerHTML = label;
-                btn.classList.remove('is-loading');
-                btn.disabled = !(state.matrixModel && state.matrixModel.rows.length);
-            }, 800);
-        }
-
-        function downloadMatrix(model) {
-            var quote = function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; };
-            var lines = [];
-            lines.push(['Occupation'].concat(model.projects.map(function (p) { return p.name; }), ['Total']).map(quote).join(','));
-            model.rows.forEach(function (row) {
-                lines.push([quote(row.occupation)].concat(row.counts, [row.total]).join(','));
-            });
-            lines.push([quote('Total')].concat(model.colTotals, [model.grandTotal]).join(','));
-
-            var blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
-            var url = URL.createObjectURL(blob);
-            var a = make('a');
-            a.href = url;
-            a.download = 'feriiz-workforce-by-occupation.csv';
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-            if (window.FeriizNotify) {
-                FeriizNotify.success(fmt(model.rows.length) + ' occupations across ' + fmt(model.projects.length) +
-                    ' projects were exported.', 'CSV exported');
-            }
-        }
-
         /* ---------- day + filter state ---------- */
         function renderDay() {
             var date = state.applied.date;
@@ -638,7 +466,6 @@
             var projects = visibleProjects();
             renderDay();
             renderAttendance(projects);
-            renderMatrix(projects);
         }
 
         function nearestDate(value) {
@@ -689,7 +516,6 @@
                 render();
             });
 
-            $('dashExport').addEventListener('click', exportMatrix);
             bindChart();
         }
 
@@ -699,14 +525,10 @@
 
             window.FERIIZ_DATA.ready.then(function (data) {
                 state.projects = data.projects.slice();
-                state.occupations = data.occupations.slice();
                 if (window.FeriizFilters) window.FeriizFilters.setOccupationPeople(data.employees);
-                state.employeeCount = data.employees.length;
 
                 data.employees.forEach(function (emp) {
                     state.empByCode[emp.code] = emp;
-                    var row = state.workforce[emp.occupation] || (state.workforce[emp.occupation] = {});
-                    (emp.projects || []).forEach(function (code) { row[code] = (row[code] || 0) + 1; });
                 });
 
                 data.attendance.forEach(function (rec) {

@@ -6797,8 +6797,79 @@ body[data-page="print-preview"] #ppSheet {
     border-radius: 50%;
 }
 
-/* --- Attendance per day: a stacked column a day over a quiet scale --- */
+/* --- Attendance per day: the four statuses, and an area of the one that is picked --- */
+[data-series="complete"] { --series: var(--dash-present); }
+
+[data-series="missing"] { --series: var(--dash-missing); }
+
+[data-series="leave"] { --series: var(--dash-leave); }
+
+[data-series="absent"] { --series: var(--dash-absent); }
+
+.dash-series {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin: 16px 0;
+}
+
+.dash-series[hidden] {
+    display: none;
+}
+
+.dash-series-btn {
+    padding: 12px 16px;
+    border: 1px solid var(--dash-line);
+    border-radius: 8px;
+    background: #fff;
+    font: inherit;
+    text-align: left;
+    color: var(--dash-text);
+    cursor: pointer;
+}
+
+.dash-series-btn span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    line-height: 20px;
+}
+
+.dash-series-btn span::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--series);
+}
+
+.dash-series-btn strong {
+    display: block;
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 32px;
+    color: var(--dash-ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.dash-series-btn:hover {
+    border-color: var(--series);
+}
+
+.dash-series-btn[aria-pressed="true"] {
+    border-color: var(--series);
+    background: color-mix(in srgb, var(--series) 10%, #fff);
+    box-shadow: inset 0 0 0 1px var(--series);
+}
+
+.dash-series-btn:focus-visible {
+    outline: 2px solid var(--dash-present);
+    outline-offset: 2px;
+}
+
 .dash-chart {
+    --chart-h: 240px;
     position: relative;
     margin-top: 8px;
     padding: 8px 0 0 48px;
@@ -6813,16 +6884,21 @@ body[data-page="print-preview"] #ppSheet {
     top: 8px;
     left: 0;
     right: 0;
-    height: 200px;
+    height: var(--chart-h);
 }
 
 .dash-chart-grid span {
     position: absolute;
     left: 0;
     right: 0;
-    width: 40px;
     transform: translateY(50%);
+}
+
+.dash-chart-grid b {
+    display: block;
+    width: 40px;
     font-size: 12px;
+    font-weight: 400;
     line-height: 16px;
     text-align: right;
     color: var(--dash-muted);
@@ -6834,15 +6910,8 @@ body[data-page="print-preview"] #ppSheet {
     position: absolute;
     top: 50%;
     left: 48px;
-    width: 100vw;
+    right: 0;
     border-top: 1px solid var(--dash-track);
-}
-
-/* the lines stop at the panel, not at their label */
-.dash-chart-grid {
-    overflow: hidden;
-    overflow: clip;
-    overflow-clip-margin: 10px;
 }
 
 .dash-chart-days {
@@ -6862,38 +6931,115 @@ body[data-page="print-preview"] #ppSheet {
     cursor: pointer;
 }
 
-.dash-chart-day:hover {
-    background: rgba(41, 117, 187, 0.06);
-}
-
-.dash-chart-day[aria-pressed="true"] {
-    background: rgba(41, 117, 187, 0.12);
-}
-
 .dash-chart-day:focus-visible {
     outline: 2px solid var(--dash-present);
     outline-offset: -2px;
 }
 
+/* The day under the pointer: a line over the whole height, its point on the area. */
 .dash-chart-col {
+    position: relative;
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
     align-items: center;
-    height: 200px;
+    height: var(--chart-h);
 }
 
-.dash-chart-seg {
-    flex: none;
-    width: 24px;
-    max-width: 70%;
-    min-height: 3px;
-    border-top: 1px solid #fff;
+.dash-chart-day:hover .dash-chart-col::before,
+.dash-chart-day:focus-visible .dash-chart-col::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    border-left: 1px solid #B8C1CC;
 }
 
-.dash-chart-seg:first-child {
-    border-top: 0;
-    border-radius: 4px 4px 0 0;
+.dash-chart-area {
+    position: absolute;
+    top: 8px;
+    left: 48px;
+    width: calc(100% - 48px);
+    height: var(--chart-h);
+    overflow: visible;
+}
+
+.dash-area-top {
+    stop-color: var(--series);
+    stop-opacity: 0.5;
+}
+
+.dash-area-bottom {
+    stop-color: var(--series);
+    stop-opacity: 0.06;
+}
+
+.dash-area-fill {
+    fill: url(#dashAreaFill);
+}
+
+.dash-area-line {
+    fill: none;
+    stroke: var(--series);
+    stroke-width: 2px;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+}
+
+/* A day's point. The picked day's stands on a line of its own, with its number over it. */
+.dash-chart-point {
+    position: relative;
+    width: 0;
+}
+
+.dash-chart-point::before {
+    content: '';
+    position: absolute;
+    top: -4px;
+    left: -4px;
+    z-index: 1;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--series);
+    box-shadow: 0 0 0 2px #fff;
+}
+
+.dash-chart-day:hover .dash-chart-point::before,
+.dash-chart-day:focus-visible .dash-chart-point::before,
+.dash-chart-day[aria-pressed="true"] .dash-chart-point::before {
+    top: -6px;
+    left: -6px;
+    width: 12px;
+    height: 12px;
+}
+
+.dash-chart-day[aria-pressed="true"] .dash-chart-point::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -1px;
+    width: 2px;
+    background: var(--series);
+}
+
+.dash-chart-point b {
+    display: none;
+    position: absolute;
+    bottom: calc(100% + 10px);
+    left: 0;
+    transform: translateX(-50%);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 20px;
+    color: var(--dash-ink);
+}
+
+.dash-chart-day[aria-pressed="true"] .dash-chart-point b {
+    display: block;
 }
 
 .dash-chart-off {
@@ -6955,6 +7101,12 @@ body[data-page="print-preview"] #ppSheet {
     padding: 2px 0;
 }
 
+/* The status on the chart, in the tooltip's list. */
+.dash-chart-tip span.is-on {
+    font-weight: 600;
+    color: var(--dash-ink);
+}
+
 .dash-chart-tip b {
     margin-left: auto;
     font-weight: 600;
@@ -6970,37 +7122,26 @@ body[data-page="print-preview"] #ppSheet {
 
 @media (max-width: 768px) {
     .dash-chart {
+        --chart-h: 200px;
         padding-left: 40px;
     }
 
-    .dash-chart-grid span {
+    .dash-chart-grid b {
         width: 34px;
     }
 
     .dash-chart-grid span::after {
         left: 40px;
     }
-}
 
-.dash-legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 28px;
-    margin-top: 14px;
-    list-style: none;
-    font-size: 13px;
-    color: var(--dash-text);
-}
+    .dash-chart-area {
+        left: 40px;
+        width: calc(100% - 40px);
+    }
 
-.dash-legend li {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.dash-legend strong {
-    font-weight: 600;
-    color: var(--dash-ink);
+    .dash-series {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
 /* --- Per-project rows --- */

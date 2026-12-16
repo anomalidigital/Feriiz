@@ -7,11 +7,11 @@
     <title>Feriiz - Dashboard</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.191">
-    <link rel="stylesheet" href="assets/css/style.css?v=3.7.191">
+    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.192">
+    <link rel="stylesheet" href="assets/css/style.css?v=3.7.192">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" defer></script>
-    <script src="assets/js/data.js?v=3.7.191" defer></script>
-    <script src="assets/js/app.js?v=3.7.191" defer></script>
+    <script src="assets/js/data.js?v=3.7.192" defer></script>
+    <script src="assets/js/app.js?v=3.7.192" defer></script>
 </head>
 
 <body data-page="dashboard">
@@ -69,21 +69,23 @@
                 <p class="dash-rate" id="dashRate"></p>
             </div>
 
-            <!-- Attendance as a chart (meeting 15-12-2026; one bar of the selected day before): a
-                 column per day, so the admin sees how it goes; a click on a day shows that day here
-                 and in the projects below. Two weeks, one on a phone. -->
-            <div class="dash-chart" id="dashChart">
+            <!-- Attendance as a chart (meeting 15-12-2026). An area with a peak per day since
+                 16-12-2026 (Baldy: "grafik yang segitiga aja… mudah di lihat, dan mudah di gunain";
+                 stacked columns before). One status at a time, so every height is read from zero: the
+                 four statuses say the picked day's numbers and choose what the area shows. A click
+                 on a day shows that day here and in the projects below. Two weeks, one on a phone. -->
+            <div class="dash-series" id="dashSeries" role="group" aria-label="Status on the chart">
+                <button type="button" class="dash-series-btn" data-series="complete" aria-pressed="false"><span>Complete</span><strong data-count="complete">–</strong></button>
+                <button type="button" class="dash-series-btn" data-series="missing" aria-pressed="true"><span>Incomplete</span><strong data-count="missing">–</strong></button>
+                <button type="button" class="dash-series-btn" data-series="leave" aria-pressed="false"><span>On leave</span><strong data-count="leave">–</strong></button>
+                <button type="button" class="dash-series-btn" data-series="absent" aria-pressed="false"><span>Absent</span><strong data-count="absent">–</strong></button>
+            </div>
+            <div class="dash-chart" id="dashChart" data-series="missing">
                 <div class="dash-chart-grid" id="dashChartGrid" aria-hidden="true"></div>
+                <svg class="dash-chart-area" id="dashChartArea" preserveAspectRatio="none" aria-hidden="true" focusable="false"></svg>
                 <div class="dash-chart-days" id="dashChartDays" role="group" aria-label="Attendance per day. Pick a day to see its projects."></div>
                 <div class="dash-chart-tip" id="dashChartTip" aria-hidden="true" hidden></div>
             </div>
-
-            <ul class="dash-legend" id="dashLegend">
-                <li><span class="dash-dot dash-dot--complete"></span>Complete <strong data-count="complete">–</strong></li>
-                <li><span class="dash-dot dash-dot--missing"></span>Incomplete <strong data-count="missing">–</strong></li>
-                <li><span class="dash-dot dash-dot--leave"></span>On leave <strong data-count="leave">–</strong></li>
-                <li><span class="dash-dot dash-dot--absent"></span>Absent <strong data-count="absent">–</strong></li>
-            </ul>
 
             <div class="dash-projects-wrap">
                 <table class="dash-projects">
@@ -119,7 +121,7 @@
             <p class="dash-footnote">Workers assigned to more than one project are counted once in each project.</p>
         </section>
 
-        <div class="feriiz-u-032">version : 3.7.191</div>
+        <div class="feriiz-u-032">version : 3.7.192</div>
     </main>
 
     <script>
@@ -148,6 +150,7 @@
             applied: { date: '', occupations: [] },
             query: '',
             matrixModel: null,
+            series: 'missing',        // the status on the chart: who is complete is in the headline
             chartEnd: null,           // the last day on the chart, its place in dates
             chartTips: []
         };
@@ -318,9 +321,9 @@
             return state.dates.slice(Math.max(0, state.chartEnd - count + 1), state.chartEnd + 1);
         }
 
-        // The top of the scale: a round number over the biggest day, in four steps.
+        // The top of the scale: a round number over the biggest day, in about five steps.
         function niceStep(max) {
-            var raw = Math.max(1, max / 4);
+            var raw = Math.max(1, max / 5);
             var ten = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10));
             return [1, 2, 2.5, 5, 10].map(function (m) { return m * ten; }).filter(function (s) { return s >= raw && s % 1 === 0; })[0] || 1;
         }
@@ -329,34 +332,60 @@
             if (!t.scheduled) return '<strong>' + longDate(date) + '</strong><span>' + (t.off ? 'Day off' : 'No attendance') + '</span>';
             return '<strong>' + longDate(date) + '</strong>' + SEGMENTS.map(function (key) {
                 var label = SEGMENT_LABELS[key];
-                return '<span><i class="dash-dot dash-dot--' + key + '"></i>' + label.charAt(0).toUpperCase() + label.slice(1) + '<b>' + fmt(t[key]) + '</b></span>';
+                return '<span' + (key === state.series ? ' class="is-on"' : '') + '><i class="dash-dot dash-dot--' + key + '"></i>' + label.charAt(0).toUpperCase() + label.slice(1) + '<b>' + fmt(t[key]) + '</b></span>';
             }).join('') + '<span class="dash-chart-tip-total">Scheduled<b>' + fmt(t.scheduled) + '</b></span>';
+        }
+
+        // The area: a straight line from day to day, down to zero. A day off breaks it, so it is not
+        // read as a day when no one was incomplete. A day is 100 wide, its point in the middle.
+        function areaSVG(values, top) {
+            var runs = [], run = null;
+            values.forEach(function (v, i) {
+                if (v === null) { run = null; return; }
+                if (!run) runs.push(run = []);
+                run.push((i * 100 + 50) + ' ' + (200 - v / top * 200).toFixed(1));
+            });
+            return '<defs><linearGradient id="dashAreaFill" x1="0" y1="0" x2="0" y2="200" gradientUnits="userSpaceOnUse">' +
+                '<stop offset="0" class="dash-area-top"/><stop offset="1" class="dash-area-bottom"/></linearGradient></defs>' +
+                runs.filter(function (r) { return r.length > 1; }).map(function (r) {
+                    var line = 'M' + r.join(' L');
+                    return '<path class="dash-area-fill" d="' + line + ' L' + r[r.length - 1].split(' ')[0] + ' 200 L' + r[0].split(' ')[0] + ' 200 Z"/>' +
+                        '<path class="dash-area-line" d="' + line + '"/>';
+                }).join('');
         }
 
         function renderChart(projects) {
             hideTip();
             var dates = chartDates();
             var tallies = dates.map(function (d) { return tallyDay(d, projects).total; });
-            var max = tallies.reduce(function (m, t) { return Math.max(m, t.scheduled); }, 0);
-            $('dashChart').hidden = !max;
-            if (!max) return;
+            var any = tallies.some(function (t) { return t.scheduled > 0; });
+            $('dashChart').hidden = !any;
+            $('dashSeries').hidden = !any;
+            if (!any) return;
+            var key = state.series;
+            $('dashChart').dataset.series = key;
+            $('dashSeries').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.series === key)); });
+
+            var values = tallies.map(function (t) { return t.scheduled ? t[key] : null; });
+            // Some room over the highest day, for the number over its point.
+            var max = Math.max(1, Math.max.apply(null, values)) * 1.12;
             var step = niceStep(max);
             var top = step * Math.ceil(max / step);
             var lines = '';
-            for (var v = 0; v <= top; v += step) lines += '<span style="bottom:' + (v / top * 100) + '%">' + fmt(v) + '</span>';
+            for (var v = 0; v <= top; v += step) lines += '<span style="bottom:' + (v / top * 100) + '%"><b>' + fmt(v) + '</b></span>';
             $('dashChartGrid').innerHTML = lines;
+            $('dashChartArea').setAttribute('viewBox', '0 0 ' + dates.length * 100 + ' 200');
+            $('dashChartArea').innerHTML = areaSVG(values, top);
 
             var focused = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.date : '';
             $('dashChartDays').innerHTML = dates.map(function (date, i) {
                 var t = tallies[i];
                 var d = parseISO(date);
                 var on = date === state.applied.date;
-                var label = longDate(date) + ': ' + (t.scheduled ? SEGMENTS.map(function (key) { return fmt(t[key]) + ' ' + SEGMENT_LABELS[key]; }).join(', ') : 'day off');
+                var label = longDate(date) + ': ' + (t.scheduled ? SEGMENTS.map(function (k) { return fmt(t[k]) + ' ' + SEGMENT_LABELS[k]; }).join(', ') : 'day off');
                 return '<button type="button" class="dash-chart-day" data-date="' + date + '" data-i="' + i + '" aria-pressed="' + on + '" aria-label="' + label + '">' +
                     '<span class="dash-chart-col">' + (t.scheduled
-                        ? SEGMENTS.slice().reverse().filter(function (key) { return t[key] > 0; }).map(function (key) {
-                            return '<span class="dash-chart-seg dash-seg--' + key + '" style="height:' + (t[key] / top * 100) + '%"></span>';
-                        }).join('')
+                        ? '<span class="dash-chart-point" style="height:' + (values[i] / top * 100) + '%"><b>' + fmt(values[i]) + '</b></span>'
                         : '<span class="dash-chart-off">Off</span>') + '</span>' +
                     '<span class="dash-chart-label">' + DAYS[d.getDay()].slice(0, 3) + '<b>' + d.getDate() + ' ' + MONTHS[d.getMonth()].slice(0, 3) + '</b></span>' +
                 '</button>';
@@ -385,6 +414,12 @@
         function hideTip() { $('dashChartTip').hidden = true; }
 
         function bindChart() {
+            $('dashSeries').addEventListener('click', function (e) {
+                var btn = e.target.closest('[data-series]');
+                if (!btn) return;
+                state.series = btn.dataset.series;
+                renderChart(visibleProjects());
+            });
             var days = $('dashChartDays');
             days.addEventListener('click', function (e) {
                 var btn = e.target.closest('.dash-chart-day');

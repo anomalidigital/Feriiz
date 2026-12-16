@@ -368,6 +368,7 @@
                             employeeCode: r.code, employeeName: r.name, date: r.date, amount: r.amount, note: '', at: at, by: 'Admin' });
         });
         store(KEY_ASSIGNED, assigned);
+        if (window.FeriizActivityLog) window.FeriizActivityLog.requests(ctx.project.code, t.name, p.rows, true);
         window.bootstrap.Modal.getInstance(modal).hide();
         var people = Object.keys(p.people).length;
         if (window.FeriizNotify) {
@@ -462,6 +463,10 @@
         var t = get(removeModal.querySelector('#removeTemplateSelect').value) || { name: 'Request' };
         var r = removable();
         if (!r.ids.length) return;
+        if (window.FeriizActivityLog) {
+            window.FeriizActivityLog.requests(removeCtx.project.code, t.name, assigned.filter(function (a) { return r.ids.indexOf(a.id) >= 0; })
+                .map(function (a) { return { code: a.employeeCode, name: a.employeeName, date: a.date, amount: a.amount }; }), false);
+        }
         removeAssignments(r.ids);
         window.bootstrap.Modal.getInstance(removeModal).hide();
         if (window.FeriizNotify) {

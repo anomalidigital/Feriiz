@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Feriiz - Activity Log</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.191">
+    <link rel="stylesheet" href="assets/css/style.css?v=3.7.191">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" defer></script>
+    <script src="assets/js/data.js?v=3.7.191" defer></script>
+    <script src="assets/js/app.js?v=3.7.191" defer></script>
+    <script src="assets/js/activity-log.js?v=3.7.191" defer></script>
+</head>
+
+<body data-page="project-activity-log">
+
+    <!-- Sidebar -->
+    <aside class="sidebar"></aside>
+
+    <!-- A project's Activity Log (meeting 15-12-2026): every change of a rate, an occupation or a
+         request such as Transport, newest first, with who made it. Everyone is in it, also who is
+         no longer active. Download gives what the filters show, as Excel or PDF. The lines come
+         from assets/js/activity-log.js. -->
+    <main class="main-content">
+        <div class="page-header flex-wrap">
+            <div>
+                <div class="breadcrumb feriiz-u-150">
+                    <a href="projects.html">Projects</a>
+                    <span>&gt;</span>
+                    <a href="project_employees.html" id="logProjectLink" data-project-name>Project</a>
+                    <span>&gt;</span>
+                    <span class="feriiz-u-057">Activity Log</span>
+                </div>
+                <h1 class="page-title">Activity Log</h1>
+            </div>
+            <div class="page-actions feriiz-u-065">
+                <div class="filter-wrap position-relative">
+                    <button class="btn btn-outline filter-toggle-btn" title="Filter" aria-label="Filter activity log">
+                        <i class="fa-solid fa-filter"></i>
+                    </button>
+                    <div class="filter-dropdown feriiz-u-015">
+                        <div class="feriiz-u-016">Filter Activity Log</div>
+                        <label for="logFrom">Date Range</label>
+                        <div class="feriiz-u-095">
+                            <input type="date" id="logFrom" class="input filter-date feriiz-u-004" aria-label="Changed from">
+                            <span class="feriiz-u-005">-</span>
+                            <input type="date" id="logTo" class="input filter-date feriiz-u-004" aria-label="Changed until">
+                        </div>
+                        <label for="logType">Type</label>
+                        <select class="input feriiz-u-017" id="logType"></select>
+                        <div class="feriiz-u-018">
+                            <button class="btn btn-outline filter-clear-btn feriiz-u-019">Clear</button>
+                            <button class="btn btn-primary filter-apply-btn feriiz-u-019">Apply</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="batch-update-action">
+                    <button class="btn btn-primary" type="button" id="logDownload" aria-haspopup="true" aria-expanded="false" aria-controls="logDownloadMenu">
+                        <i class="fa-solid fa-download" aria-hidden="true"></i> Download
+                    </button>
+                    <div class="batch-update-dropdown" id="logDownloadMenu">
+                        <button type="button" data-format="xlsx"><i class="fa-regular fa-file-excel" aria-hidden="true"></i> Excel</button>
+                        <button type="button" data-format="pdf"><i class="fa-regular fa-file-pdf" aria-hidden="true"></i> PDF</button>
+                    </div>
+                </div>
+                <div class="feriiz-u-020">
+                    <i class="fa-solid fa-magnifying-glass feriiz-u-067" aria-hidden="true"></i>
+                    <input type="search" id="logSearch" placeholder="Search employee" aria-label="Search employee" class="feriiz-u-068" autocomplete="off">
+                </div>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <div class="table-scroll">
+            <table class="data-table activity-log-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Date</th>
+                        <th scope="col">Employee</th>
+                        <th scope="col">Type</th>
+                        <th scope="col">From</th>
+                        <th scope="col">To</th>
+                        <th scope="col">Changed By</th>
+                    </tr>
+                </thead>
+                <tbody id="logRows" aria-busy="true"><tr><td colspan="6" class="closing-empty">Loading…</td></tr></tbody>
+            </table>
+            </div>
+            <div class="table-pager">
+                <div class="pagination-info" id="logInfo" role="status">Showing 0 results</div>
+                <nav id="logPager" aria-label="Activity log pages"></nav>
+            </div>
+        </div>
+
+        <div class="feriiz-u-032">version : 3.7.191</div>
+    </main>
+
+    <script>
+        (function () {
+            var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            var LIBS = {
+                xlsx: ['https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'],
+                pdf: ['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
+                      'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js']
+            };
+            var PER_PAGE = 20;
+            var state = { project: null, all: [], list: [], page: 1, type: '', from: '', to: '' };
+
+            function $(id) { return document.getElementById(id); }
+
+            function esc(v) {
+                return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            }
+
+            function two(n) { return String(n).padStart(2, '0'); }
+            function dayISO(at) { var d = new Date(at); return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()); }
+            function dayText(at) { var d = new Date(at); return two(d.getDate()) + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear(); }
+            function timeText(at) { var d = new Date(at); return two(d.getHours()) + ':' + two(d.getMinutes()); }
+
+            // Under the type: which rate, or the days a request is for.
+            function detail(r) { return r.kind === 'rate' ? r.what : r.note || ''; }
+
+            function rowHTML(r) {
+                return '<tr>' +
+                    '<td>' + dayText(r.at) + '<small>' + timeText(r.at) + '</small></td>' +
+                    '<td><span class="activity-log-name">' + esc(r.name) + '</span>' +
+                        (r.inactive ? ' <span class="activity-log-off">Inactive</span>' : '') + '<small>' + esc(r.code) + '</small></td>' +
+                    '<td>' + esc(r.type) + (detail(r) ? '<small>' + esc(detail(r)) + '</small>' : '') + '</td>' +
+                    '<td>' + esc(r.from || '-') + '</td>' +
+                    '<td class="activity-log-to">' + esc(r.to || '-') + '</td>' +
+                    '<td>' + esc(r.by) + '<small>' + esc(r.role) + '</small></td>' +
+                '</tr>';
+            }
+
+            function renderPage() {
+                var start = (state.page - 1) * PER_PAGE;
+                var rows = state.list.slice(start, start + PER_PAGE);
+                var body = $('logRows');
+                body.removeAttribute('aria-busy');
+                body.innerHTML = rows.length ? rows.map(rowHTML).join('')
+                    : '<tr><td colspan="6" class="closing-empty">' + (state.all.length ? 'Nothing matches your search or filter.'
+                        : 'No changes yet. A changed rate, occupation or transport shows here.') + '</td></tr>';
+                $('logInfo').textContent = rows.length
+                    ? 'Showing ' + (start + 1) + ' - ' + (start + rows.length) + ' of ' + state.list.length + ' results' : 'Showing 0 results';
+                FeriizPager.render($('logPager'), state.page, Math.ceil(state.list.length / PER_PAGE) || 1, function (n) {
+                    state.page = n;
+                    renderPage();
+                });
+                $('logDownload').disabled = !state.list.length;
+            }
+
+            function applyFilter() {
+                var q = $('logSearch').value.trim().toLowerCase();
+                state.list = state.all.filter(function (r) {
+                    var day = dayISO(r.at);
+                    return (!state.type || r.type === state.type) && (!state.from || day >= state.from) && (!state.to || day <= state.to) &&
+                        (!q || (r.name + ' ' + r.code).toLowerCase().indexOf(q) >= 0);
+                });
+                state.page = 1;
+                renderPage();
+            }
+
+            /* ---------- Download: what the filters show, every page ---------- */
+            var HEAD = ['Date', 'Time', 'Code', 'Employee', 'Status', 'Type', 'Detail', 'From', 'To', 'Changed By'];
+
+            function line(r) {
+                return [dayText(r.at), timeText(r.at), r.code, r.name, r.inactive ? 'Inactive' : 'Active', r.type, detail(r),
+                        r.from || '-', r.to || '-', r.by + ' (' + r.role + ')'];
+            }
+
+            function loadScript(src) {
+                return new Promise(function (resolve, reject) {
+                    if (document.querySelector('script[src="' + src + '"][data-ready]')) { resolve(); return; }
+                    var s = document.createElement('script');
+                    s.src = src;
+                    s.onload = function () { s.dataset.ready = '1'; resolve(); };
+                    s.onerror = function () { s.remove(); reject(new Error(src)); };
+                    document.head.appendChild(s);
+                });
+            }
+
+            function toExcel(rows, name) {
+                var ws = window.XLSX.utils.aoa_to_sheet([HEAD].concat(rows));
+                ws['!cols'] = [12, 7, 18, 24, 9, 14, 34, 20, 20, 26].map(function (w) { return { wch: w }; });
+                var wb = window.XLSX.utils.book_new();
+                window.XLSX.utils.book_append_sheet(wb, ws, 'Activity Log');
+                window.XLSX.writeFile(wb, name + '.xlsx');
+            }
+
+            function toPDF(rows, name) {
+                var doc = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+                var period = state.from || state.to ? (state.from ? dayText(state.from + 'T00:00') : 'Start') + ' - ' + (state.to ? dayText(state.to + 'T00:00') : 'Today') : 'All dates';
+                doc.setFont('helvetica', 'bold').setFontSize(14).text('Activity Log', 10, 14);
+                doc.setFont('helvetica', 'normal').setFontSize(9).text(state.project.name + '  |  ' + period + (state.type ? '  |  ' + state.type : ''), 10, 20);
+                doc.autoTable({
+                    head: [HEAD], body: rows, startY: 25, margin: { left: 10, right: 10, bottom: 14 }, theme: 'grid',
+                    styles: { fontSize: 8, cellPadding: 1.8, lineColor: [203, 213, 225], lineWidth: 0.15, textColor: [30, 41, 59] },
+                    headStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: 'bold' },
+                    didDrawPage: function () {
+                        doc.setFontSize(8).text('Page ' + doc.internal.getNumberOfPages(), 287, 204, { align: 'right' });
+                    }
+                });
+                doc.save(name + '.pdf');
+            }
+
+            function closeMenu() {
+                $('logDownloadMenu').classList.remove('show');
+                $('logDownload').setAttribute('aria-expanded', 'false');
+            }
+
+            function download(format) {
+                closeMenu();
+                var btn = $('logDownload');
+                if (!state.list.length || btn.classList.contains('is-loading')) return;
+                var label = btn.innerHTML;
+                var name = 'activity-log-' + state.project.code + '-' + dayISO(new Date());
+                btn.classList.add('is-loading');
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Downloading...';
+                LIBS[format].reduce(function (p, src) { return p.then(function () { return loadScript(src); }); }, Promise.resolve()).then(function () {
+                    (format === 'xlsx' ? toExcel : toPDF)(state.list.map(line), name);
+                    if (window.FeriizNotify) FeriizNotify.success(state.list.length + (state.list.length === 1 ? ' change' : ' changes') + ' in ' + name + '.' + format + '.', 'Downloaded');
+                }).catch(function () {
+                    if (window.FeriizNotify) FeriizNotify.error('The file could not be made. Check the internet connection and try again.', 'Download failed');
+                }).then(function () {
+                    btn.innerHTML = label;
+                    btn.classList.remove('is-loading');
+                    btn.disabled = !state.list.length;
+                });
+            }
+
+            document.addEventListener('DOMContentLoaded', function () {
+                if (!window.FERIIZ_DATA) return;
+                var code = new URLSearchParams(location.search).get('project');
+                window.FERIIZ_DATA.ready.then(function (data) {
+                    state.project = (code && data.findProjectByCode(code)) || data.projects[0];
+                    if (!state.project) return;
+                    var link = $('logProjectLink');
+                    link.textContent = state.project.name;
+                    link.href = 'project_employees.html?project=' + encodeURIComponent(state.project.code);
+                    document.title = 'Feriiz - ' + state.project.name + ' - Activity Log';
+                    state.all = window.FeriizActivityLog.linesOf(state.project);
+                    var types = ['Rate', 'Occupation', 'Transport'];
+                    state.all.forEach(function (r) { if (types.indexOf(r.type) < 0) types.push(r.type); });
+                    $('logType').innerHTML = '<option value="">All Types</option>' + types.map(function (t) {
+                        return '<option value="' + esc(t) + '">' + esc(t) + '</option>';
+                    }).join('');
+                    applyFilter();
+                });
+
+                // The list changes only on Apply, as with every other filter; the search at once.
+                document.querySelector('.filter-apply-btn').addEventListener('click', function () {
+                    var from = $('logFrom').value, to = $('logTo').value;
+                    if (from && to && to < from) { $('logFrom').value = to; $('logTo').value = from; }
+                    state.from = $('logFrom').value;
+                    state.to = $('logTo').value;
+                    state.type = $('logType').value;
+                    applyFilter();
+                });
+                document.querySelector('.filter-clear-btn').addEventListener('click', function () {
+                    $('logFrom').value = $('logTo').value = $('logType').value = '';
+                    state.from = state.to = state.type = '';
+                    applyFilter();
+                });
+                $('logSearch').addEventListener('input', applyFilter);
+
+                $('logDownload').addEventListener('click', function () {
+                    var open = $('logDownloadMenu').classList.toggle('show');
+                    this.setAttribute('aria-expanded', String(open));
+                });
+                $('logDownloadMenu').addEventListener('click', function (e) {
+                    var btn = e.target.closest('[data-format]');
+                    if (btn) download(btn.dataset.format);
+                });
+                document.addEventListener('click', function (e) { if (!e.target.closest('.batch-update-action')) closeMenu(); });
+                document.addEventListener('keydown', function (e) {
+                    if (e.key !== 'Escape' || !$('logDownloadMenu').classList.contains('show')) return;
+                    closeMenu();
+                    $('logDownload').focus();
+                });
+            });
+        })();
+    </script>
+</body>
+
+</html>

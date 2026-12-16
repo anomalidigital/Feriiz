@@ -7,11 +7,11 @@
     <title>Feriiz - Dashboard</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.190">
-    <link rel="stylesheet" href="assets/css/style.css?v=3.7.190">
+    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.191">
+    <link rel="stylesheet" href="assets/css/style.css?v=3.7.191">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" defer></script>
-    <script src="assets/js/data.js?v=3.7.190" defer></script>
-    <script src="assets/js/app.js?v=3.7.190" defer></script>
+    <script src="assets/js/data.js?v=3.7.191" defer></script>
+    <script src="assets/js/app.js?v=3.7.191" defer></script>
 </head>
 
 <body data-page="dashboard">
@@ -69,11 +69,13 @@
                 <p class="dash-rate" id="dashRate"></p>
             </div>
 
-            <div class="dash-bar dash-bar--total" id="dashTotalBar" role="img" aria-label="Attendance breakdown">
-                <span class="dash-seg dash-seg--complete"></span>
-                <span class="dash-seg dash-seg--missing"></span>
-                <span class="dash-seg dash-seg--leave"></span>
-                <span class="dash-seg dash-seg--absent"></span>
+            <!-- Attendance as a chart (meeting 15-12-2026; one bar of the selected day before): a
+                 column per day, so the admin sees how it goes; a click on a day shows that day here
+                 and in the projects below. Two weeks, one on a phone. -->
+            <div class="dash-chart" id="dashChart">
+                <div class="dash-chart-grid" id="dashChartGrid" aria-hidden="true"></div>
+                <div class="dash-chart-days" id="dashChartDays" role="group" aria-label="Attendance per day. Pick a day to see its projects."></div>
+                <div class="dash-chart-tip" id="dashChartTip" aria-hidden="true" hidden></div>
             </div>
 
             <ul class="dash-legend" id="dashLegend">
@@ -117,7 +119,7 @@
             <p class="dash-footnote">Workers assigned to more than one project are counted once in each project.</p>
         </section>
 
-        <div class="feriiz-u-032">version : 3.7.190</div>
+        <div class="feriiz-u-032">version : 3.7.191</div>
     </main>
 
     <script>
@@ -145,7 +147,9 @@
             defaultDate: '',
             applied: { date: '', occupations: [] },
             query: '',
-            matrixModel: null
+            matrixModel: null,
+            chartEnd: null,           // the last day on the chart, its place in dates
+            chartTips: []
         };
 
         /* ---------- helpers ---------- */
@@ -291,13 +295,108 @@
                 $('dashRate').textContent = percent(total.complete, total.scheduled) + '% complete';
             }
 
-            fillBar($('dashTotalBar'), total);
+            renderChart(projects);
             SEGMENTS.forEach(function (key) {
                 var node = document.querySelector('[data-count="' + key + '"]');
                 if (node) node.textContent = fmt(total[key]);
             });
 
             renderProjectRows(projects, result.byProject);
+        }
+
+        /* ---------- attendance per day ---------- */
+        // The days the chart shows: they stay while the selected day is among them, else they move
+        // just far enough to have it.
+        function chartDates() {
+            var count = window.matchMedia('(max-width: 768px)').matches ? 7 : 14;
+            var last = state.dates.length - 1;
+            var at = Math.max(0, state.dates.indexOf(state.applied.date));
+            var end = state.chartEnd == null ? last : state.chartEnd;
+            if (at > end) end = at;
+            if (at < end - count + 1) end = at + count - 1;
+            state.chartEnd = Math.min(last, Math.max(end, count - 1));
+            return state.dates.slice(Math.max(0, state.chartEnd - count + 1), state.chartEnd + 1);
+        }
+
+        // The top of the scale: a round number over the biggest day, in four steps.
+        function niceStep(max) {
+            var raw = Math.max(1, max / 4);
+            var ten = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10));
+            return [1, 2, 2.5, 5, 10].map(function (m) { return m * ten; }).filter(function (s) { return s >= raw && s % 1 === 0; })[0] || 1;
+        }
+
+        function tipHTML(date, t) {
+            if (!t.scheduled) return '<strong>' + longDate(date) + '</strong><span>' + (t.off ? 'Day off' : 'No attendance') + '</span>';
+            return '<strong>' + longDate(date) + '</strong>' + SEGMENTS.map(function (key) {
+                var label = SEGMENT_LABELS[key];
+                return '<span><i class="dash-dot dash-dot--' + key + '"></i>' + label.charAt(0).toUpperCase() + label.slice(1) + '<b>' + fmt(t[key]) + '</b></span>';
+            }).join('') + '<span class="dash-chart-tip-total">Scheduled<b>' + fmt(t.scheduled) + '</b></span>';
+        }
+
+        function renderChart(projects) {
+            hideTip();
+            var dates = chartDates();
+            var tallies = dates.map(function (d) { return tallyDay(d, projects).total; });
+            var max = tallies.reduce(function (m, t) { return Math.max(m, t.scheduled); }, 0);
+            $('dashChart').hidden = !max;
+            if (!max) return;
+            var step = niceStep(max);
+            var top = step * Math.ceil(max / step);
+            var lines = '';
+            for (var v = 0; v <= top; v += step) lines += '<span style="bottom:' + (v / top * 100) + '%">' + fmt(v) + '</span>';
+            $('dashChartGrid').innerHTML = lines;
+
+            var focused = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.date : '';
+            $('dashChartDays').innerHTML = dates.map(function (date, i) {
+                var t = tallies[i];
+                var d = parseISO(date);
+                var on = date === state.applied.date;
+                var label = longDate(date) + ': ' + (t.scheduled ? SEGMENTS.map(function (key) { return fmt(t[key]) + ' ' + SEGMENT_LABELS[key]; }).join(', ') : 'day off');
+                return '<button type="button" class="dash-chart-day" data-date="' + date + '" data-i="' + i + '" aria-pressed="' + on + '" aria-label="' + label + '">' +
+                    '<span class="dash-chart-col">' + (t.scheduled
+                        ? SEGMENTS.slice().reverse().filter(function (key) { return t[key] > 0; }).map(function (key) {
+                            return '<span class="dash-chart-seg dash-seg--' + key + '" style="height:' + (t[key] / top * 100) + '%"></span>';
+                        }).join('')
+                        : '<span class="dash-chart-off">Off</span>') + '</span>' +
+                    '<span class="dash-chart-label">' + DAYS[d.getDay()].slice(0, 3) + '<b>' + d.getDate() + ' ' + MONTHS[d.getMonth()].slice(0, 3) + '</b></span>' +
+                '</button>';
+            }).join('');
+            if (focused) {
+                var again = $('dashChartDays').querySelector('[data-date="' + focused + '"]');
+                if (again) again.focus();
+            }
+            state.chartTips = dates.map(function (d, i) { return tipHTML(d, tallies[i]); });
+        }
+
+        function showTip(e) {
+            var btn = e.target.closest('.dash-chart-day');
+            // A phone has no hover: the legend has the picked day's numbers.
+            if (!btn || window.matchMedia('(hover: none)').matches) return;
+            var tip = $('dashChartTip');
+            tip.innerHTML = state.chartTips[btn.dataset.i];
+            tip.hidden = false;
+            var chart = $('dashChart');
+            var left = btn.getBoundingClientRect().left - chart.getBoundingClientRect().left;
+            // Beside the day, on its left when the right has no room.
+            var right = left + btn.offsetWidth + 8;
+            tip.style.left = (right + tip.offsetWidth <= chart.offsetWidth ? right : Math.max(0, left - tip.offsetWidth - 8)) + 'px';
+        }
+
+        function hideTip() { $('dashChartTip').hidden = true; }
+
+        function bindChart() {
+            var days = $('dashChartDays');
+            days.addEventListener('click', function (e) {
+                var btn = e.target.closest('.dash-chart-day');
+                if (!btn) return;
+                state.applied.date = btn.dataset.date;
+                render();
+            });
+            days.addEventListener('mouseover', showTip);
+            days.addEventListener('focusin', showTip);
+            days.addEventListener('mouseleave', hideTip);
+            days.addEventListener('focusout', hideTip);
+            window.matchMedia('(max-width: 768px)').addEventListener('change', function () { renderChart(visibleProjects()); });
         }
 
         function renderProjectRows(projects, byProject) {
@@ -556,6 +655,7 @@
             });
 
             $('dashExport').addEventListener('click', exportMatrix);
+            bindChart();
         }
 
         /* ---------- boot ---------- */

@@ -4367,6 +4367,34 @@ div.report-layout .report-table thead th.day-col.day-split-col {
     color: #6B7480;
 }
 
+/* Project > Activity Log (project_activity_log.html): what a line is about under its type, the
+   time under its date, as in the History */
+.activity-log-table td {
+    white-space: nowrap;
+}
+
+.activity-log-table td small {
+    display: block;
+    font-size: 12px;
+    font-weight: 400;
+    color: #6B7480;
+}
+
+.activity-log-name,
+.activity-log-to {
+    font-weight: 600;
+}
+
+.activity-log-off {
+    margin-left: 4px;
+    padding: 2px 8px;
+    border-radius: var(--feriiz-radius-pill);
+    background: #EEF1F5;
+    color: #4B5563;
+    font-size: 11px;
+    font-weight: 600;
+}
+
 /* Project > Occupation > History (occupation-history.js): the newest at the top */
 .occ-history-table td.occ-history-to {
     font-weight: 600;
@@ -4619,9 +4647,11 @@ div.report-layout .report-table tbody td.filtered-out-cell > * {
     --pt-sub: 5pt;       /* occupation under the name */
     --pt-total: 6.3pt;   /* footer TOTAL row, nine tenths of the figures (5pt before) */
     --pt-footer: 5pt;
-    --cell-pad-y: 0.4mm;
-    --cell-pad-x: 0.35mm;
-    --head-pad-x: 0.2mm;
+    /* Roomier rows since 16-12-2026 (meeting: "row width nya mau di tambah supaya lebih ada
+       space"); 0.4mm / 0.35mm before, and as much more in the tiers below. */
+    --cell-pad-y: 0.9mm;
+    --cell-pad-x: 0.55mm;
+    --head-pad-x: 0.35mm;
 
     --ink: #1e293b;
     --ink-strong: #0f172a;
@@ -4695,6 +4725,20 @@ div.report-layout .report-table tbody td.filtered-out-cell > * {
         line-height: 1.2;
         color: #475569;
     }
+}
+
+/* Show Original Hours: the machine's log in and log out, small under the day's figures, and what
+   they are under the table. */
+.print-original {
+    display: block;
+    margin-top: 0.4mm;
+    font-size: 0.72em;
+    color: var(--ink-muted);
+}
+
+.report-print-note {
+    font-size: var(--pt-subtitle) !important;
+    color: var(--ink-muted) !important;
 }
 
 /* The admin who printed it and the date, after the last table (13-11-2026). */
@@ -5131,9 +5175,9 @@ body[data-page="employee-report"] .report-print-footer {
         --pt-sub: 6.8pt;
         --pt-total: 8.5pt;
         --pt-footer: 7.5pt;
-        --cell-pad-y: 0.5mm;
-        --cell-pad-x: 0.55mm;
-        --head-pad-x: 0.3mm;
+        --cell-pad-y: 1.2mm;
+        --cell-pad-x: 0.9mm;
+        --head-pad-x: 0.6mm;
     }
 }
 
@@ -5152,9 +5196,9 @@ body[data-page="employee-report"] .report-print-footer {
         --pt-sub: 9pt;
         --pt-total: 11.7pt;
         --pt-footer: 9.5pt;
-        --cell-pad-y: 0.7mm;
-        --cell-pad-x: 0.8mm;
-        --head-pad-x: 0.45mm;
+        --cell-pad-y: 1.7mm;
+        --cell-pad-x: 1.3mm;
+        --head-pad-x: 0.9mm;
     }
 }
 
@@ -5173,55 +5217,56 @@ body[data-page="employee-report"] .report-print-footer {
         --pt-sub: 12.5pt;
         --pt-total: 16.2pt;
         --pt-footer: 13pt;
-        --cell-pad-y: 1mm;
-        --cell-pad-x: 1.1mm;
-        --head-pad-x: 0.6mm;
+        --cell-pad-y: 2.4mm;
+        --cell-pad-x: 1.8mm;
+        --head-pad-x: 1.2mm;
     }
 }
 
 /* ============================================
    PRINT OPTIONS (report_print.html, 06-11-2026; "Print preview" until 13-11-2026)
-   The Report's Print opens this tab: the sheet as one table, and in its toolbar since 16-11-2026
-   the dates, to leave a date, or only its Period or Overtime, out (a panel beside the paper from
+   The Report's Print opens this tab: the sheet as one table, and in its sidebar
+   the rate, the display and the dates, to leave a date, or only its Period or Overtime, out (a panel beside the paper from
    12-11-2026, with columns and occupations too). Only the paper reaches the printer.
    ============================================ */
-/* No sidebar here: the toolbar sits above the paper, not beside it (body is a flex row in the app). */
 body[data-page="print-preview"] {
-    display: block;
+    display: flex;
+    align-items: flex-start;
     margin: 0;
     background: #E8ECF1;
     color: var(--feriiz-text);
     font-family: 'Poppins', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
-.pp-toolbar {
+/* Every choice in one sidebar beside the paper (meeting 15-12-2026; a toolbar over it from
+   16-11-2026). It holds its place while the paper scrolls; its choices scroll inside it, the title
+   and the buttons stay. */
+.pp-side {
     position: sticky;
     top: 0;
-    z-index: 10;
+    flex: 0 0 296px;
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 16px;
-    padding: 8px 24px;
+    flex-direction: column;
+    height: 100vh;
     background: #fff;
-    border-bottom: 1px solid var(--feriiz-border-soft);
+    border-right: 1px solid var(--feriiz-border-soft);
 }
 
 .pp-title {
-    flex: 0 1 auto;
-    min-width: 120px;
-    max-width: 240px;
+    padding: 24px 24px 16px;
+    border-bottom: 1px solid var(--feriiz-border-soft);
 }
 
 .pp-title h1 {
-    margin: 0;
-    font-size: 16px;
+    margin: 0 0 4px;
+    font-size: 18px;
     font-weight: 600;
 }
 
 .pp-title p {
     margin: 0;
     font-size: 12px;
+    line-height: 1.5;
     color: var(--feriiz-text-hint);
 }
 
@@ -5230,59 +5275,168 @@ body[data-page="print-preview"] {
     display: block;
 }
 
-.pp-actions {
+.pp-options {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0 24px;
+}
+
+.pp-options[hidden] {
+    display: none;
+}
+
+.pp-group {
+    min-width: 0;
+    margin: 0;
+    padding: 16px 0;
+    border: 0;
+    border-bottom: 1px solid var(--feriiz-border-soft);
+}
+
+.pp-group:last-child {
+    border-bottom: 0;
+}
+
+/* Floated, so it sits inside the group's padding like any other line. */
+.pp-group legend {
+    float: left;
+    width: 100%;
+    margin: 0 0 4px;
+    padding: 0;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.pp-choice {
+    clear: both;
     display: flex;
-    flex: 0 0 auto;
-    flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-start;
     gap: 8px;
-    margin-left: auto;
+    margin: 0;
+    padding: 6px 0;
+    font-size: 13px;
+    line-height: 20px;
+    cursor: pointer;
 }
 
-.pp-mode {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px;
-}
-
-.pp-mode {
-    padding-right: 8px;
-    border-right: 1px solid var(--feriiz-border-soft);
-}
-
-.pp-mode-label {
-    margin-right: 4px;
+.pp-choice small {
+    margin-left: 4px;
     font-size: 12px;
     color: var(--feriiz-text-hint);
 }
 
-/* Internal | Client: pressed = the print it makes. */
-.pp-day {
-    min-width: 40px;
-    height: 32px;
-    padding: 0 8px;
-    border: 1px solid var(--feriiz-border);
-    border-radius: 8px;
-    background: #fff;
-    color: var(--feriiz-text);
-    font: inherit;
-    font-size: 12px;
+.pp-choice input[name="original"] + span small {
+    display: block;
+    margin-left: 0;
+}
+
+.pp-side .form-check-input {
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+    margin: 2px 0 0;
     cursor: pointer;
 }
 
-.pp-day:hover {
-    border-color: var(--feriiz-primary);
+/* One answer of two, with the tick of the boxes under it (Baldy, 16-12-2026: "biar selaras pake
+   checklist"); round, so it still reads as one or the other. */
+.pp-side .form-check-input[type="radio"]:checked {
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e");
 }
 
-.pp-day[aria-pressed="true"] {
-    border-color: var(--feriiz-primary);
-    background: var(--feriiz-primary-soft);
-    color: var(--feriiz-primary-dark);
+/* A row per date: the date's own box, then its hours and its overtime. */
+.pp-dates-grid {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.pp-dates-grid th,
+.pp-dates-grid td {
+    padding: 0;
+    text-align: center;
+    vertical-align: middle;
+    font-weight: 400;
+}
+
+.pp-dates-grid tr > th:first-child {
+    text-align: left;
+}
+
+.pp-dates-grid thead th {
+    min-width: 56px;
+    padding-bottom: 4px;
+    font-size: 12px;
+    color: var(--feriiz-text-hint);
+}
+
+.pp-dates-grid thead th:first-child {
+    font-size: 13px;
     font-weight: 600;
+    color: var(--feriiz-text);
+}
+
+.pp-date {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0;
+    padding: 6px 0;
+    line-height: 20px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.pp-date small {
+    margin-left: 2px;
+    font-size: 12px;
+    color: var(--feriiz-text-hint);
+}
+
+/* The whole cell takes the click. */
+.pp-hit {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 32px;
+    margin: 0;
+    cursor: pointer;
+}
+
+.pp-side .pp-hit .form-check-input {
+    margin: 0;
+}
+
+.pp-hit.is-disabled,
+.pp-side .form-check-input:disabled {
+    cursor: default;
+}
+
+.pp-dates-grid .is-off .pp-date,
+.pp-dates-grid .is-off .pp-date small {
+    color: #98A2B3;
+}
+
+.pp-actions {
+    display: flex;
+    gap: 8px;
+    padding: 16px 24px;
+    border-top: 1px solid var(--feriiz-border-soft);
+}
+
+.pp-actions .btn {
+    justify-content: center;
+    white-space: nowrap;
+}
+
+.pp-actions #ppPrint {
+    flex: 1 1 auto;
 }
 
 .pp-stage {
+    flex: 1 1 0;
+    min-width: 0;
     padding: 24px;
 }
 
@@ -5292,142 +5446,25 @@ body[data-page="print-preview"] {
     overflow-x: auto;
 }
 
-/* What prints, in the toolbar between the title and the buttons, where the room was empty (Baldy,
-   16-11-2026: "navigasi atas kosong, jadi date nya taro sana aja"; above the paper in v3.7.129, a
-   panel beside it before): the dates going right as on the sheet, each date's own box under it
-   in its header, then its Period (daily) and its Overtime (hour). A long period scrolls sideways
-   under its row names. The toolbar stays in view, so the dates do too. */
-.pp-dates {
-    flex: 1 1 0;
-    min-width: 240px;
-    padding-left: 16px;
-    border-left: 1px solid var(--feriiz-border-soft);
-}
+/* A tablet or a phone: the choices above the paper, and all of it scrolls. */
+@media (max-width: 991.98px) {
+    body[data-page="print-preview"] {
+        display: block;
+    }
 
-.pp-dates-scroll {
-    overflow-x: auto;
-}
-
-.pp-dates-grid {
-    border-collapse: separate;   /* the row names keep their lines while the dates scroll */
-    border-spacing: 0;
-    font-size: 12px;
-}
-
-.pp-dates-grid th,
-.pp-dates-grid td {
-    min-width: 48px;
-    padding: 0 4px;
-    border-bottom: 1px solid #EEF1F5;
-    text-align: center;
-    vertical-align: middle;
-    white-space: nowrap;
-}
-
-.pp-dates-grid tbody tr:last-child > * {
-    border-bottom: 0;
-}
-
-/* Each date: the weekday over the day. */
-.pp-dates-grid thead th {
-    padding: 0 4px 4px;
-    border-bottom-color: #E4E7EC;
-    font-weight: 600;
-    line-height: 1.25;
-}
-
-.pp-date-dow {
-    display: block;
-    color: var(--feriiz-text-hint);
-    font-size: 10px;
-    font-weight: 400;
-}
-
-/* A date and its box, one click target: off, the whole date leaves the print. */
-.pp-date {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    margin: 0;
-    cursor: pointer;
-}
-
-.pp-date .form-check-input {
-    width: 14px;
-    height: 14px;
-    margin: 4px 0 0;
-}
-
-/* "Dates" and the row names stay on the left while a long period scrolls. */
-.pp-dates-grid tr > th:first-child {
-    position: sticky;
-    left: 0;
-    z-index: 1;
-    min-width: 0;
-    padding-right: 16px;
-    background: #fff;
-    text-align: left;
-}
-
-.pp-dates-grid tbody th {
-    font-weight: 400;
-}
-
-.pp-dates-grid thead th.pp-dates-title {
-    color: var(--feriiz-text-hint);
-    vertical-align: bottom;
-}
-
-/* The whole cell takes the click. */
-.pp-hit {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 22px;
-    margin: 0;
-    cursor: pointer;
-}
-
-.pp-hit .form-check-input {
-    flex: 0 0 auto;
-    width: 14px;
-    height: 14px;
-    margin: 0;
-}
-
-.pp-hit.is-disabled {
-    cursor: default;
-}
-
-/* A date left out: its column greyed, its Period and Overtime boxes off. */
-.pp-dates-grid .is-off {
-    background: #F8FAFC;
-    color: #98A2B3;
-}
-
-.pp-dates-grid .is-off .pp-date-dow {
-    color: inherit;
-}
-
-/* A narrower window: the dates go under the title and the buttons, across the toolbar, and the
-   toolbar scrolls away with the page (in view, it would hold too much of the screen). */
-@media (max-width: 1199.98px) {
-    .pp-toolbar {
+    .pp-side {
         position: static;
+        height: auto;
+        border-right: 0;
+        border-bottom: 1px solid var(--feriiz-border-soft);
     }
 
-    /* The buttons wrap to a second line rather than run off a phone's screen. */
-    .pp-actions {
-        flex: 0 1 auto;
+    .pp-options {
+        overflow: visible;
     }
 
-    .pp-dates {
-        order: 3;
-        flex: 1 1 100%;
-        min-width: 0;
-        padding: 8px 0 0;
-        border-left: 0;
-        border-top: 1px solid var(--feriiz-border-soft);
+    .pp-stage {
+        padding: 16px;
     }
 }
 
@@ -5481,9 +5518,9 @@ body[data-page="print-preview"] {
         --pt-sub: 6.8pt;
         --pt-total: 8.5pt;
         --pt-footer: 7.5pt;
-        --cell-pad-y: 0.5mm;
-        --cell-pad-x: 0.55mm;
-        --head-pad-x: 0.3mm;
+        --cell-pad-y: 1.2mm;
+        --cell-pad-x: 0.9mm;
+        --head-pad-x: 0.6mm;
     }
 
     /* One table on screen (screenTable); the wide and narrow fits are for paper. */
@@ -5518,9 +5555,12 @@ body[data-page="print-preview"] #ppSheet {
 
 
 @media print {
-    body[data-page="print-preview"] .pp-toolbar,
-    body[data-page="print-preview"] .pp-state,
-    body[data-page="print-preview"] .pp-dates {
+    body[data-page="print-preview"] {
+        display: block;
+    }
+
+    body[data-page="print-preview"] .pp-side,
+    body[data-page="print-preview"] .pp-state {
         display: none !important;
     }
 
@@ -6728,11 +6768,6 @@ body[data-page="print-preview"] #ppSheet {
     clip-path: inset(0 0 0 0);
 }
 
-.dash-bar--total {
-    height: 20px;
-    border-radius: 6px;
-}
-
 .dash-seg {
     flex: none;
     display: block;
@@ -6760,6 +6795,191 @@ body[data-page="print-preview"] #ppSheet {
     width: 8px;
     height: 8px;
     border-radius: 50%;
+}
+
+/* --- Attendance per day: a stacked column a day over a quiet scale --- */
+.dash-chart {
+    position: relative;
+    margin-top: 8px;
+    padding: 8px 0 0 48px;
+}
+
+.dash-chart[hidden] {
+    display: none;
+}
+
+.dash-chart-grid {
+    position: absolute;
+    top: 8px;
+    left: 0;
+    right: 0;
+    height: 200px;
+}
+
+.dash-chart-grid span {
+    position: absolute;
+    left: 0;
+    right: 0;
+    width: 40px;
+    transform: translateY(50%);
+    font-size: 12px;
+    line-height: 16px;
+    text-align: right;
+    color: var(--dash-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.dash-chart-grid span::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 48px;
+    width: 100vw;
+    border-top: 1px solid var(--dash-track);
+}
+
+/* the lines stop at the panel, not at their label */
+.dash-chart-grid {
+    overflow: hidden;
+    overflow: clip;
+    overflow-clip-margin: 10px;
+}
+
+.dash-chart-days {
+    position: relative;
+    display: flex;
+}
+
+/* The whole day takes the click, over its label too. */
+.dash-chart-day {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0 0 8px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+}
+
+.dash-chart-day:hover {
+    background: rgba(41, 117, 187, 0.06);
+}
+
+.dash-chart-day[aria-pressed="true"] {
+    background: rgba(41, 117, 187, 0.12);
+}
+
+.dash-chart-day:focus-visible {
+    outline: 2px solid var(--dash-present);
+    outline-offset: -2px;
+}
+
+.dash-chart-col {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    height: 200px;
+}
+
+.dash-chart-seg {
+    flex: none;
+    width: 24px;
+    max-width: 70%;
+    min-height: 3px;
+    border-top: 1px solid #fff;
+}
+
+.dash-chart-seg:first-child {
+    border-top: 0;
+    border-radius: 4px 4px 0 0;
+}
+
+.dash-chart-off {
+    padding-bottom: 8px;
+    font-size: 12px;
+    color: var(--dash-muted);
+}
+
+.dash-chart-label {
+    display: block;
+    margin-top: 8px;
+    font-size: 12px;
+    line-height: 1.35;
+    color: var(--dash-muted);
+}
+
+.dash-chart-label b {
+    display: block;
+    font-weight: 400;
+    color: var(--dash-text);
+    white-space: nowrap;
+}
+
+.dash-chart-day[aria-pressed="true"] .dash-chart-label b {
+    font-weight: 600;
+    color: var(--dash-ink);
+}
+
+.dash-chart-tip {
+    position: absolute;
+    top: 8px;
+    z-index: 5;
+    min-width: 200px;
+    padding: 12px;
+    border: 1px solid var(--dash-line);
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+    font-size: 12px;
+    color: var(--dash-text);
+    pointer-events: none;
+}
+
+.dash-chart-tip[hidden] {
+    display: none;
+}
+
+.dash-chart-tip strong {
+    display: block;
+    margin-bottom: 4px;
+    font-weight: 600;
+    color: var(--dash-ink);
+}
+
+.dash-chart-tip span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 2px 0;
+}
+
+.dash-chart-tip b {
+    margin-left: auto;
+    font-weight: 600;
+    color: var(--dash-ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.dash-chart-tip .dash-chart-tip-total {
+    margin-top: 4px;
+    padding-top: 6px;
+    border-top: 1px solid var(--dash-line);
+}
+
+@media (max-width: 768px) {
+    .dash-chart {
+        padding-left: 40px;
+    }
+
+    .dash-chart-grid span {
+        width: 34px;
+    }
+
+    .dash-chart-grid span::after {
+        left: 40px;
+    }
 }
 
 .dash-legend {

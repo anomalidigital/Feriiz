@@ -271,9 +271,18 @@
         return { work: def.work, ot: def.ot, daily: dailyFor(code, def.work) };
     }
 
+    // A day's log in and log out as the machine recorded them, before any Add Log, Overwrite Hours
+    // or import: the print's "Show Original Hours" (meeting 15-12-2026; Baldy: "waktu yang dari
+    // mesin nya, bener bener yang pertama").
+    function originalLogs(date, code) {
+        var first = dayState(code, date, null);
+        return [minuteOf(first.inTime), minuteOf(first.outTime)];
+    }
+
     // For the print: a day's Set Default (Client) and the admin who prints (named under the sheet).
     window.FeriizReport = {
         setDefaultFor: function (date, code) { return setDefaultFor(date, code); },
+        originalLogs: function (date, code) { return originalLogs(date, code); },
         account: function () { return currentAccount(); }
     };
 
@@ -2416,7 +2425,7 @@
                 Object.keys(rate).forEach(function (k) {
                     if (rate[k] === was[k]) return;
                     changedRate[k] = rate[k];
-                    plan.rateChanges.push({ name: emp.name, label: RATE_LABELS[k], from: was[k], to: rate[k] });
+                    plan.rateChanges.push({ code: emp.code, name: emp.name, label: RATE_LABELS[k], from: was[k], to: rate[k] });
                 });
                 if (Object.keys(changedRate).length) plan.rates.push({ code: emp.code, rate: changedRate });
             }
@@ -2436,6 +2445,11 @@
                 batch.cells[c.key] = { daily: c.daily, ot: c.ot, start: c.start, end: c.end, period: c.period };
             });
             stored.batches.push(batch);
+        }
+        if (window.FeriizActivityLog && projectContext) {
+            window.FeriizActivityLog.add(projectContext.code, plan.rateChanges.map(function (r) {
+                return { kind: 'rate', code: r.code, name: r.name, what: r.label, from: window.FeriizActivityLog.rupiah(r.from), to: window.FeriizActivityLog.rupiah(r.to) };
+            }));
         }
         plan.rates.forEach(function (r) {
             var merged = stored.rates[r.code] || {};

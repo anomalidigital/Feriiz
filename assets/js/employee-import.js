@@ -457,7 +457,11 @@
     function commit(p) {
         var data = window.FERIIZ_DATA;
         p.newOccupations.forEach(function (o) { if (data && data.addOccupation) data.addOccupation(o); });
-        p.updates.forEach(function (u) { applyRow(u.emp, u.v); });
+        p.updates.forEach(function (u) {
+            var before = window.FeriizActivityLog ? window.FeriizActivityLog.snapshot(u.emp) : null;
+            applyRow(u.emp, u.v);
+            if (before) window.FeriizActivityLog.employeeEdited(u.emp, before);
+        });
         var stamp = Date.now().toString(36).toUpperCase();
         var today = new Date().toISOString().slice(0, 10);
         var added = p.added.map(function (a, i) {

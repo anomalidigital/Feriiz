@@ -437,6 +437,7 @@ function feriizLogout() {
         'project-requests':          { main: 'projects-group', sub: 'requests' },
         'project-closing':           { main: 'projects-group', sub: 'closing' },
         'project-settings':          { main: 'projects-group', sub: 'settings' },
+        'project-activity-log':      { main: 'projects-group', sub: 'log' },
         'employee-attendance':       { main: 'employees' },
         'employee-projects':         { main: 'employees' },
         'employee-report':           { main: 'projects-group', sub: 'report' },
@@ -473,7 +474,8 @@ function feriizLogout() {
                     '</a>' +
                     '<div class="nav-submenu">' +
                         '<a href="project_employees.html' + projQuery + '"' + cls(cfg.sub === 'activity') + '>' +
-                            '<i class="fa-solid fa-clock"></i><span class="nav-label">Activity</span>' +
+                            // "Activity" until the meeting of 15-12-2026: the page lists the project's people.
+                            '<i class="fa-solid fa-user-group"></i><span class="nav-label">Users</span>' +
                         '</a>' +
                         '<a href="project_report.html' + projQuery + '"' + cls(cfg.sub === 'report') + '>' +
                             '<i class="fa-regular fa-file-lines"></i><span class="nav-label">Report</span>' +
@@ -490,6 +492,9 @@ function feriizLogout() {
                         // "Settings" until 24-11-2026, then "Work Hours".
                         '<a href="project_settings.html' + projQuery + '"' + cls(cfg.sub === 'settings') + '>' +
                             '<i class="fa-solid fa-briefcase"></i><span class="nav-label">Occupation</span>' +
+                        '</a>' +
+                        '<a href="project_activity_log.html' + projQuery + '"' + cls(cfg.sub === 'log') + '>' +
+                            '<i class="fa-solid fa-clock-rotate-left"></i><span class="nav-label">Activity Log</span>' +
                         '</a>' +
                     '</div>' +
                 '</div>' +

@@ -7,13 +7,14 @@
     <title>Feriiz - Occupation</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.190">
-    <link rel="stylesheet" href="assets/css/style.css?v=3.7.190">
+    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.191">
+    <link rel="stylesheet" href="assets/css/style.css?v=3.7.191">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" defer></script>
-    <script src="assets/js/data.js?v=3.7.190" defer></script>
-    <script src="assets/js/app.js?v=3.7.190" defer></script>
-    <script src="assets/js/occupation-assign.js?v=3.7.190" defer></script>
-    <script src="assets/js/occupation-history.js?v=3.7.190" defer></script>
+    <script src="assets/js/data.js?v=3.7.191" defer></script>
+    <script src="assets/js/app.js?v=3.7.191" defer></script>
+    <script src="assets/js/occupation-assign.js?v=3.7.191" defer></script>
+    <script src="assets/js/activity-log.js?v=3.7.191" defer></script>
+    <script src="assets/js/occupation-history.js?v=3.7.191" defer></script>
 </head>
 
 <!-- A project's Occupation page (Projects > a project > Occupation). "Settings" from 10-11-2026,
@@ -133,7 +134,7 @@
                 <span class="visually-hidden">Loading occupations…</span>
             </div>
         </section>
-        <div class="feriiz-u-032">version : 3.7.190</div>
+        <div class="feriiz-u-032">version : 3.7.191</div>
     </main>
 
     <!-- Batch Update > Set Hours, laid out as the Report's Add Log: the days' log in and log out,
@@ -1040,7 +1041,7 @@
                 });
                 window.FERIIZ_DATA.saveProjectSettings(project.code, { occupationOverrides: overrides });
                 project.occupationOverrides = overrides;
-                window.FeriizOccupationHistory.add(project, changes);
+                window.FeriizActivityLog.addOccupations(project, changes);
                 loadProjectOccupations();
                 renderTable();
                 var to = moves.length ? moves[0].to : '';
@@ -1209,7 +1210,7 @@
                     var n = names.reduce(function (sum, name) { return sum + peopleOf(name); }, 0);
                     $('manageOccAsk').textContent = andList(names) + (names.length === 1 ? ' still has ' : ' still have ') +
                         peopleText(n) + ' in this project, so ' + (names.length === 1 ? 'it stays' : 'they stay') +
-                        '. Take ' + (n === 1 ? 'that employee' : 'those employees') + ' off in Manage Employees on Activity first.';
+                        '. Take ' + (n === 1 ? 'that employee' : 'those employees') + ' off in Manage Employees on Users first.';
                 }
                 $('manageOccAsk').hidden = !on;
                 $('manageOccSelected').hidden = on;

@@ -1,7 +1,7 @@
 /* =============================================
    FERIIZ — Print Options (report_print.html, 06-11-2026)
    The Report's Print opens this tab with the sheet it would print (print-report.js,
-   FeriizPrintSheet), and the dates in its toolbar decide what prints. It was "Print preview" until
+   FeriizPrintSheet), and the choices in its sidebar decide what prints. It was "Print preview" until
    13-11-2026 (Baldy: "print konfigurasi kali ya namanya jangan print preview"), then "Print
    Configuration" until 16-11-2026 ("print opstions aja kali": configuration sounded like setting
    up the system, not choosing what this printout holds). The paper here
@@ -9,8 +9,14 @@
    and the sheet fits itself to them (print-report.js: a wide fit and a narrow fit), so the
    Landscape | Portrait of this page is gone ("ga perlu deh, kita kayanya jangan samain banget
    dengan yang di print").
-   - Dates, in the toolbar between the title and the buttons, going right as on the sheet (Baldy,
-     16-11-2026: "yang dates itu mungkin pindahin ke atas kali ya dan rapikan", then "navigasi atas
+   Everything to choose is in one sidebar beside the paper (meeting 15-12-2026: "semua menu pindah
+   menjadi sidebar", its whiteboard: Rate, Display, Show original hours); Reset went ("tombol reset
+   hilangin"). Rate and Display take one answer each, with the tick of the boxes beside them.
+   - Display: Hours prints a day's working hours and overtime, 8 and 2; Simplified its Daily, 1 for
+     a full working day, and overtime, as it was until then (Baldy, 16-12-2026). Show Original Hours
+     adds the machine's own log in and log out under each day. Neither changes a total or the pay.
+   - Dates, a row each under the choices since 15-12-2026. Before, in the toolbar over the paper,
+     going right as on the sheet (Baldy, 16-11-2026: "yang dates itu mungkin pindahin ke atas kali ya dan rapikan", then "navigasi atas
      kosong, jadi date nya taro sana aja"; a panel beside the paper before):
      each date whole, or only its Period (daily) or Overtime (hour) ("bisa hapus daily nya… atau
      overtime nya aja"). A date left out has no column; a field off prints empty under its header
@@ -39,7 +45,6 @@
     // What the page kept for each project until v3.7.130; removed from the browser on opening.
     var OLD_PREFS_KEY = 'feriiz_print_prefs_v1';
     var DAY_FULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-    var FIELDS = [['p', 'Period (daily)'], ['o', 'Overtime (hour)']];
     var job = null;
     var state = null;
     var pageTitle = document.title;
@@ -55,25 +60,19 @@
     // Report's newest data: its Data: Latest | System went on 13-11-2026 ("ga di minta deh kayanya
     // apus dulu").
     function freshState(mode) {
-        return { mode: mode, cut: {} };
+        return { mode: mode, hours: true, original: false, cut: {} };
     }
 
     // screen: the sheet draws its one table for this page (print-report.js screenTable); for
     // paper (screen false) the tables fitted to a wide and a narrow page.
     function view(forPaper) {
-        return { hidden: {}, cut: state.cut, client: state.mode === 'client', screen: !forPaper };
+        return { hidden: {}, cut: state.cut, client: state.mode === 'client', hours: state.hours, original: state.original, screen: !forPaper };
     }
 
-    /* ---------- the dates, in the toolbar ---------- */
-    function box(kind, attrs, st, label) {
-        return '<input type="checkbox" class="form-check-input" data-pp="' + kind + '"' + attrs + ' data-state="' + st + '"' +
-            (label ? ' aria-label="' + esc(label) + '"' : '') + '>';
-    }
-
-    // A box filling its cell, so the whole cell takes the click.
-    function cellBox(kind, attrs, st, label, disabled) {
-        return '<label class="pp-hit' + (disabled ? ' is-disabled' : '') + '">' +
-            box(kind, attrs + (disabled ? ' disabled' : ''), st, label) + '</label>';
+    /* ---------- the dates ---------- */
+    function box(kind, attrs, on, label, disabled) {
+        return '<label class="pp-hit' + (disabled ? ' is-disabled' : '') + '"><input type="checkbox" class="form-check-input" data-pp="' + kind + '"' + attrs +
+            (on ? ' checked' : '') + (disabled ? ' disabled' : '') + ' aria-label="' + esc(label) + '"></label>';
     }
 
     function fieldOn(f, date) { return !state.cut[f + ':' + date]; }
@@ -83,44 +82,28 @@
     // "03 Nov" of "03 Nov 2026": the year is in the period under the title.
     function shortLabel(d) { return String(d.label).replace(/\s+\d{4}$/, ''); }
 
-    /* The dates going right, as on the sheet. A date's own box is in its header, under the date
-       (Baldy, 16-11-2026, of a "Date" row under "Dates": "gausah aja ada date nya"): off, the whole
-       date goes, its column too ("aku kira… ketika di un checklist itu bakal mengapus hari nya").
-       Under it its Period (daily) and Overtime (hour) only empty their own cells, the column stays
-       (the meeting of 10-11: a Sunday printed empty under its date); with the date off they show
-       empty and cannot be ticked. No "All dates" box (13-11-2026: "gausah ada all days"). */
+    /* A row per date. Its own box off, the whole date goes, its column too ("aku kira… ketika di un
+       checklist itu bakal mengapus hari nya"). Its hours and its overtime only empty their own cells,
+       the column stays (the meeting of 10-11: a Sunday printed empty under its date); with the date
+       off they show empty and cannot be ticked. No "All dates" box (13-11-2026: "gausah ada all
+       days"). */
     function datesTable() {
-        var head = '', fields = { p: '', o: '' };
-        job.dates.forEach(function (d) {
-            var on = dayOn(d.date);
-            var cls = on ? '' : ' class="is-off"';
-            var key = ' data-key="' + esc(d.date) + '"';
-            head += '<th scope="col"' + cls + '><label class="pp-date">' +
-                (d.dow >= 0 ? '<span class="pp-date-dow">' + DAY_FULL[d.dow] + '</span>' : '') +
-                '<span class="pp-date-day">' + esc(shortLabel(d)) + '</span>' +
-                box('date', key, on ? 'all' : 'none', d.label + ', the whole date') + '</label></th>';
-            FIELDS.forEach(function (f) {
-                fields[f[0]] += '<td' + cls + '>' + cellBox('cell', key + ' data-field="' + f[0] + '"',
-                    on && fieldOn(f[0], d.date) ? 'all' : 'none', f[1] + ', ' + d.label, !on) + '</td>';
-            });
-        });
+        var fields = [['p', state.hours ? 'Work' : 'Period'], ['o', 'Overtime']];
         return '<table class="pp-dates-grid">' +
-            '<thead><tr><th scope="col" class="pp-dates-title">Dates</th>' + head + '</tr></thead>' +
-            '<tbody>' + FIELDS.map(function (f) { return '<tr><th scope="row">' + f[1] + '</th>' + fields[f[0]] + '</tr>'; }).join('') +
-            '</tbody></table>';
+            '<thead><tr><th scope="col">Dates</th>' + fields.map(function (f) { return '<th scope="col">' + f[1] + '</th>'; }).join('') + '</tr></thead>' +
+            '<tbody>' + job.dates.map(function (d) {
+                var on = dayOn(d.date);
+                var key = ' data-key="' + esc(d.date) + '"';
+                return '<tr' + (on ? '' : ' class="is-off"') + '><th scope="row"><label class="pp-date">' +
+                    '<input type="checkbox" class="form-check-input" data-pp="date"' + key + (on ? ' checked' : '') + '>' +
+                    '<span>' + esc(shortLabel(d)) + (d.dow >= 0 ? ' <small>' + DAY_FULL[d.dow] + '</small>' : '') + '</span></label></th>' +
+                    fields.map(function (f) {
+                        return '<td>' + box('cell', key + ' data-field="' + f[0] + '"', on && fieldOn(f[0], d.date), f[1] + ', ' + d.label, !on) + '</td>';
+                    }).join('') + '</tr>';
+            }).join('') + '</tbody></table>';
     }
 
-    // Drawn again on each change; a long period stays where it was scrolled to.
-    function renderDates() {
-        var strip = $('ppDates');
-        var scroll = strip.querySelector('.pp-dates-scroll');
-        var left = scroll ? scroll.scrollLeft : 0;
-        strip.innerHTML = '<div class="pp-dates-scroll">' + datesTable() + '</div>';
-        strip.querySelectorAll('input[data-state]').forEach(function (input) {
-            input.checked = input.dataset.state === 'all';
-        });
-        strip.querySelector('.pp-dates-scroll').scrollLeft = left;
-    }
+    function renderDates() { $('ppDates').innerHTML = datesTable(); }
 
     /* ---------- changes from the dates ---------- */
     function setCut(key, on) { if (on) delete state.cut[key]; else state.cut[key] = true; }
@@ -141,12 +124,6 @@
     }
 
     /* ---------- the page ---------- */
-    function renderMode() {
-        $('ppMode').querySelectorAll('button[data-mode]').forEach(function (btn) {
-            btn.setAttribute('aria-pressed', String(btn.dataset.mode === state.mode));
-        });
-    }
-
     // The table on screen fills the paper; when the paper is wider than the table needs, its type
     // grows with it, at most 1.6 times (Baldy, 19-11-2026: "kecil banget masalah nya buat fild fild
     // nya yang dia harusnya bisa besar karna coloms nya besar"). Figures at 1 fill their columns at
@@ -171,17 +148,17 @@
         window.FeriizPrintSheet.pageBoxes(job, view(), 'feriiz-preview');
         fitScreen();
         renderDates();
-        renderMode();
     }
 
-    // Another mode keeps the dates as they are: they say what prints, whichever the data.
-    function onModeClick(e) {
-        var btn = e.target.closest('button[data-mode]');
-        if (!btn || btn.dataset.mode === state.mode) return;
-        state.mode = btn.dataset.mode;
+    // Rate, Display and Show Original Hours. The dates stay as they are: they say what prints,
+    // whichever the data.
+    function onOptionChange(e) {
+        if (e.target.dataset.pp) { onDatesChange(e); return; }
+        if (e.target.name === 'rate') state.mode = e.target.value;
+        else if (e.target.name === 'display') state.hours = e.target.value === 'hours';
+        else if (e.target.name === 'original') state.original = e.target.checked;
+        else return;
         render();
-        var again = $('ppMode').querySelector('button[data-mode="' + state.mode + '"]');
-        if (again) again.focus();
     }
 
     // Back to the Report: the tab was opened by it, so it can close; opened on its own, it goes there.
@@ -194,7 +171,7 @@
 
     function fail(message) {
         $('ppState').textContent = message;
-        ['ppMode', 'ppReset', 'ppPrint'].forEach(function (id) { $(id).hidden = true; });
+        $('ppPrint').hidden = true;
     }
 
     function init() {
@@ -219,15 +196,12 @@
         state = freshState('internal');
         render();
         $('ppState').hidden = true;
-        $('ppDates').hidden = false;
+        $('ppOptions').hidden = false;
         $('ppPaper').hidden = false;
 
-        $('ppDates').addEventListener('change', onDatesChange);
-        $('ppMode').addEventListener('click', onModeClick);
-        $('ppReset').addEventListener('click', function () {
-            state = freshState(state.mode);
-            render();
-        });
+        $('ppOptions').reset();   // a reloaded tab may keep the last ticks; the sheet starts fresh
+        $('ppOptions').addEventListener('change', onOptionChange);
+        $('ppOptions').addEventListener('submit', function (e) { e.preventDefault(); });
         $('ppPrint').addEventListener('click', function () { window.print(); });
         // On print: the sheet fitted to the paper (its tables measured now, with Poppins in), the
         // file named after the sheet as the Report's print did, the top of each page saying when it

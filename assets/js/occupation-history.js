@@ -8,9 +8,9 @@
    Changes from before 15-12-2026 were not kept.
      open      GET /projects/{code}/occupation-history?search={text}&limit=20
      the lines are written by the server with PUT .../occupations/{occ}/employees
-   Kept in the project's settings as occupationHistory [{ code, from, to, at, by, role }], oldest first.
+   Kept in the project's settings as occupationHistory [{ code, from, to, at, by, role }], oldest
+   first. The same lines as the occupations in the project's Activity Log (activity-log.js).
 
-   FeriizOccupationHistory.add(project, [{ code, from, to }])
    FeriizOccupationHistory.open(project)
    ============================================= */
 (function () {
@@ -31,24 +31,6 @@
     function two(n) { return String(n).padStart(2, '0'); }
 
     function $(id) { return document.getElementById(id); }
-
-    // Who is signed in, as the Report's History names them.
-    function account() {
-        var user = {};
-        try { user = JSON.parse(localStorage.getItem('feriiz_user') || '{}') || {}; } catch (e) { /* no session */ }
-        return { name: user.name || 'Baldyas Satrio', role: user.role || 'Admin' };
-    }
-
-    function add(project, changes) {
-        if (!project || !changes.length) return;
-        var who = account();
-        var at = new Date().toISOString();
-        window.FERIIZ_DATA.saveProjectSettings(project.code, {
-            occupationHistory: (project.occupationHistory || []).concat(changes.map(function (c) {
-                return { code: c.code, from: c.from, to: c.to, at: at, by: who.name, role: who.role };
-            }))
-        });
-    }
 
     function build() {
         var el = document.createElement('div');
@@ -125,12 +107,9 @@
         if (!project) return;
         if (!modal) modal = build();
         opener = $('occHistoryBtn');
-        var names = {};
-        window.FERIIZ_DATA.employees.forEach(function (e) { names[e.code] = e.name; });
-        rows = (project.occupationHistory || []).map(function (r) {
-            var name = names[r.code] || r.code;
-            return Object.assign({ name: name, search: [name, r.code, r.from, r.to].join(' ').toLowerCase() }, r);
-        }).reverse();
+        rows = window.FeriizActivityLog.linesOf(project).filter(function (r) { return r.kind === 'occupation'; }).map(function (r) {
+            return Object.assign(r, { search: [r.name, r.code, r.from, r.to].join(' ').toLowerCase() });
+        });
         shown = PAGE;
         $('occHistoryContext').textContent = project.name;
         $('occHistorySearch').value = '';
@@ -138,5 +117,5 @@
         window.bootstrap.Modal.getOrCreateInstance(modal).show();
     }
 
-    window.FeriizOccupationHistory = { add: add, open: open };
+    window.FeriizOccupationHistory = { open: open };
 })();

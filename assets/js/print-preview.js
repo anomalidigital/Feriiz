@@ -11,10 +11,11 @@
    dengan yang di print").
    Everything to choose is in one sidebar beside the paper (meeting 15-12-2026: "semua menu pindah
    menjadi sidebar", its whiteboard: Rate, Display, Show original hours); Reset went ("tombol reset
-   hilangin"). Rate and Display take one answer each, with the tick of the boxes beside them.
+   hilangin"). Rate and Display take one answer each, drawn as the tick boxes beside them.
    - Display: Hours prints a day's working hours and overtime, 8 and 2; Simplified its Daily, 1 for
      a full working day, and overtime, as it was until then (Baldy, 16-12-2026). Show Original Hours
-     adds the machine's own log in and log out under each day. Neither changes a total or the pay.
+     counts every day as the machine recorded it, before any Add Log or Overwrite Hours, totals and pay
+     with it; only for Internal, as Client has the Set Default on every day.
    - Dates, a row each under the choices since 15-12-2026. Before, in the toolbar over the paper,
      going right as on the sheet (Baldy, 16-11-2026: "yang dates itu mungkin pindahin ke atas kali ya dan rapikan", then "navigasi atas
      kosong, jadi date nya taro sana aja"; a panel beside the paper before):
@@ -154,7 +155,12 @@
     // whichever the data.
     function onOptionChange(e) {
         if (e.target.dataset.pp) { onDatesChange(e); return; }
-        if (e.target.name === 'rate') state.mode = e.target.value;
+        if (e.target.name === 'rate') {
+            state.mode = e.target.value;
+            var original = $('ppOptions').elements.original;
+            original.disabled = state.mode === 'client';
+            if (original.disabled) original.checked = state.original = false;
+        }
         else if (e.target.name === 'display') state.hours = e.target.value === 'hours';
         else if (e.target.name === 'original') state.original = e.target.checked;
         else return;
@@ -199,7 +205,8 @@
         $('ppOptions').hidden = false;
         $('ppPaper').hidden = false;
 
-        $('ppOptions').reset();   // a reloaded tab may keep the last ticks; the sheet starts fresh
+        $('ppOptions').reset();
+        $('ppOptions').elements.original.disabled = false;   // a reloaded tab may keep the last ticks; the sheet starts fresh
         $('ppOptions').addEventListener('change', onOptionChange);
         $('ppOptions').addEventListener('submit', function (e) { e.preventDefault(); });
         $('ppPrint').addEventListener('click', function () { window.print(); });

@@ -3,7 +3,7 @@
 
     var printButton = null;
     var originalTitle = '';
-    var JOB_VERSION = 3;   // 16-12-2026: a day keeps its hours (h) and the machine's logs (o) too
+    var JOB_VERSION = 4;   // 16-12-2026: a day keeps its hours (h) and the machine's day (o) too
 
     function isElementVisible(el) {
         if (!el || el.hidden || el.classList.contains('day-col-hidden')) return false;
@@ -185,7 +185,7 @@
     }
 
     // One person's day as the Report has it: d = the Daily (0, 0.5 or 1), h = its working hours, ot =
-    // overtime hours, o = [in, out] as the machine recorded them, before any change,
+    // overtime hours, o = [hours, overtime, Daily, off] of the machine's own logs, before any change,
     // w = came in (Jumlah Orang Per Hari counts it), req = the requests given that day (Uang Makan…) for their
     // columns, r = the name of an accepted request on a day off work, off = a day off, and for a
     // day with data s = [hours, overtime, Daily] of the client print's Set Default: the person's
@@ -212,14 +212,14 @@
             e.h = Number(dayTd.dataset.work) || 0;
             e.ot = Number(dayTd.dataset.otTotal) || 0;
             e.w = e.d > 0;
-            var logs = window.FeriizReport && window.FeriizReport.originalLogs
-                ? window.FeriizReport.originalLogs(date, tr.dataset.employeeCode) : null;
-            if (logs && (logs[0] || logs[1])) e.o = logs;
             var def = (e.d > 0 || e.ot > 0) && window.FeriizReport && window.FeriizReport.setDefaultFor
                 ? window.FeriizReport.setDefaultFor(date, tr.dataset.employeeCode) : null;
             if (def) e.s = [def.work, def.ot, def.daily];
         }
         if (!e.off && dayTd.dataset.request) e.r = dayTd.dataset.request;
+        var first = window.FeriizReport && window.FeriizReport.originalDay
+            ? window.FeriizReport.originalDay(date, tr.dataset.employeeCode) : null;
+        if (first) e.o = [first.work, first.ot, first.daily, first.off];
         return e;
     }
 
@@ -298,8 +298,9 @@
        out, client: the client print, where every day with data prints and counts the Set Default
        of the person's occupation (meeting 05-11-2026, 0:05:07: "ketika udah di print… semuanya
        itu harus 8 per 2"), hours: a day prints its working hours over the Daily (8 for a full day
-       instead of 1), original: the machine's own log in and log out small under each day. These two
-       only change what a day says, never what is counted or paid. Since 12-11-2026 (Baldy):
+       instead of 1; only what the day says, never what is counted or paid), original: every day as
+       the machine's own logs count it, in its figures, the totals and the pay (the Internal print
+       only: a client's days are the Set Default). Since 12-11-2026 (Baldy):
        - Period is the Daily, 0, 0.5 or 1, and Overtime is whole hours, 1.5 counts 1 ("isi nya
          itu cuma ada 0, 0.5, dan 1… overtime dia berdasakan hour… tidak ada setengah seperti
          1.30"). The headers are written out ("jangan kita singkat").
@@ -373,14 +374,17 @@
     }
 
     // A day as the sheet prints and counts it: as the Report has it (its newest version), in the
-    // client print a day with data at its Set Default. Overtime in whole hours. The Internal print's
-    // "System" data, each day as the machine recorded it (v3.7.110–3.7.115), is taken out (Baldy,
-    // 13-11-2026: "ga di minta deh kayanya apus dulu").
-    function sheetDay(row, date, client) {
+    // client print a day with data at its Set Default. Overtime in whole hours. Show Original Hours:
+    // each day as the machine recorded it, as the "System" data of v3.7.110–3.7.115 was (taken out on
+    // 13-11-2026, "ga di minta deh kayanya apus dulu"; asked for in the meeting of 15-12-2026). For
+    // a few hours on 16-12-2026 it printed the log in and log out small under the figures instead
+    // (Baldy: "ini kenapa di bawah nya ada jam gini, coba di hapus deh").
+    function sheetDay(row, date, view) {
         var e = row.days[date];
         if (!e) return null;
-        if (client && e.s) return { d: e.s[2] != null ? e.s[2] : 1, h: e.s[0], o: e.o, ot: wholeHours(e.s[1]), w: true, req: e.req || [], r: '', off: false };
-        return { d: Number(e.d) || 0, h: Number(e.h) || 0, o: e.o, ot: wholeHours(e.ot), w: Boolean(e.w), req: e.req || [], r: e.r || '', off: Boolean(e.off) };
+        if (view.client && e.s) return { d: e.s[2] != null ? e.s[2] : 1, h: e.s[0], ot: wholeHours(e.s[1]), w: true, req: e.req || [], r: '', off: false };
+        if (view.original && !view.client && e.o) return { d: e.o[2], h: e.o[0], ot: wholeHours(e.o[1]), w: e.o[2] > 0, req: e.req || [], r: e.r || '', off: Boolean(e.o[3]) };
+        return { d: Number(e.d) || 0, h: Number(e.h) || 0, ot: wholeHours(e.ot), w: Boolean(e.w), req: e.req || [], r: e.r || '', off: Boolean(e.off) };
     }
 
     // One person's figures over the job's dates, without what is cut: pay is per day (Total Rate
@@ -390,7 +394,7 @@
         var days = 0, ot = 0, req = {}, reqTotal = 0;
         job.dates.forEach(function (d) {
             if (cut['d:' + d.date]) return;   // a date left out whole
-            var e = sheetDay(row, d.date, view.client);
+            var e = sheetDay(row, d.date, view);
             if (!e) return;
             if (!cut['p:' + d.date]) {
                 days += e.d;
@@ -437,14 +441,6 @@
     }
 
     function periodHead(view) { return view.hours ? 'Work<br>(hour)' : 'Period<br>(daily)'; }
-
-    // Show Original Hours: the machine's log in under the hours, its log out under the overtime.
-    // Only on a day that prints both, so one never stands alone.
-    function originalHTML(e, view, i, date) {
-        var cut = view.cut || {};
-        if (!view.original || !e || !e.o || cut['p:' + date] || cut['o:' + date]) return '';
-        return '<span class="print-original">' + escapeHTML(e.o[i] || '--:--') + '</span>';
-    }
 
     function overtimeText(e) {
         if (!e || e.off) return '-';
@@ -566,9 +562,8 @@
         dates.forEach(function (d) {
             var p = 1, o = 1;
             printed.forEach(function (row) {
-                var e = sheetDay(row, d.date, view.client);
+                var e = sheetDay(row, d.date, view);
                 if (e) { p = Math.max(p, periodText(e, view).length); o = Math.max(o, String(e.ot).length); }
-                if (e && view.original && e.o) { p = Math.max(p, 4); o = Math.max(o, 4); }   // 5 small characters
             });
             days[d.date] = [Math.max(figureMM(p), headMM(periodHead(view))), Math.max(figureMM(o), headMM('Overtime<br>(hour)'))];
         });
@@ -751,9 +746,9 @@
                 html += '<tr><td class="td-no">' + (index + 1) + '</td>';
                 html += '<td class="td-name"><div class="print-emp-name">' + escapeHTML(row.name) + '</div></td>';
                 t.dates.forEach(function (d) {
-                    var e = sheetDay(row, d.date, view.client);
-                    html += '<td class="td-daily-period">' + (cut['p:' + d.date] ? '' : periodText(e, view) + originalHTML(e, view, 0, d.date)) + '</td>';
-                    html += '<td class="td-daily-ot">' + (cut['o:' + d.date] ? '' : overtimeText(e) + originalHTML(e, view, 1, d.date)) + '</td>';
+                    var e = sheetDay(row, d.date, view);
+                    html += '<td class="td-daily-period">' + (cut['p:' + d.date] ? '' : periodText(e, view)) + '</td>';
+                    html += '<td class="td-daily-ot">' + (cut['o:' + d.date] ? '' : overtimeText(e)) + '</td>';
                 });
                 if (tail) {
                     tail.totals.forEach(function (c) {
@@ -853,7 +848,7 @@
         var cameIn = {};
         var personDays = 0;
         dates.forEach(function (d) {
-            cameIn[d.date] = printed.filter(function (row) { var e = sheetDay(row, d.date, view.client); return e && e.w; }).length;
+            cameIn[d.date] = printed.filter(function (row) { var e = sheetDay(row, d.date, view); return e && e.w; }).length;
             if (!cut['p:' + d.date]) personDays += cameIn[d.date];
         });
         /* The tables twice, fitted to a wide page and to a narrow one: the paper and Layout picked
@@ -890,7 +885,6 @@
                                              personDays: personDays, width: onScreen.total }) + '</div>';
         }
 
-        if (view.original) html += '<div class="report-print-note">Small grey times: the original log in and log out from the machine.</div>';
         // The admin who printed it and the date, after the last table.
         html += '<div class="report-print-signoff">' +
             (job.printedBy ? '<div class="report-print-signoff-name">' + escapeHTML(job.printedBy) + '</div>' : '') +

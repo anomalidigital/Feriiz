@@ -271,18 +271,21 @@
         return { work: def.work, ot: def.ot, daily: dailyFor(code, def.work) };
     }
 
-    // A day's log in and log out as the machine recorded them, before any Add Log, Overwrite Hours
-    // or import: the print's "Show Original Hours" (meeting 15-12-2026; Baldy: "waktu yang dari
-    // mesin nya, bener bener yang pertama").
-    function originalLogs(date, code) {
+    // A day as the machine's own logs count it, before any Add Log, Overwrite Hours or import: the
+    // print's "Show Original Hours" (meeting 15-12-2026; Baldy: "waktu yang dari mesin nya, bener
+    // bener yang pertama"). On a day off nothing.
+    function originalDay(date, code) {
+        var emp = window.FERIIZ_DATA.findEmployeeByCode(code);
         var first = dayState(code, date, null);
-        return [minuteOf(first.inTime), minuteOf(first.outTime)];
+        if (!emp || first.off) return { work: 0, ot: 0, daily: 0, off: first.off };
+        var c = stateCount(emp, date, first);
+        return { work: c.work, ot: c.ot, daily: c.daily, off: false };
     }
 
     // For the print: a day's Set Default (Client) and the admin who prints (named under the sheet).
     window.FeriizReport = {
         setDefaultFor: function (date, code) { return setDefaultFor(date, code); },
-        originalLogs: function (date, code) { return originalLogs(date, code); },
+        originalDay: function (date, code) { return originalDay(date, code); },
         account: function () { return currentAccount(); }
     };
 

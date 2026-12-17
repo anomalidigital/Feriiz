@@ -229,17 +229,31 @@
        jumat… ambil yang di selasa dan jumat nya"), on 14-12 from both at once, and since 15-12-2026
        from the one picked again ("ini ada mau 2 pilihan"): the Project has its hours per weekday too
        (Project Detail, Working Day). It is a version like an import or Add Log, in
-       the History ("masuk daftar show history nya"): it sets the day's Daily, hours and overtime;
-       its log in and log out stay as the machine recorded them (meeting 10-11-2026: "in sama outnya
-       tetep sama"). A day off or without a log in is left as it is (nobody came). Daily 1 when the
+       the History ("masuk daftar show history nya"): it sets the day's Daily, hours and overtime,
+       and since 17-12-2026 its log in and log out too, the ones of those hours (Baldy: "kenapa ga ke
+       ganti ya? boleh buat dia keganti dong, jadi keliatan fungsi nya"; until then they stayed,
+       meeting 10-11-2026: "in sama outnya tetep sama"). The machine's stay in the History and in
+       Show Original Hours. A day off or without a log in is left as it is (nobody came). Daily 1 when the
        hours make a full working day, else 0.5 (13-11-2026). */
     function dailyFor(code, work) { return round2(work) >= round2(fullDayHours(code)) ? 1 : 0.5; }
 
     // The hours a day gets from the Project: its Working Day on that weekday (Project Detail), the
     // same for everyone. Null on a weekday without hours.
     function projectHoursFor(code, date) {
-        var day = window.FERIIZ_DATA.projectWorkingDay(projectContext, DAY_NAMES[fromISO(date).getDay()]);
-        return day.work > 0 ? { daily: dailyFor(code, day.work), work: day.work, ot: day.ot } : null;
+        var data = window.FERIIZ_DATA;
+        var name = DAY_NAMES[fromISO(date).getDay()];
+        return overwriteCell(code, data.projectWorkingDay(projectContext, name), data.projectDefaultTimes(projectContext, name));
+    }
+
+    // What Overwrite Hours keeps for a day: its hours, with the log in and log out they have.
+    function overwriteCell(code, day, times) {
+        if (!(day.work > 0)) return null;
+        var cell = { daily: dailyFor(code, day.work), work: day.work, ot: day.ot };
+        if (times.in && times.out && toSeconds(times.out) > toSeconds(times.in)) {
+            cell.inTime = times.in + ':00';
+            cell.outTime = times.out + ':00';
+        }
+        return cell;
     }
 
     // ...and from the Occupation: the employee's occupation in the project on that weekday. Null
@@ -248,7 +262,7 @@
         var data = window.FERIIZ_DATA;
         var emp = data.findEmployeeByCode(code);
         var day = data.defaultDayOf(projectContext, emp ? data.projectOccupationOf(projectContext, emp) : '', DAY_NAMES[fromISO(date).getDay()]);
-        return day.use && day.work > 0 ? { daily: dailyFor(code, day.work), work: day.work, ot: day.ot } : null;
+        return day.use ? overwriteCell(code, day, day) : null;
     }
 
     // Does any occupation of the project have hours on any weekday?
@@ -516,7 +530,10 @@
             s.inTime = s.outTime = s.inNote = s.outNote = '';
             s.numbers = null;
         } else if (kind === 'apply') {
-            // Overwrite Hours (09-12-2026): the Project's or the Occupation's hours; the logs stay.
+            // Overwrite Hours (09-12-2026): the Project's or the Occupation's hours, with their log in
+            // and log out since 17-12-2026 (a version from before has none: the logs stay).
+            if (c.inTime) { s.inTime = c.inTime; s.inNote = ''; }
+            if (c.outTime) { s.outTime = c.outTime; s.outNote = ''; }
             s.numbers = { daily: c.daily, ot: c.ot, work: c.work };
         } else {
             s.numbers = c;

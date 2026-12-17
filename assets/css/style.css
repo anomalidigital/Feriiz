@@ -4395,19 +4395,10 @@ div.report-layout .report-table thead th.day-col.day-split-col {
     font-weight: 600;
 }
 
-/* Project > Occupation > History (occupation-history.js): the newest at the top */
-.occ-history-table td.occ-history-to {
-    font-weight: 600;
-}
-
 @media (min-width: 769px) {
-    #occHistorySearch {
-        width: 280px;
+    #logSearch {
+        width: 272px;
     }
-}
-
-#occHistoryModal [hidden] {
-    display: none !important;
 }
 
 /* Not too close either (Baldy, 10-12-2026: "jangan dempet banget ya"): 10px between the halves,
@@ -6587,10 +6578,9 @@ body[data-page="print-preview"] #ppSheet {
     --dash-track: #EEF1F5;
     --dash-present: #2975BB;
     /* Red is a missing log, one or both, as in the Report; yellow is only for what someone changed
-       (Arcon, via Baldy, 17-12-2026). Absent, both logs missing, is the darker red. */
+       (Arcon, via Baldy, 17-12-2026). */
     --dash-missing: var(--feriiz-danger);
     --dash-leave: var(--feriiz-neutral);
-    --dash-absent: #8E2418;
 }
 
 /* --- Header --- */
@@ -6749,8 +6739,6 @@ body[data-page="print-preview"] #ppSheet {
 .dash-dot--missing { background: var(--dash-missing); }
 .dash-seg--leave,
 .dash-dot--leave { background: var(--dash-leave); }
-.dash-seg--absent,
-.dash-dot--absent { background: var(--dash-absent); }
 
 .dash-dot {
     flex: none;
@@ -7256,7 +7244,7 @@ body[data-page="print-preview"] #ppSheet {
             "name status"
             "bar bar"
             "showed missing"
-            "absent leave";
+            "leave total";
         gap: 8px 12px;
         padding: 14px 0;
         border-bottom: 1px solid var(--dash-line);
@@ -7279,8 +7267,8 @@ body[data-page="print-preview"] #ppSheet {
     .dash-bar-cell { grid-area: bar; }
     .dash-projects .dash-showed { grid-area: showed; text-align: left; }
     .dash-projects .dash-count--missing { grid-area: missing; }
-    .dash-projects .dash-count--leave { grid-area: leave; }
-    .dash-projects .dash-count--absent { grid-area: absent; text-align: left; }
+    .dash-projects .dash-count--leave { grid-area: leave; text-align: left; }
+    .dash-projects .dash-count--total { grid-area: total; }
 
     .dash-count .dash-dot {
         display: inline-block;
@@ -7292,7 +7280,7 @@ body[data-page="print-preview"] #ppSheet {
 
     .dash-count--missing::after { content: ' incomplete'; }
     .dash-count--leave::after { content: ' on leave'; }
-    .dash-count--absent::after { content: ' absent'; }
+    .dash-count--total::after { content: ' total'; }
 
     .dash-count::after {
         font-size: 13px;

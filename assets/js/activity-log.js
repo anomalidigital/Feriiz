@@ -2,8 +2,8 @@
    FERIIZ — A project's Activity Log: who changed a rate, an occupation or a request such as
    Transport, for whom and when (meeting 15-12-2026: "record data seperti pergantian rate,
    perpindahan occupation, data transport"; it shows everyone, also who is no longer active, and
-   downloads as PDF or Excel). Read by the Activity Log page (project_activity_log.html) and, its
-   occupations only, by Occupation > History.
+   downloads as PDF or Excel). Read by the Activity Log page (project_activity_log.html); the
+   Occupation page had a History of its own until 17-12-2026 (Baldy: "mau jadi satu di activity log").
      GET /projects/{code}/activity-log?type=&search=&from=&to=&page=
      The lines are written by the server with each change; here by the pages that make them:
    - rate: the employee form (Employees, Users), Employees > Import XLSX, the Report's Import XLSX;

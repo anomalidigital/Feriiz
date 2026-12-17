@@ -6758,7 +6758,26 @@ body[data-page="print-preview"] #ppSheet {
     border-radius: 50%;
 }
 
+/* --- Filter: two dates on one line --- */
+.dash-filter-dates {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.dash-filter-dates .input {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
 /* --- Attendance per day: an area with a point a day --- */
+.dash-chart-title {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--dash-text);
+}
+
 .dash-chart {
     --chart-h: 240px;
     --series: var(--dash-present);
@@ -6767,7 +6786,8 @@ body[data-page="print-preview"] #ppSheet {
     padding: 8px 0 0 48px;
 }
 
-.dash-chart[hidden] {
+.dash-chart[hidden],
+.dash-chart-title[hidden] {
     display: none;
 }
 
@@ -6811,7 +6831,7 @@ body[data-page="print-preview"] #ppSheet {
     display: flex;
 }
 
-/* The whole day takes the click, over its label too. */
+/* The whole height of a day shows its numbers, over its label too. */
 .dash-chart-day {
     flex: 1 1 0;
     min-width: 0;
@@ -6820,7 +6840,7 @@ body[data-page="print-preview"] #ppSheet {
     border-radius: 8px;
     background: transparent;
     font: inherit;
-    cursor: pointer;
+    cursor: default;
 }
 
 .dash-chart-day:focus-visible {
@@ -6880,7 +6900,7 @@ body[data-page="print-preview"] #ppSheet {
     vector-effect: non-scaling-stroke;
 }
 
-/* A day's point. The picked day's stands on a line of its own, with its number over it. */
+/* A day's point, with its number over it while there is room (.is-dense, .is-packed: a long range). */
 .dash-chart-point {
     position: relative;
     width: 0;
@@ -6900,26 +6920,14 @@ body[data-page="print-preview"] #ppSheet {
 }
 
 .dash-chart-day:hover .dash-chart-point::before,
-.dash-chart-day:focus-visible .dash-chart-point::before,
-.dash-chart-day[aria-pressed="true"] .dash-chart-point::before {
+.dash-chart-day:focus-visible .dash-chart-point::before {
     top: -6px;
     left: -6px;
     width: 12px;
     height: 12px;
 }
 
-.dash-chart-day[aria-pressed="true"] .dash-chart-point::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: -1px;
-    width: 2px;
-    background: var(--series);
-}
-
 .dash-chart-point b {
-    display: none;
     position: absolute;
     bottom: calc(100% + 10px);
     left: 0;
@@ -6930,7 +6938,14 @@ body[data-page="print-preview"] #ppSheet {
     color: var(--dash-ink);
 }
 
-.dash-chart-day[aria-pressed="true"] .dash-chart-point b {
+.dash-chart.is-dense .dash-chart-point b,
+.dash-chart.is-dense .dash-chart-off,
+.dash-chart.is-packed .dash-chart-point::before {
+    display: none;
+}
+
+.dash-chart.is-packed .dash-chart-day:hover .dash-chart-point::before,
+.dash-chart.is-packed .dash-chart-day:focus-visible .dash-chart-point::before {
     display: block;
 }
 
@@ -6941,7 +6956,10 @@ body[data-page="print-preview"] #ppSheet {
 }
 
 .dash-chart-label {
-    display: block;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 33px;
     margin-top: 8px;
     font-size: 12px;
     line-height: 1.35;
@@ -6953,11 +6971,6 @@ body[data-page="print-preview"] #ppSheet {
     font-weight: 400;
     color: var(--dash-text);
     white-space: nowrap;
-}
-
-.dash-chart-day[aria-pressed="true"] .dash-chart-label b {
-    font-weight: 600;
-    color: var(--dash-ink);
 }
 
 .dash-chart-tip {
@@ -7014,6 +7027,10 @@ body[data-page="print-preview"] #ppSheet {
 
     .dash-chart-grid b {
         width: 34px;
+    }
+
+    .dash-chart-point b {
+        font-size: 12px;
     }
 
     .dash-chart-grid span::after {
@@ -7143,17 +7160,22 @@ body[data-page="print-preview"] #ppSheet {
     color: var(--dash-ink);
 }
 
-.dash-missing {
+.dash-count {
     width: 110px;
     font-size: 14px;
     font-weight: 600;
     color: var(--dash-ink);
 }
 
-.dash-missing .dash-dot {
+.dash-projects .dash-dot {
     position: relative;
     top: -1px;
     margin-right: 8px;
+}
+
+/* The dots are in the heads; a phone has no heads, so there they stand by the numbers. */
+.dash-count .dash-dot {
+    display: none;
 }
 
 .dash-none {
@@ -7231,7 +7253,8 @@ body[data-page="print-preview"] #ppSheet {
         grid-template-areas:
             "name status"
             "bar bar"
-            "showed missing";
+            "showed missing"
+            "leave absent";
         gap: 8px 12px;
         padding: 14px 0;
         border-bottom: 1px solid var(--dash-line);
@@ -7253,14 +7276,23 @@ body[data-page="print-preview"] #ppSheet {
     .dash-status-cell { grid-area: status; justify-self: end; }
     .dash-bar-cell { grid-area: bar; }
     .dash-projects .dash-showed { grid-area: showed; text-align: left; }
-    .dash-projects .dash-missing { grid-area: missing; }
+    .dash-projects .dash-count--missing { grid-area: missing; }
+    .dash-projects .dash-count--leave { grid-area: leave; text-align: left; }
+    .dash-projects .dash-count--absent { grid-area: absent; }
+
+    .dash-count .dash-dot {
+        display: inline-block;
+    }
 
     .dash-showed::after {
         content: ' complete';
     }
 
-    .dash-missing::after {
-        content: ' incomplete';
+    .dash-count--missing::after { content: ' incomplete'; }
+    .dash-count--leave::after { content: ' on leave'; }
+    .dash-count--absent::after { content: ' absent'; }
+
+    .dash-count::after {
         font-size: 13px;
         font-weight: 400;
         color: var(--dash-muted);

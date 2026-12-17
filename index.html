@@ -7,11 +7,11 @@
     <title>Feriiz - Dashboard</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.197">
-    <link rel="stylesheet" href="assets/css/style.css?v=3.7.197">
+    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.198">
+    <link rel="stylesheet" href="assets/css/style.css?v=3.7.198">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" defer></script>
-    <script src="assets/js/data.js?v=3.7.197" defer></script>
-    <script src="assets/js/app.js?v=3.7.197" defer></script>
+    <script src="assets/js/data.js?v=3.7.198" defer></script>
+    <script src="assets/js/app.js?v=3.7.198" defer></script>
 </head>
 
 <body data-page="dashboard">
@@ -19,16 +19,16 @@
     <aside class="sidebar"></aside>
 
     <main class="main-content dash">
-        <!-- Header: title, attendance day, search and filter -->
+        <!-- Header: title, the days on screen, search and filter -->
         <div class="page-header dash-header">
             <div class="dash-heading">
                 <h1 class="page-title">Dashboard</h1>
                 <div class="dash-day">
-                    <button type="button" class="dash-day-step" id="dashPrevDay" aria-label="Previous day" disabled>
+                    <button type="button" class="dash-day-step" id="dashPrev" aria-label="Previous period" disabled>
                         <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
                     </button>
-                    <span class="dash-day-label" id="dashDayLabel" aria-live="polite">Loading attendance…</span>
-                    <button type="button" class="dash-day-step" id="dashNextDay" aria-label="Next day" disabled>
+                    <span class="dash-day-label" id="dashRangeLabel" aria-live="polite">Loading attendance…</span>
+                    <button type="button" class="dash-day-step" id="dashNext" aria-label="Next period" disabled>
                         <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
                     </button>
                 </div>
@@ -44,8 +44,24 @@
                     </button>
                     <div class="filter-dropdown feriiz-u-015">
                         <div class="feriiz-u-016">Filter Dashboard</div>
-                        <label for="dashDateInput">Attendance date</label>
-                        <input type="date" class="input" id="dashDateInput">
+                        <label for="dashDateStart">Date Range</label>
+                        <div class="dash-filter-dates">
+                            <input type="date" class="input filter-date" id="dashDateStart" aria-label="Start date">
+                            <span class="feriiz-u-005">-</span>
+                            <input type="date" class="input filter-date" id="dashDateEnd" aria-label="End date">
+                        </div>
+                        <label for="dashPeriod">Period</label>
+                        <select class="input filter-period feriiz-u-017" id="dashPeriod">
+                            <option value="today">Today</option>
+                            <option value="this_week">This Week</option>
+                            <option value="this_month">This Month</option>
+                            <option value="this_year">This Year</option>
+                            <option value="yesterday">Yesterday</option>
+                            <option value="last_week">Last Week</option>
+                            <option value="last_month">Last Month</option>
+                            <option value="all_time">All Time</option>
+                            <option value="custom">Custom</option>
+                        </select>
                         <label>Occupation</label>
                         <select class="input filter-occ feriiz-u-017">
                             <option value="">All Occupations</option>
@@ -61,7 +77,8 @@
 
         <!-- The Dashboard is the chart and the projects, nothing else. "Workforce by occupation" went on
              16-12-2026 (Baldy, for Arcon: "ini kayanya memusingkan dan di hapus aja jadi ada 2 aja"). -->
-        <!-- Attendance for the selected day -->
+        <!-- Attendance for the days in the filter: the headline, the chart and the projects all count
+             the same days (Baldy, 17-12-2026: "belum selaras dengan filter... jangan buat per day"). -->
         <section class="dash-panel" aria-labelledby="dashHeadline">
             <div class="dash-summary">
                 <div>
@@ -74,12 +91,12 @@
             <!-- Attendance as a chart (meeting 15-12-2026). An area with a peak per day (Baldy,
                  16-12-2026: "grafik yang segitiga aja"): who is complete, as in the headline. The
                  other statuses are in the day's tooltip; their cards went again the same day
-                 ("ga perlu ada card ini deh cukup grafik"). A click on a day shows that day here
-                 and in the projects below. Two weeks, one on a phone. -->
+                 ("ga perlu ada card ini deh cukup grafik"). It shows the days in the filter. -->
+            <h3 class="dash-chart-title" id="dashChartTitle">Complete per day</h3>
             <div class="dash-chart" id="dashChart">
                 <div class="dash-chart-grid" id="dashChartGrid" aria-hidden="true"></div>
                 <svg class="dash-chart-area" id="dashChartArea" preserveAspectRatio="none" aria-hidden="true" focusable="false"></svg>
-                <div class="dash-chart-days" id="dashChartDays" role="group" aria-label="Attendance per day. Pick a day to see its projects."></div>
+                <div class="dash-chart-days" id="dashChartDays" role="group" aria-labelledby="dashChartTitle"></div>
                 <div class="dash-chart-tip" id="dashChartTip" aria-hidden="true" hidden></div>
             </div>
 
@@ -90,8 +107,11 @@
                             <th scope="col">Project</th>
                             <th scope="col">Status</th>
                             <th scope="col">Attendance</th>
-                            <th scope="col" class="num">Complete</th>
-                            <th scope="col" class="num">Incomplete</th>
+                            <!-- The dots are the colours of the bar: every colour has its number. -->
+                            <th scope="col" class="num"><span class="dash-dot dash-dot--complete"></span>Complete</th>
+                            <th scope="col" class="num"><span class="dash-dot dash-dot--missing"></span>Incomplete</th>
+                            <th scope="col" class="num"><span class="dash-dot dash-dot--leave"></span>On Leave</th>
+                            <th scope="col" class="num"><span class="dash-dot dash-dot--absent"></span>Absent</th>
                         </tr>
                     </thead>
                     <tbody id="dashProjectRows"></tbody>
@@ -99,7 +119,7 @@
             </div>
         </section>
 
-        <div class="feriiz-u-032">version : 3.7.197</div>
+        <div class="feriiz-u-032">version : 3.7.198</div>
     </main>
 
     <script>
@@ -122,10 +142,9 @@
             dates: [],
             byDate: {},
             empByCode: {},
-            defaultDate: '',
-            applied: { date: '', occupations: [] },
+            today: '',                // the last day with attendance, at most today
+            applied: { start: '', end: '', period: '', unit: '', occupations: [] },
             query: '',
-            chartEnd: null,           // the last day on the chart, its place in dates
             chartTips: []
         };
 
@@ -142,9 +161,19 @@
             var d = parseISO(iso);
             return DAYS[d.getDay()] + ', ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear();
         }
-        function todayISO() {
-            var d = new Date();
-            return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+        function toISO(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+        function addDays(iso, n) {
+            var d = parseISO(iso);
+            d.setDate(d.getDate() + n);
+            return toISO(d);
+        }
+        // "8 – 14 November 2026"; what both ends share is said once.
+        function rangeText(start, end) {
+            if (start === end) return longDate(start);
+            var a = parseISO(start), b = parseISO(end);
+            var sameYear = a.getFullYear() === b.getFullYear();
+            return a.getDate() + (sameYear && a.getMonth() === b.getMonth() ? '' : ' ' + MONTHS[a.getMonth()]) + (sameYear ? '' : ' ' + a.getFullYear()) +
+                ' – ' + b.getDate() + ' ' + MONTHS[b.getMonth()] + ' ' + b.getFullYear();
         }
         function make(tag, className, text) {
             var node = document.createElement(tag);
@@ -212,6 +241,37 @@
             return { total: total, byProject: byProject };
         }
 
+        // The days in the filter that have attendance.
+        function rangeDates() {
+            return state.dates.filter(function (d) { return d >= state.applied.start && d <= state.applied.end; });
+        }
+
+        // The days added up, per project and in total.
+        function tallyRange(days, projects) {
+            var sum = { total: emptyTally(), byProject: {} };
+            function add(to, from) { Object.keys(to).forEach(function (k) { to[k] += from[k]; }); }
+            projects.forEach(function (p) { sum.byProject[p.code] = emptyTally(); });
+            days.forEach(function (day) {
+                add(sum.total, day.total);
+                projects.forEach(function (p) { add(sum.byProject[p.code], day.byProject[p.code]); });
+            });
+            return sum;
+        }
+
+        // How many people the days are about.
+        function countWorkers(dates, projects) {
+            var codes = {}, seen = {};
+            projects.forEach(function (p) { codes[p.code] = true; });
+            dates.forEach(function (date) {
+                state.byDate[date].forEach(function (rec) {
+                    if (!codes[rec.projectCode] || seen[rec.employeeCode] || categorize(rec) === 'off') return;
+                    var emp = state.empByCode[rec.employeeCode];
+                    if (matchesOccupation(emp && emp.occupation)) seen[rec.employeeCode] = true;
+                });
+            });
+            return Object.keys(seen).length;
+        }
+
         /* ---------- bars ---------- */
         function fillBar(bar, tally) {
             var segs = bar.querySelectorAll('.dash-seg');
@@ -235,9 +295,11 @@
 
         /* ---------- attendance panel ---------- */
         function renderAttendance(projects) {
-            var date = state.applied.date;
-            var result = tallyDay(date, projects);
+            var dates = rangeDates();
+            var days = dates.map(function (d) { return tallyDay(d, projects); });
+            var result = tallyRange(days, projects);
             var total = result.total;
+            var oneDay = state.applied.start === state.applied.end;
             var scopeParts = [];
 
             if (projects.length === state.projects.length) {
@@ -250,7 +312,11 @@
                 var t = result.byProject[p.code];
                 return t.scheduled === 0 && t.off > 0;
             }).length;
-            if (offProjects > 0 && offProjects < projects.length) {
+            if (!oneDay) {
+                var worked = days.filter(function (d) { return d.total.scheduled > 0; }).length;
+                scopeParts.push(fmt(countWorkers(dates, projects)) + ' workers, ' + fmt(worked) + (worked === 1 ? ' day' : ' days'));
+            }
+            if (oneDay && offProjects > 0 && offProjects < projects.length) {
                 scopeParts.push(fmt(offProjects) + (offProjects === 1 ? ' project has' : ' projects have') + ' a day off');
             }
 
@@ -261,35 +327,23 @@
             } else if (total.scheduled === 0) {
                 $('dashHeadline').textContent = total.off > 0
                     ? 'Day off for every project'
-                    : 'No attendance recorded for this day';
+                    : 'No attendance recorded for ' + (oneDay ? 'this day' : 'these days');
                 $('dashScope').textContent = total.off === 0
-                    ? 'Choose another date from the filter.'
+                    ? 'Choose other dates in the filter.'
                     : (total.holiday > 0 ? 'Public holiday. ' : 'Weekend. ') + 'No one was scheduled to work.';
                 $('dashRate').textContent = '';
             } else {
-                $('dashHeadline').textContent = fmt(total.complete) + ' of ' + fmt(total.scheduled) + ' scheduled workers are complete';
+                $('dashHeadline').textContent = fmt(total.complete) + ' of ' + fmt(total.scheduled) +
+                    (oneDay ? ' scheduled workers are complete' : ' work days are complete');
                 $('dashScope').textContent = scopeParts.join('. ') + '.';
                 $('dashRate').textContent = percent(total.complete, total.scheduled) + '% complete';
             }
 
-            renderChart(projects);
+            renderChart(dates, days.map(function (d) { return d.total; }));
             renderProjectRows(projects, result.byProject);
         }
 
         /* ---------- attendance per day ---------- */
-        // The days the chart shows: they stay while the selected day is among them, else they move
-        // just far enough to have it.
-        function chartDates() {
-            var count = window.matchMedia('(max-width: 768px)').matches ? 7 : 14;
-            var last = state.dates.length - 1;
-            var at = Math.max(0, state.dates.indexOf(state.applied.date));
-            var end = state.chartEnd == null ? last : state.chartEnd;
-            if (at > end) end = at;
-            if (at < end - count + 1) end = at + count - 1;
-            state.chartEnd = Math.min(last, Math.max(end, count - 1));
-            return state.dates.slice(Math.max(0, state.chartEnd - count + 1), state.chartEnd + 1);
-        }
-
         // The top of the scale: a round number over the biggest day, in about five steps.
         function niceStep(max) {
             var raw = Math.max(1, max / 5);
@@ -323,12 +377,11 @@
                 }).join('');
         }
 
-        function renderChart(projects) {
+        function renderChart(dates, tallies) {
             hideTip();
-            var dates = chartDates();
-            var tallies = dates.map(function (d) { return tallyDay(d, projects).total; });
-            var any = tallies.some(function (t) { return t.scheduled > 0; });
-            $('dashChart').hidden = !any;
+            // One day has no line to draw: its numbers are the headline and the projects.
+            var any = dates.length > 1 && tallies.some(function (t) { return t.scheduled > 0; });
+            $('dashChart').hidden = $('dashChartTitle').hidden = !any;
             if (!any) return;
             var values = tallies.map(function (t) { return t.scheduled ? t.complete : null; });
             // Some room over the highest day, for the number over its point.
@@ -341,23 +394,22 @@
             $('dashChartArea').setAttribute('viewBox', '0 0 ' + dates.length * 100 + ' 200');
             $('dashChartArea').innerHTML = areaSVG(values, top);
 
-            var focused = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.date : '';
+            // A long range has no room for every date and number: the dates that fit, at an even step.
+            var room = $('dashChartDays').offsetWidth / dates.length;
+            var every = Math.ceil(44 / room);
+            $('dashChart').classList.toggle('is-dense', room < 40);
+            $('dashChart').classList.toggle('is-packed', room < 14);
             $('dashChartDays').innerHTML = dates.map(function (date, i) {
                 var t = tallies[i];
                 var d = parseISO(date);
-                var on = date === state.applied.date;
                 var label = longDate(date) + ': ' + (t.scheduled ? SEGMENTS.map(function (k) { return fmt(t[k]) + ' ' + SEGMENT_LABELS[k]; }).join(', ') : 'day off');
-                return '<button type="button" class="dash-chart-day" data-date="' + date + '" data-i="' + i + '" aria-pressed="' + on + '" aria-label="' + label + '">' +
+                return '<button type="button" class="dash-chart-day" data-i="' + i + '" aria-label="' + label + '">' +
                     '<span class="dash-chart-col">' + (t.scheduled
                         ? '<span class="dash-chart-point" style="height:' + (values[i] / top * 100) + '%"><b>' + fmt(values[i]) + '</b></span>'
                         : '<span class="dash-chart-off">Off</span>') + '</span>' +
-                    '<span class="dash-chart-label">' + DAYS[d.getDay()].slice(0, 3) + '<b>' + d.getDate() + ' ' + MONTHS[d.getMonth()].slice(0, 3) + '</b></span>' +
+                    '<span class="dash-chart-label">' + (i % every ? '' : DAYS[d.getDay()].slice(0, 3) + '<b>' + d.getDate() + ' ' + MONTHS[d.getMonth()].slice(0, 3) + '</b>') + '</span>' +
                 '</button>';
             }).join('');
-            if (focused) {
-                var again = $('dashChartDays').querySelector('[data-date="' + focused + '"]');
-                if (again) again.focus();
-            }
             state.chartTips = dates.map(function (d, i) { return tipHTML(d, tallies[i]); });
         }
 
@@ -368,29 +420,31 @@
             tip.innerHTML = state.chartTips[btn.dataset.i];
             tip.hidden = false;
             var chart = $('dashChart');
-            var left = btn.getBoundingClientRect().left - chart.getBoundingClientRect().left;
-            // Beside the day, on its left when the right has no room.
-            var right = left + btn.offsetWidth + 8;
-            tip.style.left = (right + tip.offsetWidth <= chart.offsetWidth ? right : Math.max(0, left - tip.offsetWidth - 8)) + 'px';
+            // Beside the day's point, on its left when the right has no room.
+            var box = btn.getBoundingClientRect();
+            var mid = box.left + box.width / 2 - chart.getBoundingClientRect().left;
+            tip.style.left = (mid + 16 + tip.offsetWidth <= chart.offsetWidth ? mid + 16 : Math.max(0, mid - 16 - tip.offsetWidth)) + 'px';
         }
 
         function hideTip() { $('dashChartTip').hidden = true; }
 
         function bindChart() {
             var days = $('dashChartDays');
-            days.addEventListener('click', function (e) {
-                var btn = e.target.closest('.dash-chart-day');
-                if (!btn) return;
-                state.applied.date = btn.dataset.date;
-                render();
-                // A tap on a phone has no hover: the day's numbers come with the pick.
-                showTip({ target: days.querySelector('[aria-pressed="true"]') });
-            });
+            // A tap on a phone has no hover.
+            days.addEventListener('click', showTip);
             days.addEventListener('mouseover', showTip);
             days.addEventListener('focusin', showTip);
             days.addEventListener('mouseleave', hideTip);
             days.addEventListener('focusout', hideTip);
-            window.matchMedia('(max-width: 768px)').addEventListener('change', function () { renderChart(visibleProjects()); });
+            var width = days.offsetWidth, timer;
+            window.addEventListener('resize', function () {
+                clearTimeout(timer);
+                timer = setTimeout(function () {
+                    if (days.offsetWidth === width) return;
+                    width = days.offsetWidth;
+                    render();
+                }, 150);
+            });
         }
 
         function renderProjectRows(projects, byProject) {
@@ -400,7 +454,7 @@
             if (projects.length === 0) {
                 var emptyRow = make('tr', 'dash-empty-row');
                 var cell = make('td', '', 'No project to show.');
-                cell.colSpan = 5;
+                cell.colSpan = 7;
                 emptyRow.appendChild(cell);
                 tbody.appendChild(emptyRow);
                 return;
@@ -425,66 +479,125 @@
 
                 var barCell = make('td', 'dash-bar-cell');
                 var showedCell = make('td', 'num dash-showed');
-                var missingCell = make('td', 'num dash-missing');
 
                 if (t.scheduled > 0) {
                     barCell.appendChild(buildBar(t));
                     showedCell.appendChild(make('span', 'dash-showed-count', fmt(t.complete)));
                     showedCell.appendChild(document.createTextNode(' / ' + fmt(t.scheduled)));
-                    if (t.missing > 0) {
-                        missingCell.appendChild(make('span', 'dash-dot dash-dot--missing'));
-                        missingCell.appendChild(document.createTextNode(fmt(t.missing)));
-                    } else {
-                        missingCell.appendChild(make('span', 'dash-none', '–'));
-                    }
                 } else {
                     var reason = t.off === 0 ? 'No workers scheduled'
                         : (t.holiday > 0 ? 'Day off, public holiday' : 'Day off, weekend');
                     barCell.appendChild(make('span', 'dash-dayoff', reason));
                     showedCell.appendChild(make('span', 'dash-none', '–'));
-                    missingCell.appendChild(make('span', 'dash-none', '–'));
                 }
 
                 tr.appendChild(barCell);
                 tr.appendChild(showedCell);
-                tr.appendChild(missingCell);
+                ['missing', 'leave', 'absent'].forEach(function (key) {
+                    var cell = make('td', 'num dash-count dash-count--' + key);
+                    cell.appendChild(make('span', 'dash-dot dash-dot--' + key));
+                    cell.appendChild(t[key] > 0 ? document.createTextNode(fmt(t[key])) : make('span', 'dash-none', '–'));
+                    tr.appendChild(cell);
+                });
                 tbody.appendChild(tr);
             });
         }
 
-        /* ---------- day + filter state ---------- */
-        function renderDay() {
-            var date = state.applied.date;
-            var idx = state.dates.indexOf(date);
-            $('dashDayLabel').textContent = date ? longDate(date) : 'No attendance data';
-            $('dashPrevDay').disabled = idx <= 0;
-            $('dashNextDay').disabled = idx < 0 || idx >= state.dates.length - 1;
-            $('dashDateInput').value = date;
+        /* ---------- days + filter state ---------- */
+        // The Period choices, as in the Report: weeks run Sunday to Saturday, up to the held "today".
+        function presetRange(value) {
+            var today = state.today;
+            var sunday = addDays(today, -parseISO(today).getDay());
+            var monthStart = today.slice(0, 8) + '01';
+            switch (value) {
+                case 'today': return [today, today];
+                case 'yesterday': return [addDays(today, -1), addDays(today, -1)];
+                case 'this_week': return [sunday, today];
+                case 'last_week': return [addDays(sunday, -7), addDays(sunday, -1)];
+                case 'this_month': return [monthStart, today];
+                case 'last_month': return [addDays(monthStart, -1).slice(0, 8) + '01', addDays(monthStart, -1)];
+                case 'this_year': return [today.slice(0, 5) + '01-01', today];
+                case 'all_time': return [state.dates[0], today];
+                default: return null;   // Custom: keep the dates as typed
+            }
         }
 
-        function render() {
-            var projects = visibleProjects();
-            renderDay();
-            renderAttendance(projects);
+        function setRange(start, end, period, unit) {
+            state.applied.start = start;
+            state.applied.end = end;
+            state.applied.period = period;
+            state.applied.unit = unit || (/_(week|month|year)$/.exec(period) || [])[1] || 'day';
         }
 
-        function nearestDate(value) {
-            if (!value) return state.defaultDate;
-            if (state.dates.indexOf(value) >= 0) return value;
-            if (value < state.dates[0]) return state.dates[0];
-            return state.dates[state.dates.length - 1];
+        function setPreset(value) {
+            var range = presetRange(value);
+            setRange(range[0], range[1], value);
         }
 
-        function stepDay(offset) {
-            var idx = state.dates.indexOf(state.applied.date) + offset;
-            if (idx < 0 || idx >= state.dates.length) return;
-            state.applied.date = state.dates[idx];
+        // The week, month or number of days before or after the one on screen.
+        function steppedRange(dir) {
+            var a = state.applied;
+            var start, end;
+            if (a.unit === 'week') {
+                start = addDays(a.start, 7 * dir);
+                end = addDays(start, 6);
+            } else if (a.unit === 'month' || a.unit === 'year') {
+                var d = parseISO(a.start);
+                var year = a.unit === 'year';
+                start = toISO(new Date(d.getFullYear() + (year ? dir : 0), d.getMonth() + (year ? 0 : dir), 1));
+                d = parseISO(start);
+                end = toISO(year ? new Date(d.getFullYear(), 12, 0) : new Date(d.getFullYear(), d.getMonth() + 1, 0));
+            } else {
+                var count = Math.round((parseISO(a.end) - parseISO(a.start)) / 86400000) + 1;
+                return [addDays(a.start, count * dir), addDays(a.end, count * dir)];
+            }
+            return [start, end > state.today ? state.today : end];
+        }
+
+        function step(dir) {
+            var range = steppedRange(dir);
+            var period = ['today', 'yesterday', 'this_week', 'last_week', 'this_month', 'last_month', 'this_year'].filter(function (v) {
+                var r = presetRange(v);
+                var unit = (/_(week|month|year)$/.exec(v) || [])[1] || 'day';
+                return unit === state.applied.unit && r[0] === range[0] && r[1] === range[1];
+            })[0] || 'custom';
+            setRange(range[0], range[1], period, state.applied.unit);
             render();
         }
 
+        function renderRange() {
+            var a = state.applied;
+            $('dashRangeLabel').textContent = rangeText(a.start, a.end);
+            $('dashPrev').disabled = a.start <= state.dates[0];
+            $('dashNext').disabled = a.end >= state.today;
+            $('dashDateStart').value = a.start;
+            $('dashDateEnd').value = a.end;
+            $('dashPeriod').value = a.period;
+        }
+
+        function render() {
+            if (!state.dates.length) {
+                $('dashRangeLabel').textContent = 'No attendance data';
+            } else {
+                renderRange();
+            }
+            renderAttendance(visibleProjects());
+        }
+
         function bindControls() {
-            $('dashPrevDay').addEventListener('click', function () { stepDay(-1); });
-            $('dashNextDay').addEventListener('click', function () { stepDay(1); });
+            $('dashPrev').addEventListener('click', function () { step(-1); });
+            $('dashNext').addEventListener('click', function () { step(1); });
+
+            // A period fills the dates; a date typed by hand makes it Custom, as in the Report.
+            $('dashPeriod').addEventListener('change', function () {
+                var range = presetRange(this.value);
+                if (!range) return;
+                $('dashDateStart').value = range[0];
+                $('dashDateEnd').value = range[1];
+            });
+            ['dashDateStart', 'dashDateEnd'].forEach(function (id) {
+                $(id).addEventListener('input', function () { $('dashPeriod').value = 'custom'; });
+            });
 
             var timer;
             $('dashSearch').addEventListener('input', function () {
@@ -498,21 +611,18 @@
 
             // Dropdown fields are drafts: only Apply changes the dashboard.
             document.querySelector('.filter-apply-btn').addEventListener('click', function () {
-                var picked = nearestDate($('dashDateInput').value);
-                if ($('dashDateInput').value && picked !== $('dashDateInput').value && window.FeriizNotify) {
-                    FeriizNotify.info('Attendance is available from ' + longDate(state.dates[0]) + ' to ' +
-                        longDate(state.dates[state.dates.length - 1]) + '. Showing the closest day.', 'Date adjusted');
-                }
-                state.applied = {
-                    date: picked,
-                    occupations: window.FeriizFilters ? window.FeriizFilters.getOccupationValues(document) : []
-                };
+                var start = $('dashDateStart').value || $('dashDateEnd').value;
+                var end = $('dashDateEnd').value || start;
+                if (!start) setPreset('this_week');
+                else setRange(start < end ? start : end, start < end ? end : start, $('dashPeriod').value);
+                state.applied.occupations = window.FeriizFilters ? window.FeriizFilters.getOccupationValues(document) : [];
                 render();
             });
 
             document.querySelector('.filter-clear-btn').addEventListener('click', function () {
                 if (window.FeriizFilters) window.FeriizFilters.resetOccupationFilter(document);
-                state.applied = { date: state.defaultDate, occupations: [] };
+                setPreset('this_week');
+                state.applied.occupations = [];
                 render();
             });
 
@@ -536,14 +646,17 @@
                 });
                 state.dates = Object.keys(state.byDate).sort();
 
-                var today = todayISO();
-                state.defaultDate = state.dates.indexOf(today) >= 0 ? today : (state.dates[state.dates.length - 1] || '');
-                state.applied.date = state.defaultDate;
+                var last = state.dates[state.dates.length - 1] || '';
+                var now = toISO(new Date());
+                state.today = now < last && now >= state.dates[0] ? now : last;
 
-                var dateInput = $('dashDateInput');
+                // It opens on This Week, as the Report does.
                 if (state.dates.length) {
-                    dateInput.min = state.dates[0];
-                    dateInput.max = state.dates[state.dates.length - 1];
+                    setPreset('this_week');
+                    ['dashDateStart', 'dashDateEnd'].forEach(function (id) {
+                        $(id).min = state.dates[0];
+                        $(id).max = state.today;
+                    });
                 }
 
                 bindControls();

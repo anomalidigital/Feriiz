@@ -7,16 +7,16 @@
     <title>Feriiz - Print Options</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.194">
-    <link rel="stylesheet" href="assets/css/style.css?v=3.7.194">
-    <script src="assets/js/print-report.js?v=3.7.194" defer></script>
-    <script src="assets/js/print-preview.js?v=3.7.194" defer></script>
+    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.195">
+    <link rel="stylesheet" href="assets/css/style.css?v=3.7.195">
+    <script src="assets/js/print-report.js?v=3.7.195" defer></script>
+    <script src="assets/js/print-preview.js?v=3.7.195" defer></script>
 </head>
 
 <!-- The Report's Print opens this tab (06-11-2026). The paper shows the sheet: one table here, the
      rows going right as in the Report; on paper it fits the paper and Layout of the print dialog.
      Every choice is in the sidebar since the meeting of 15-12-2026 (a toolbar over the paper before,
-     with a Reset): Rate, Display, Show Original Hours and the dates, which leave a date, or only its
+     with a Reset): Rate, Display (a checklist) and the dates, which leave a date, or only its
      hours or overtime, out. Only the paper reaches the printer. -->
 <body data-page="print-preview">
     <aside class="pp-side" aria-label="Print options">
@@ -32,12 +32,10 @@
             </fieldset>
             <fieldset class="pp-group">
                 <legend>Display</legend>
-                <label class="pp-choice"><input type="radio" class="form-check-input" name="display" value="hours" checked> Hours</label>
-                <label class="pp-choice"><input type="radio" class="form-check-input" name="display" value="simplified"> Simplified</label>
+                <label class="pp-choice"><input type="checkbox" class="form-check-input" name="show" value="hours"> Hours</label>
+                <label class="pp-choice"><input type="checkbox" class="form-check-input" name="show" value="simplified" checked> Simplified</label>
+                <label class="pp-choice"><input type="checkbox" class="form-check-input" name="show" value="original"> Original Hours</label>
             </fieldset>
-            <div class="pp-group">
-                <label class="pp-choice"><input type="checkbox" class="form-check-input" name="original"> Show Original Hours</label>
-            </div>
             <div class="pp-group pp-dates" id="ppDates" role="group" aria-label="Dates that print"></div>
         </form>
         <div class="pp-actions">

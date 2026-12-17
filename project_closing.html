@@ -7,11 +7,11 @@
     <title>Feriiz - Closing</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.194">
-    <link rel="stylesheet" href="assets/css/style.css?v=3.7.194">
+    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.195">
+    <link rel="stylesheet" href="assets/css/style.css?v=3.7.195">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" defer></script>
-    <script src="assets/js/data.js?v=3.7.194" defer></script>
-    <script src="assets/js/app.js?v=3.7.194" defer></script>
+    <script src="assets/js/data.js?v=3.7.195" defer></script>
+    <script src="assets/js/app.js?v=3.7.195" defer></script>
 </head>
 
 <body data-page="project-closing">
@@ -67,6 +67,7 @@
                         <th>Others</th>
                         <th>Note</th>
                         <th>Employee Details</th>
+                        <th class="th-feriiz-id">feriiz.id</th>
                     </tr>
                 </thead>
                 <tbody id="closingTableBody">
@@ -74,7 +75,7 @@
             </table>
         </div>
 
-        <div class="feriiz-u-032">version : 3.7.194</div>
+        <div class="feriiz-u-032">version : 3.7.195</div>
     </main>
 
     <script>
@@ -102,7 +103,7 @@
                 });
                 var tbody = document.getElementById('closingTableBody');
                 if (!rows.length) {
-                    tbody.innerHTML = '<tr><td colspan="5" class="closing-empty">' +
+                    tbody.innerHTML = '<tr><td colspan="6" class="closing-empty">' +
                         (state.from || state.to ? 'No closing in this date range.' : 'This project has no closing yet.') + '</td></tr>';
                     return;
                 }
@@ -114,8 +115,109 @@
                         '<td>' + (c.note ? esc(c.note) : '—') + '</td>' +
                         '<td><button class="btn btn-outline" type="button" data-closing="' + esc(c.id) + '">' +
                             '<i class="fa-solid fa-users" aria-hidden="true"></i> View Details</button></td>' +
+                        '<td>' + importCell(c) + '</td>' +
                     '</tr>';
                 }).join('');
+            }
+
+            /* ---------- Import to feriiz.id ----------
+               Meeting 15-12-2026: "button untuk import ke feriiz.id". The closing goes there at once, no
+               file to download and upload again; a question first, then the row says when it went and by
+               whom, so a closing is not sent twice. The sending itself is the backend's:
+                 POST /projects/{code}/closings/{id}/import  -> { importedAt, importedBy } */
+            var IMPORT_KEY = 'feriiz_closing_imports_v1';
+            var sending = {};          // closings on their way
+            var failed = {};           // closings that did not arrive
+
+            function readImports() {
+                try { return JSON.parse(localStorage.getItem(IMPORT_KEY) || '{}') || {}; } catch (e) { return {}; }
+            }
+
+            function importKey(c) { return c.projectCode + '|' + c.id; }
+
+            function importCell(c) {
+                var done = readImports()[importKey(c)];
+                if (done) {
+                    return '<div class="closing-imported"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><div>Imported' +
+                        '<small>' + fmtClosedAt(done.at) + ', ' + esc(done.by) + '</small></div></div>';
+                }
+                if (sending[c.id]) {
+                    return '<button class="btn btn-primary" type="button" disabled><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Importing...</button>';
+                }
+                return '<button class="btn btn-primary" type="button" data-import="' + esc(c.id) + '">' + (failed[c.id]
+                    ? '<i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Try Again</button><small class="closing-failed">Import failed</small>'
+                    : '<i class="fa-solid fa-file-import" aria-hidden="true"></i> Import to feriiz.id</button>');
+            }
+
+            function closingOf(id) { return state.all.filter(function (x) { return x.id === id; })[0]; }
+
+            function accountName() {
+                try { return (JSON.parse(localStorage.getItem('feriiz_user') || '{}') || {}).name || 'Admin'; } catch (e) { return 'Admin'; }
+            }
+
+            function localStamp(d) {
+                var two = function (n) { return String(n).padStart(2, '0'); };
+                return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + 'T' + two(d.getHours()) + ':' + two(d.getMinutes());
+            }
+
+            function sendClosing(c) {
+                sending[c.id] = true;
+                delete failed[c.id];
+                render();
+                setTimeout(function () {
+                    var kept = false;
+                    if (navigator.onLine) {
+                        var all = readImports();
+                        all[importKey(c)] = { at: localStamp(new Date()), by: accountName() };
+                        try { localStorage.setItem(IMPORT_KEY, JSON.stringify(all)); kept = true; } catch (e) { /* said below */ }
+                    }
+                    delete sending[c.id];
+                    if (!kept) failed[c.id] = true;
+                    render();
+                    if (!window.FeriizNotify) return;
+                    if (kept) FeriizNotify.success('The closing of ' + fmtClosedAt(c.closedAt) + ' is in feriiz.id.', 'Imported');
+                    else FeriizNotify.error('The closing was not sent. Check the internet connection, then press Try Again.', 'Import failed');
+                }, 1200);
+            }
+
+            var importModal = null;
+            var asked = null;
+
+            function askImport(c) {
+                if (!importModal) {
+                    importModal = document.createElement('div');
+                    importModal.className = 'modal fade';
+                    importModal.id = 'closingImportModal';
+                    importModal.tabIndex = -1;
+                    importModal.setAttribute('aria-labelledby', 'closingImportTitle');
+                    importModal.setAttribute('aria-hidden', 'true');
+                    importModal.innerHTML =
+                        '<div class="modal-dialog modal-dialog-centered">' +
+                            '<div class="modal-content">' +
+                                '<div class="modal-header">' +
+                                    '<h2 class="modal-title" id="closingImportTitle">Import to feriiz.id?</h2>' +
+                                    '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>' +
+                                '</div>' +
+                                '<div class="modal-body"><dl class="closing-import-facts" id="closingImportFacts"></dl></div>' +
+                                '<div class="modal-footer">' +
+                                    '<button type="button" class="btn btn-outline" data-bs-dismiss="modal">Cancel</button>' +
+                                    '<button type="button" class="btn btn-primary" id="closingImportGo">Import</button>' +
+                                '</div>' +
+                            '</div>' +
+                        '</div>';
+                    document.body.appendChild(importModal);
+                    importModal.querySelector('#closingImportGo').addEventListener('click', function () {
+                        window.bootstrap.Modal.getInstance(importModal).hide();
+                        if (asked) sendClosing(asked);
+                        asked = null;
+                    });
+                }
+                asked = c;
+                importModal.querySelector('#closingImportFacts').innerHTML = [['Project', state.project.name], ['Closed at', fmtClosedAt(c.closedAt)],
+                    ['Employees', c.employees.length], ['Others', c.others.length]].map(function (f) {
+                        return '<div><dt>' + f[0] + '</dt><dd>' + esc(f[1]) + '</dd></div>';
+                    }).join('');
+                window.bootstrap.Modal.getOrCreateInstance(importModal).show();
             }
 
             function buildModal() {
@@ -206,9 +308,15 @@
                     render();
                 });
                 document.getElementById('closingTableBody').addEventListener('click', function (e) {
+                    var send = e.target.closest('[data-import]');
+                    if (send) {
+                        var picked = closingOf(send.getAttribute('data-import'));
+                        if (picked) askImport(picked);
+                        return;
+                    }
                     var btn = e.target.closest('[data-closing]');
                     if (!btn) return;
-                    var c = state.all.filter(function (x) { return x.id === btn.getAttribute('data-closing'); })[0];
+                    var c = closingOf(btn.getAttribute('data-closing'));
                     if (c) openDetails(c);
                 });
             });

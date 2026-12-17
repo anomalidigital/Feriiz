@@ -16,7 +16,8 @@
      prints the hours worked, four columns a date, Time In, Time Out, Period and Overtime;
      Simplified the Daily, 1 for a full working day, and overtime, as it always was. Show Original
      Hours prints the attendance before any edit ("attendance yg belum diedit"), totals and pay with it;
-     only for Internal, as Client has the Set Default on every day.
+     only with Hours (Baldy, 17-12-2026: with Simplified "ga bisa di pencet"), and only for Internal,
+     as Client has the Set Default on every day.
    - Dates, a row each under the choices since 15-12-2026. Before, in the toolbar over the paper,
      going right as on the sheet (Baldy, 16-11-2026: "yang dates itu mungkin pindahin ke atas kali ya dan rapikan", then "navigasi atas
      kosong, jadi date nya taro sana aja"; a panel beside the paper before):
@@ -152,17 +153,25 @@
         renderDates();
     }
 
+    // Show Original Hours goes with Internal and Hours; with anything else it cannot be ticked.
+    function syncOriginal() {
+        var original = $('ppOptions').elements.original;
+        original.disabled = state.mode === 'client' || !state.hours;
+        if (original.disabled) original.checked = state.original = false;
+    }
+
     // Rate, Display and Show Original Hours. The dates stay as they are: they say what prints,
     // whichever the data.
     function onOptionChange(e) {
         if (e.target.dataset.pp) { onDatesChange(e); return; }
         if (e.target.name === 'rate') {
             state.mode = e.target.value;
-            var original = $('ppOptions').elements.original;
-            original.disabled = state.mode === 'client';
-            if (original.disabled) original.checked = state.original = false;
+            syncOriginal();
         }
-        else if (e.target.name === 'display') state.hours = e.target.value === 'hours';
+        else if (e.target.name === 'display') {
+            state.hours = e.target.value === 'hours';
+            syncOriginal();
+        }
         else if (e.target.name === 'original') state.original = e.target.checked;
         else return;
         render();
@@ -207,7 +216,7 @@
         $('ppPaper').hidden = false;
 
         $('ppOptions').reset();
-        $('ppOptions').elements.original.disabled = false;   // a reloaded tab may keep the last ticks; the sheet starts fresh
+        syncOriginal();   // a reloaded tab may keep the last ticks; the sheet starts fresh
         $('ppOptions').addEventListener('change', onOptionChange);
         $('ppOptions').addEventListener('submit', function (e) { e.preventDefault(); });
         $('ppPrint').addEventListener('click', function () { window.print(); });

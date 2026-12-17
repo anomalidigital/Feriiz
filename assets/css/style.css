@@ -3153,6 +3153,11 @@ div.report-layout .selectable-report-table tbody tr td.day-col {
     cursor: not-allowed;
 }
 
+#applyHoursNote {
+    display: block;
+    margin-bottom: 12px;
+}
+
 /* What will happen, in one line, before it does (Baldy, 14-12-2026: "musti ada peringatan dulu",
    "gausah rumit rumit deh"). */
 .apply-hours-warning {

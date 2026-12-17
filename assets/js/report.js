@@ -531,9 +531,9 @@
             s.numbers = null;
         } else if (kind === 'apply') {
             // Overwrite Hours (09-12-2026): the Project's or the Occupation's hours, with their log in
-            // and log out since 17-12-2026 (a version from before has none: the logs stay).
-            if (c.inTime) { s.inTime = c.inTime; s.inNote = ''; }
-            if (c.outTime) { s.outTime = c.outTime; s.outNote = ''; }
+            // and log out since 17-12-2026 (a version from before has none: the logs stay), and its note.
+            if (c.inTime) { s.inTime = c.inTime; s.inNote = b.note || ''; }
+            if (c.outTime) { s.outTime = c.outTime; s.outNote = b.note || ''; }
             s.numbers = { daily: c.daily, ot: c.ot, work: c.work };
         } else {
             s.numbers = c;
@@ -1924,6 +1924,9 @@
                         '<label class="apply-hours-choice"><input type="radio" name="applyHoursFrom" value="occupation">' +
                             '<span class="apply-hours-choice-text"><strong>Occupation</strong><small id="applyHoursNoOccupation" hidden>No hours yet</small></span></label>' +
                     '</div>' +
+                    // As Add Log's (Baldy, 17-12-2026: "sertakan note").
+                    '<label class="report-fix-label" for="applyHoursNote">Note</label>' +
+                    '<textarea id="applyHoursNote" class="report-fix-note" placeholder="Note"></textarea>' +
                     '<div class="apply-hours-warning" id="applyHoursWarning" role="status" hidden>' +
                         '<i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>' +
                         '<strong id="applyHoursHeadline"></strong>' +
@@ -1956,7 +1959,8 @@
     function applyHoursPlan(source) {
         var account = currentAccount();
         var plan = { version: { id: 'APL-' + Date.now().toString(36).toUpperCase(), kind: 'apply', source: source,
-                                at: new Date().toISOString(), by: account.name, role: account.role, cells: {} },
+                                at: new Date().toISOString(), by: account.name, role: account.role,
+                                note: applyHoursModal.querySelector('#applyHoursNote').value.trim(), cells: {} },
                      count: 0, people: {}, noLog: 0, noHours: 0, same: 0 };
         getSelectedCells().forEach(function (cell) {
             var code = cell.closest('tr').dataset.employeeCode;
@@ -2022,6 +2026,7 @@
         occupationInput.closest('.apply-hours-choice').classList.toggle('is-disabled', !occupationOk);
         applyHoursModal.querySelector('#applyHoursNoOccupation').hidden = occupationOk;
         applyHoursModal.querySelectorAll('input[name="applyHoursFrom"]').forEach(function (r) { r.checked = false; });
+        applyHoursModal.querySelector('#applyHoursNote').value = '';
         refreshApplyHours();
         applyHoursReturn = document.getElementById('batchUpdateToggle');
         applyHoursModal.classList.add('show');
@@ -2049,7 +2054,8 @@
         if (!window.FeriizNotify) return;
         var people = Object.keys(plan.people).length;
         FeriizNotify.success(countWord(plan.count, 'day', 'days') + ' of ' + countWord(people, 'employee', 'employees') +
-            ' changed to the ' + (source === 'project' ? 'Project' : 'Occupation') + ' hours.', 'Hours overwritten');
+            ' changed to the ' + (source === 'project' ? 'Project' : 'Occupation') + ' hours.' +
+            (plan.version.note ? ' A note was attached.' : ''), 'Hours overwritten');
     }
 
     /* =============================================

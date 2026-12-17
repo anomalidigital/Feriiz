@@ -6586,9 +6586,11 @@ body[data-page="print-preview"] #ppSheet {
     --dash-line: #E5E8EC;
     --dash-track: #EEF1F5;
     --dash-present: #2975BB;
-    --dash-missing: #F59E0B;
+    /* Red is a missing log, one or both, as in the Report; yellow is only for what someone changed
+       (Arcon, via Baldy, 17-12-2026). Absent, both logs missing, is the darker red. */
+    --dash-missing: var(--feriiz-danger);
     --dash-leave: var(--feriiz-neutral);
-    --dash-absent: var(--feriiz-danger);
+    --dash-absent: #8E2418;
 }
 
 /* --- Header --- */
@@ -7254,7 +7256,7 @@ body[data-page="print-preview"] #ppSheet {
             "name status"
             "bar bar"
             "showed missing"
-            "leave absent";
+            "absent leave";
         gap: 8px 12px;
         padding: 14px 0;
         border-bottom: 1px solid var(--dash-line);
@@ -7277,8 +7279,8 @@ body[data-page="print-preview"] #ppSheet {
     .dash-bar-cell { grid-area: bar; }
     .dash-projects .dash-showed { grid-area: showed; text-align: left; }
     .dash-projects .dash-count--missing { grid-area: missing; }
-    .dash-projects .dash-count--leave { grid-area: leave; text-align: left; }
-    .dash-projects .dash-count--absent { grid-area: absent; }
+    .dash-projects .dash-count--leave { grid-area: leave; }
+    .dash-projects .dash-count--absent { grid-area: absent; text-align: left; }
 
     .dash-count .dash-dot {
         display: inline-block;

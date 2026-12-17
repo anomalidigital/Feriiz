@@ -3,7 +3,7 @@
 
     var printButton = null;
     var originalTitle = '';
-    var JOB_VERSION = 5;   // 17-12-2026: a day keeps its logs, the newest (l) and the first (o)
+    var JOB_VERSION = 6;   // 17-12-2026: a day keeps its log in and log out (l), the machine's too (o)
 
     function isElementVisible(el) {
         if (!el || el.hidden || el.classList.contains('day-col-hidden')) return false;
@@ -184,8 +184,8 @@
         return code || '';
     }
 
-    // One person's day as the Report has it: d = the Daily (0, 0.5 or 1), ot = overtime hours,
-    // l = its [log in, log out], o = the two as first recorded, before any change,
+    // One person's day as the Report has it: d = the Daily (0, 0.5 or 1), h = its working hours, ot =
+    // overtime hours, l = [log in, log out], o = [hours, overtime, Daily, off, log in, log out] of the machine's own logs, before any change,
     // w = came in (Jumlah Orang Per Hari counts it), req = the requests given that day (Uang Makan…) for their
     // columns, r = the name of an accepted request on a day off work, off = a day off, and for a
     // day with data s = [hours, overtime, Daily] of the client print's Set Default: the person's
@@ -193,7 +193,7 @@
     // "tetep harus otomatis kalau misal yang di pilih opsi client"; from 07-12 to 09-12 only on
     // the days the Occupation page ticked, and on 09-12 not at all).
     function dayEntry(tr, date, idx) {
-        var e = { d: 0, ot: 0, w: false, req: [], r: '', off: false };
+        var e = { d: 0, h: 0, ot: 0, w: false, req: [], r: '', off: false };
         var dayTd = tr.querySelector('td.day-col[data-date="' + date + '"]');
         if (!dayTd) {
             var allDayTds = Array.from(tr.querySelectorAll('td.day-col')).filter(isElementVisible);
@@ -209,6 +209,7 @@
         if (!weekendOff) {
             // The cell's data is its newest version, also on a split day (Show history).
             e.d = Number(dayTd.dataset.daily) || 0;
+            e.h = Number(dayTd.dataset.work) || 0;
             e.ot = Number(dayTd.dataset.otTotal) || 0;
             e.w = e.d > 0;
             var def = (e.d > 0 || e.ot > 0) && window.FeriizReport && window.FeriizReport.setDefaultFor
@@ -217,10 +218,10 @@
         }
         if (!e.off && dayTd.dataset.request) e.r = dayTd.dataset.request;
         var minute = function (t) { return String(t || '').slice(0, 5); };
-        if (dayTd.dataset.inTime || dayTd.dataset.outTime) e.l = [minute(dayTd.dataset.inTime), minute(dayTd.dataset.outTime)];
-        var first = window.FeriizReport && window.FeriizReport.originalLogs
-            ? window.FeriizReport.originalLogs(date, tr.dataset.employeeCode) : null;
-        if (first && (first[0] || first[1])) e.o = first;
+        e.l = [minute(dayTd.dataset.inTime), minute(dayTd.dataset.outTime)];
+        var first = window.FeriizReport && window.FeriizReport.originalDay
+            ? window.FeriizReport.originalDay(date, tr.dataset.employeeCode) : null;
+        if (first) e.o = [first.work, first.ot, first.daily, first.off ? 1 : 0, first.inTime, first.outTime];
         return e;
     }
 
@@ -298,9 +299,10 @@
        Overtime (hour) printed empty under its header, rowsOff { CODE: true } for people left
        out, client: the client print, where every day with data prints and counts the Set Default
        of the person's occupation (meeting 05-11-2026, 0:05:07: "ketika udah di print… semuanya
-       itu harus 8 per 2"), show: what a day says, { hours, simplified, original } each true or not
-       (DISPLAY below; without it simplified): never what is counted or paid. Since 12-11-2026
-       (Baldy):
+       itu harus 8 per 2"), hours: a day prints its working hours over the Daily (8 for a full day
+       instead of 1; only what the day says, never what is counted or paid), original: every day as
+       the machine's own logs count it, in its figures, the totals and the pay (the Internal print
+       only: a client's days are the Set Default). Since 12-11-2026 (Baldy):
        - Period is the Daily, 0, 0.5 or 1, and Overtime is whole hours, 1.5 counts 1 ("isi nya
          itu cuma ada 0, 0.5, dan 1… overtime dia berdasakan hour… tidak ada setengah seperti
          1.30"). The headers are written out ("jangan kita singkat").
@@ -374,13 +376,17 @@
     }
 
     // A day as the sheet prints and counts it: as the Report has it (its newest version), in the
-    // client print a day with data at its Set Default. Overtime in whole hours. What the
-    // logs say (Hours, Original Hours) changes no figure.
+    // client print a day with data at its Set Default. Overtime in whole hours. Show Original Hours:
+    // each day as the machine recorded it, as the "System" data of v3.7.110–3.7.115 was (taken out on
+    // 13-11-2026, "ga di minta deh kayanya apus dulu"; asked for in the meeting of 15-12-2026). For
+    // a few hours on 16-12-2026 it printed the log in and log out small under the figures instead
+    // (Baldy: "ini kenapa di bawah nya ada jam gini, coba di hapus deh").
     function sheetDay(row, date, view) {
         var e = row.days[date];
         if (!e) return null;
-        if (view.client && e.s) return { d: e.s[2] != null ? e.s[2] : 1, ot: wholeHours(e.s[1]), l: e.l, o: e.o, w: true, req: e.req || [], r: '', off: false };
-        return { d: Number(e.d) || 0, ot: wholeHours(e.ot), l: e.l, o: e.o, w: Boolean(e.w), req: e.req || [], r: e.r || '', off: Boolean(e.off) };
+        if (view.client && e.s) return { d: e.s[2] != null ? e.s[2] : 1, h: e.s[0], ot: wholeHours(e.s[1]), l: e.l, w: true, req: e.req || [], r: '', off: false };
+        if (view.original && !view.client && e.o) return { d: e.o[2], h: e.o[0], ot: wholeHours(e.o[1]), l: [e.o[4], e.o[5]], w: e.o[2] > 0, req: e.req || [], r: e.r || '', off: Boolean(e.o[3]) };
+        return { d: Number(e.d) || 0, h: Number(e.h) || 0, ot: wholeHours(e.ot), l: e.l, w: Boolean(e.w), req: e.req || [], r: e.r || '', off: Boolean(e.off) };
     }
 
     // One person's figures over the job's dates, without what is cut: pay is per day (Total Rate
@@ -424,43 +430,28 @@
         if (cols.cli.length) parts.push('CLIENT');
         return parts.join('_');
     }
-
-    // What a day prints under Period and Overtime: the figures, "-" on a day off. A day of leave
-    // prints its figures like any day nobody worked, 0 and 0: no "Sick Leave" on paper, as the
-    // old Feriiz did not have it (Baldy, 13-11-2026: "kalau emang tidak seperti itu di data lama
-    // mending gausah").
-    /* Display, a checklist (Cesya, 16-12-2026: "supaya user bisa memilih data mana yang mau
-       ditampilkan saat print"; Baldy: "bener bener nanti checklist"): Hours = the day's log in and
-       log out, Simplified = its Daily and overtime, as the print always was, Original Hours = the
-       log in and log out first recorded. Each one ticked is a line of the day, in this order; with
-       more than one a column after the Name says which line is which, so no figure stands there
-       unexplained (the small times of v3.7.191: "ini kenapa di bawah nya ada jam gini"). */
-    var DISPLAY = [['hours', 'Hours'], ['simplified', 'Simplified'], ['original', 'Original Hours']];
-
-    function shownLines(view) {
-        return DISPLAY.filter(function (x) { return view.show ? view.show[x[0]] : x[0] === 'simplified'; });
+    /* Display (the meeting's whiteboard of 15-12-2026, explained by the front end on 17-12-2026):
+       Hours = the hours worked, not the attendance ("jam kerja dia ditampilin (bukan kehadiran)"),
+       four columns a date: Time In, Time Out, Period in hours (8) and Overtime; Simplified = the
+       print as it always was, Period as the Daily (1) and Overtime. "-" on a day off and for a
+       time that is missing; a day of leave prints 0 and 0 like any day nobody worked (Baldy,
+       13-11-2026: no "Sick Leave" on paper, the old Feriiz had none). cut: the Dates box that empties the column; the two times have none
+       and go when both of the others are off. */
+    function dayColumns(view) {
+        var time = function (i) { return function (e) { return (e && e.l && e.l[i]) || '-'; }; };
+        var cols = [
+            { cut: 'p', head: view.hours ? 'Period<br>(hour)' : 'Period<br>(daily)', cls: 'td-daily-period',
+              text: function (e) { return !e || e.off ? '-' : figure(view.hours ? e.h : e.d); } },
+            { cut: 'o', head: 'Overtime<br>(hour)', cls: 'td-daily-ot',
+              text: function (e) { return !e || e.off ? '-' : String(e.ot); } }
+        ];
+        return view.hours ? [{ head: 'Time<br>In', cls: 'td-daily-period', text: time(0) },
+                             { head: 'Time<br>Out', cls: 'td-daily-period', text: time(1) }].concat(cols) : cols;
     }
 
-    // One line of a day: i 0 = its Period or log in, 1 = its overtime or log out.
-    function lineText(e, key, i) {
-        if (!e) return '-';
-        if (key === 'simplified') return e.off ? '-' : i ? String(e.ot) : figure(e.d);
-        var logs = key === 'original' ? e.o : e.l;
-        return (logs && logs[i]) || '-';
-    }
-
-    // Lines over each other; one alone is the cell's own text.
-    function linesHTML(texts) {
-        return texts.length === 1 ? escapeHTML(texts[0]) : texts.map(function (t) { return '<span class="print-line">' + escapeHTML(t) + '</span>'; }).join('');
-    }
-
-    function dayHTML(e, view, i) { return linesHTML(shownLines(view).map(function (x) { return lineText(e, x[0], i); })); }
-
-    // The two columns of a date: what their lines say.
-    function dayHeads(view) {
-        var lines = shownLines(view).map(function (x) { return x[0]; });
-        if (!lines.length || (lines.length === 1 && lines[0] === 'simplified')) return ['Period<br>(daily)', 'Overtime<br>(hour)'];
-        return lines.indexOf('simplified') < 0 ? ['Log In', 'Log Out'] : ['In /<br>Period', 'Out /<br>Overtime'];
+    function dayText(c, e, cut, date) {
+        var off = c.cut ? cut[c.cut + ':' + date] : cut['p:' + date] && cut['o:' + date];
+        return off ? '' : c.text(e);
     }
 
     // A date's header on paper: the weekday over the date (meeting 10-11-2026, 00:12:30: "tambahin
@@ -574,19 +565,12 @@
         var maxOf = function (fn) { return printed.reduce(function (m, row) { return Math.max(m, fn(row)); }, 0); };
         var id = [Math.max(textMM(String(printed.length).length, 0.6, 8) + 1.1, headMM('No') + 1.2),
                   Math.max(textMM(Math.min(22, maxOf(function (r) { return r.name.length; })), 0.68, 8.3) + 2.8, headMM('Name'))];
-        var lines = shownLines(view);
-        if (lines.length > 1 && dates.length) {
-            id.push(Math.max(textMM(lines.reduce(function (m, x) { return Math.max(m, x[1].length); }, 0), 0.62, 7.6) + 2, headMM('Display')));
-        }
-        var heads = dayHeads(view);
         var days = {};
+        var dayCols = dayColumns(view);
         dates.forEach(function (d) {
-            var p = 1, o = 1;
-            printed.forEach(function (row) {
-                var e = sheetDay(row, d.date, view);
-                lines.forEach(function (x) { p = Math.max(p, lineText(e, x[0], 0).length); o = Math.max(o, lineText(e, x[0], 1).length); });
+            days[d.date] = dayCols.map(function (c) {
+                return Math.max(figureMM(maxOf(function (row) { return c.text(sheetDay(row, d.date, view)).length; })), headMM(c.head));
             });
-            days[d.date] = [Math.max(figureMM(p), headMM(heads[0])), Math.max(figureMM(o), headMM(heads[1]))];
         });
         var col = {};
         cols.totals.forEach(function (c) {
@@ -660,7 +644,7 @@
         var room = narrow ? 200 : A4_WIDTH;
         var tier = narrow ? 0.75 : 1;
         var idW = sumOf(w.id);
-        var dayW = function (d) { return w.days[d.date][0] + w.days[d.date][1]; };
+        var dayW = function (d) { return sumOf(w.days[d.date]); };
         var partW = function (part) { return sumOf(tailColumns(part).map(function (c) { return w.col[c.key]; })); };
         var all = { totals: cols.totals, emp: cols.emp, cli: cols.cli, pay: cols.pay };
         var tailW = partW(all);
@@ -700,7 +684,7 @@
         }
         tables.forEach(function (t) {
             t.widths = w.id.slice();
-            t.dates.forEach(function (d) { t.widths.push(w.days[d.date][0], w.days[d.date][1]); });
+            t.dates.forEach(function (d) { t.widths = t.widths.concat(w.days[d.date]); });
             tailColumns(t.tail).forEach(function (c) { t.widths.push(w.col[c.key]); });
             t.total = sumOf(t.widths);
         });
@@ -718,7 +702,7 @@
         var w = columnWidths(job, view, cols, printed, figures, dates);
         var all = { totals: cols.totals, emp: cols.emp, cli: cols.cli, pay: cols.pay };
         var t = { dates: dates, tail: tailColumns(all).length ? all : null, widths: w.id.slice() };
-        dates.forEach(function (d) { t.widths.push(w.days[d.date][0], w.days[d.date][1]); });
+        dates.forEach(function (d) { t.widths = t.widths.concat(w.days[d.date]); });
         tailColumns(t.tail).forEach(function (c) { t.widths.push(w.col[c.key]); });
         t.total = sumOf(t.widths);
         return t;
@@ -729,12 +713,9 @@
         var view = ctx.view, cut = ctx.cut, printed = ctx.printed, figures = ctx.figures;
         var tail = t.tail;
         var money = tail ? tail.emp.concat(tail.cli) : [];
-        // No and Name, and which line is which when a day says more than one thing.
-        var lines = shownLines(view);
-        var labelled = ctx.labelled;
-        var idCols = labelled ? 3 : 2;
-        var heads = dayHeads(view);
-        var span = idCols + t.dates.length * 2 + tailColumns(tail).length;
+        var dayCols = dayColumns(view);
+        var dayCells = t.dates.length * dayCols.length;
+        var span = 2 + dayCells + tailColumns(tail).length;
         // Two header rows when a date or a money group has its columns under it.
         var rs = t.dates.length || money.length ? ' rowspan="2"' : '';
 
@@ -743,8 +724,8 @@
         if (ctx.width) html += '<colgroup>' + t.widths.map(function (w) { return '<col style="width:' + (w / t.total * 100).toFixed(3) + '%">'; }).join('') + '</colgroup>';
 
         // Header rows
-        html += '<thead><tr><th' + rs + ' class="th-no">No</th><th' + rs + ' class="th-name">Name</th>' + (labelled ? '<th' + rs + '>Display</th>' : '');
-        t.dates.forEach(function (d) { html += '<th colspan="2" class="th-group th-date-grp">' + dateHead(d) + '</th>'; });
+        html += '<thead><tr><th' + rs + ' class="th-no">No</th><th' + rs + ' class="th-name">Name</th>';
+        t.dates.forEach(function (d) { html += '<th colspan="' + dayCols.length + '" class="th-group th-date-grp">' + dateHead(d) + '</th>'; });
         if (tail) {
             tail.totals.forEach(function (c) { html += '<th' + rs + ' class="' + c.cls + '">' + headHTML(c.label) + '</th>'; });
             if (tail.emp.length) html += '<th colspan="' + tail.emp.length + '" class="th-group th-emp-grp">Employee (IDR)</th>';
@@ -754,7 +735,7 @@
         html += '</tr>';
         if (rs) {
             html += '<tr>';
-            t.dates.forEach(function () { html += '<th>' + headHTML(heads[0]) + '</th><th>' + headHTML(heads[1]) + '</th>'; });
+            t.dates.forEach(function () { dayCols.forEach(function (c) { html += '<th>' + headHTML(c.head) + '</th>'; }); });
             money.forEach(function (c) { html += '<th>' + headHTML(c.label) + '</th>'; });
             html += '</tr>';
         }
@@ -771,11 +752,9 @@
                 var f = figures[row.code];
                 html += '<tr><td class="td-no">' + (index + 1) + '</td>';
                 html += '<td class="td-name"><div class="print-emp-name">' + escapeHTML(row.name) + '</div></td>';
-                if (labelled) html += '<td class="td-display">' + linesHTML(lines.map(function (x) { return x[1]; })) + '</td>';
                 t.dates.forEach(function (d) {
                     var e = sheetDay(row, d.date, view);
-                    html += '<td class="td-daily-period">' + (cut['p:' + d.date] ? '' : dayHTML(e, view, 0)) + '</td>';
-                    html += '<td class="td-daily-ot">' + (cut['o:' + d.date] ? '' : dayHTML(e, view, 1)) + '</td>';
+                    dayCols.forEach(function (c) { html += '<td class="' + c.cls + '">' + dayText(c, e, cut, d.date) + '</td>'; });
                 });
                 if (tail) {
                     tail.totals.forEach(function (c) {
@@ -797,9 +776,9 @@
         // "Jumlah Orang Per Hari" (Arcon's sheet): how many of the printed people came in on each
         // date whose Period prints, and with the totals those person-days under Total Period.
         if (t.dates.length) {
-            html += '<tr class="tr-people-row"><td colspan="' + idCols + '" class="td-total-label">Jumlah Orang Per Hari</td>';
+            html += '<tr class="tr-people-row"><td colspan="2" class="td-total-label">Jumlah Orang Per Hari</td>';
             t.dates.forEach(function (d) {
-                html += '<td colspan="2" class="td-people-count">' + (cut['p:' + d.date] ? '' : ctx.cameIn[d.date]) + '</td>';
+                html += '<td colspan="' + dayCols.length + '" class="td-people-count">' + (cut['p:' + d.date] ? '' : ctx.cameIn[d.date]) + '</td>';
             });
             if (tail) {
                 tail.totals.forEach(function (c) {
@@ -815,9 +794,9 @@
         // with dates and no money or payments it would hold only its label, so it is left out.
         if (tail && (!t.dates.length || money.length || tail.pay.length)) {
             if (t.dates.length) {
-                html += '<tr class="tr-total-row"><td colspan="' + (idCols + t.dates.length * 2 + tail.totals.length) + '" class="td-total-label">Total</td>';
+                html += '<tr class="tr-total-row"><td colspan="' + (2 + dayCells + tail.totals.length) + '" class="td-total-label">Total</td>';
             } else {
-                html += '<tr class="tr-total-row"><td colspan="' + idCols + '" class="td-total-label">Total</td>';
+                html += '<tr class="tr-total-row"><td colspan="2" class="td-total-label">Total</td>';
                 tail.totals.forEach(function (c) {
                     html += '<td class="td-total-cell">' + (c.f === 'days' ? figure(sum(function (f) { return f.days; })) : sum(function (f) { return f.ot; })) + '</td>';
                 });
@@ -887,10 +866,9 @@
         // view.screen: the Print Options's own table only; the fits for paper are drawn when
         // it prints (measuring them takes a moment, print-preview.js beforeprint).
         var all = { totals: cols.totals, emp: cols.emp, cli: cols.cli, pay: cols.pay };
-        var labelled = dates.length > 0 && shownLines(view).length > 1;   // in every table, so they line up
         var whole = { dates: dates, tail: tailColumns(all).length ? all : null };
         (view.screen ? [] : [false, true]).forEach(function (narrow) {
-            var ctx = { cols: cols, labelled: labelled, view: view, cut: cut, printed: printed, figures: figures, scale: 1, cameIn: cameIn, personDays: personDays };
+            var ctx = { cols: cols, view: view, cut: cut, printed: printed, figures: figures, scale: 1, cameIn: cameIn, personDays: personDays };
             // One table when its figures are MIN_FIGURE_PT or more; the type tier of the paper is
             // A4 landscape's (9.5pt figures) wide, A4 portrait's (7pt) narrow.
             var fit = measuredFit(tableHTML(whole, false, ctx), narrow ? 200 : A4_WIDTH, FIT_MAX);
@@ -909,7 +887,7 @@
         if (view.screen) {
             var onScreen = screenTable(job, view, cols, printed, figures, dates);
             html += '<div class="report-print-fit report-print-fit--screen">' +
-                tableHTML(onScreen, false, { cols: cols, labelled: labelled, view: view, cut: cut, printed: printed, figures: figures, scale: 1, cameIn: cameIn,
+                tableHTML(onScreen, false, { cols: cols, view: view, cut: cut, printed: printed, figures: figures, scale: 1, cameIn: cameIn,
                                              personDays: personDays, width: onScreen.total }) + '</div>';
         }
 

@@ -4952,17 +4952,6 @@ div.report-layout .report-table tbody td.filtered-out-cell > * {
     white-space: nowrap;
 }
 
-/* Display with more than one tick: a line each, level with its name in the Display column. */
-.report-unified-table .print-line {
-    display: block;
-    line-height: calc(var(--pt-figure) * var(--fit, 1) * 1.22);
-}
-
-.report-unified-table tbody td.td-display {
-    white-space: nowrap;
-    color: var(--ink-muted) !important;
-}
-
 /* The weekday over each date, whole: SUNDAY, MONDAY (15-12-2026). A little smaller than the date,
    so WEDNESDAY stays in one piece in the narrow columns of a month. */
 .report-unified-table th .th-weekday {
@@ -5315,6 +5304,12 @@ body[data-page="print-preview"] {
     font-size: 13px;
     line-height: 20px;
     cursor: pointer;
+}
+
+/* Show Original Hours has nothing to show on the Client print. */
+.pp-choice:has(input:disabled) {
+    color: #98A2B3;
+    cursor: default;
 }
 
 .pp-side .form-check-input {

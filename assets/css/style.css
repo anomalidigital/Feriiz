@@ -7173,6 +7173,29 @@ body[data-page="print-preview"] #ppSheet {
     display: none;
 }
 
+/* "Not Complete" over Incomplete, On Leave and Total, a line down its left side from the head to the
+   last row (Baldy, 18-12-2026): the Total is theirs, not Complete's. */
+.dash-projects .dash-split {
+    padding-left: 20px;
+    border-left: 1px solid var(--dash-line);
+}
+
+.dash-projects thead .dash-group-row > * {
+    padding-top: 16px;
+    padding-bottom: 8px;
+    border-bottom: none;
+}
+
+.dash-projects thead .dash-group-row .dash-group {
+    text-align: center;
+    color: var(--dash-ink);
+    border-bottom: 1px solid var(--dash-line);
+}
+
+.dash-projects thead .dash-group-row + tr th {
+    padding-top: 10px;
+}
+
 .dash-none {
     font-weight: 400;
     color: #B4BCC7;
@@ -7271,7 +7294,7 @@ body[data-page="print-preview"] #ppSheet {
     .dash-status-cell { grid-area: status; justify-self: end; }
     .dash-bar-cell { grid-area: bar; }
     .dash-projects .dash-showed { grid-area: showed; text-align: left; }
-    .dash-projects .dash-count--missing { grid-area: missing; }
+    .dash-projects .dash-count--missing { grid-area: missing; padding-left: 0; border-left: none; }
     .dash-projects .dash-count--leave { grid-area: leave; text-align: left; }
     .dash-projects .dash-count--total { grid-area: total; }
 
@@ -7285,7 +7308,7 @@ body[data-page="print-preview"] #ppSheet {
 
     .dash-count--missing::after { content: ' incomplete'; }
     .dash-count--leave::after { content: ' on leave'; }
-    .dash-count--total::after { content: ' total'; }
+    .dash-count--total::after { content: ' not complete'; }
 
     .dash-count::after {
         font-size: 13px;

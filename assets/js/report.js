@@ -337,7 +337,7 @@
     var importStore = {};
     try { importStore = JSON.parse(localStorage.getItem(IMPORT_KEY) || '{}') || {}; } catch (e) { importStore = {}; }
 
-    // { rates, batches: every version in order, { id, kind: 'import' | 'add' | 'delete' | 'apply', at, by,
+    // { rates, batches: every version in order, { id, kind: 'import' | 'add' | 'delete' | 'apply' | 'closing', at, by,
     //   role, file (import), note (add), cells: { 'CODE|DATE': the numbers (import) or the logs
     //   it added (add) } } }. Imports kept before 05-11-2026 have no kind.
     function projectImports() {
@@ -529,6 +529,12 @@
         } else if (kind === 'delete') {
             s.inTime = s.outTime = s.inNote = s.outNote = '';
             s.numbers = null;
+        } else if (kind === 'closing') {
+            // Closing > Import to Report (21-12-2026): the log in and log out written at closing
+            // replace the day's; the hours come from them.
+            if (c.inTime) { s.inTime = c.inTime; s.inNote = ''; }
+            if (c.outTime) { s.outTime = c.outTime; s.outNote = ''; }
+            s.numbers = null;
         } else if (kind === 'apply') {
             // Overwrite Hours (09-12-2026): the Project's or the Occupation's hours, with their log in
             // and log out since 17-12-2026 (a version from before has none: the logs stay), and its note.
@@ -619,13 +625,16 @@
         var kind = kindOf(b);
         return kind === 'add' ? (hoursVersion(b) ? 'Add Hours' : 'Add Log') : kind === 'delete' ? 'Delete Log'
             : kind === 'apply' ? (b.source === 'project' ? 'Overwrite Hours (Project)' : b.source === 'occupation' ? 'Overwrite Hours (Occupation)' : 'Overwrite Hours')
+            // Not "Import": the Report has its own Import XLSX (Baldy, 21-12-2026: "from closing aja").
+            : kind === 'closing' ? 'From Closing'
             : 'Import';
     }
 
     // Who changed a day last, and how: the tooltip of a changed day.
     function versionText(b) {
         var who = accountOf(b.by, b.role);
-        var what = kindOf(b) === 'import' ? 'Imported' + (b.file ? ' from ' + b.file : '') : versionName(b);
+        var what = kindOf(b) === 'import' ? 'Imported' + (b.file ? ' from ' + b.file : '')
+            : kindOf(b) === 'closing' ? 'From ' + (b.closing || 'Closing') : versionName(b);
         return what + ' by ' + who.name + ' · ' + who.role + (b.at ? ', ' + stampText(b.at) : '') + '.' + (b.note ? ' Note: ' + b.note : '');
     }
 
@@ -785,7 +794,7 @@
             DAY_FULL[fromISO(date).getDay()] + ', ' + shortDate(date) + ' · ' + batches.length + ' changes' + (occ ? ' · ' + occ : '');
         historyModal.querySelector('#importHistoryHead').innerHTML = '<tr><th>Name</th>' + batches.map(function (b, i) {
             var who = accountOf(b.by, b.role);
-            var tip = b.file || (b.note ? 'Note: ' + b.note : '');
+            var tip = b.file || b.closing || (b.note ? 'Note: ' + b.note : '');
             return '<th' + (i === last ? ' class="is-current"' : '') + (tip ? ' title="' + escapeHTML(tip) + '"' : '') + '>' +
                 '#' + (i + 1) + ' · ' + versionName(b) + (i === last ? ' · now' : '') +
                 '<small>' + escapeHTML(stampText(b.at)) + '</small>' +
@@ -1766,7 +1775,7 @@
         var selectedCells = getSelectedCells();
         var dateSummary = getBatchDateSummary(selectedCells);
         var updated = 0, kept = 0, reversed = 0, replaced = 0;
-        var people = {};
+        var people = {}, logged = [];
 
         if (selectedCells.length === 0) {
             if (window.FeriizNotify) FeriizNotify.warning('Tick at least one day first.', 'No day ticked');
@@ -1858,6 +1867,8 @@
             if (setIn && s.inTime) replaced++;
             if (setOut && s.outTime) replaced++;
             version.cells[code + '|' + date] = added;
+            logged.push({ code: code, date: date, had: Boolean(s.inTime || s.outTime), inTime: added.inTime, outTime: added.outTime,
+                          hours: added.hours != null ? formatHour(added.hours) + ' / ' + formatHour(added.ot) : '' });
             people[code] = true;
             updated++;
         });
@@ -1867,6 +1878,7 @@
         if (updated) {
             projectImports().batches.push(version);
             saveImports();
+            if (window.FeriizActivityLog && projectContext) window.FeriizActivityLog.logs(projectContext.code, logged);
             syncDataFilter();
             showDays(currentVisibleDates.slice(), true);
             applyReportFilters();
@@ -2046,6 +2058,12 @@
         if (!plan.count) { refreshApplyHours(); return; }
         projectImports().batches.push(plan.version);
         saveImports();
+        if (window.FeriizActivityLog && projectContext) {
+            window.FeriizActivityLog.logs(projectContext.code, Object.keys(plan.version.cells).map(function (key) {
+                var c = plan.version.cells[key];
+                return { code: key.split('|')[0], date: key.split('|')[1], had: true, inTime: c.inTime, outTime: c.outTime, hours: formatHour(c.work) + ' / ' + formatHour(c.ot) };
+            }));
+        }
         closeApplyHours();
         deselectAllCells();
         syncDataFilter();
@@ -2473,9 +2491,14 @@
             stored.batches.push(batch);
         }
         if (window.FeriizActivityLog && projectContext) {
-            window.FeriizActivityLog.add(projectContext.code, plan.rateChanges.map(function (r) {
-                return { kind: 'rate', code: r.code, name: r.name, what: r.label, from: window.FeriizActivityLog.rupiah(r.from), to: window.FeriizActivityLog.rupiah(r.to) };
-            }));
+            window.FeriizActivityLog.imported(projectContext.code, plan.cells.map(function (c) { return c.key; }), plan.file);
+            // One line per person, with every rate the file changed.
+            var byPerson = {};
+            plan.rateChanges.forEach(function (r) {
+                (byPerson[r.code] = byPerson[r.code] || { kind: 'save', code: r.code, name: r.name, values: [] }).values.push(
+                    { kind: 'rate', label: r.label, value: window.FeriizActivityLog.rupiah(r.to) });
+            });
+            window.FeriizActivityLog.add(projectContext.code, Object.keys(byPerson).map(function (code) { return byPerson[code]; }));
         }
         plan.rates.forEach(function (r) {
             var merged = stored.rates[r.code] || {};

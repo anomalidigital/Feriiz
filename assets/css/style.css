@@ -4385,9 +4385,19 @@ div.report-layout .report-table thead th.day-col.day-split-col {
     color: #6B7480;
 }
 
-.activity-log-name,
-.activity-log-to {
+.activity-log-name {
     font-weight: 600;
+}
+
+/* Value (21-12-2026): one a line, its label (which rate, which log) small above it. */
+.activity-log-value + .activity-log-value {
+    margin-top: 8px;
+}
+
+.activity-log-label {
+    display: block;
+    font-size: 12px;
+    color: #6B7480;
 }
 
 .activity-log-off {
@@ -6570,10 +6580,11 @@ body[data-page="print-preview"] #ppSheet {
 
 /* ============================================
    DASHBOARD (v3.6.0)
-   A daily attendance board: one total bar for the selected day,
-   one bar per project, then the occupation x project headcount
-   as a plain table. All selectors are prefixed .dash- so the shared
-   mobile block above never overrides them.
+   The workers of each project as candles, one a day, and under them
+   who they are per occupation (22-12-2026). Who is complete,
+   incomplete and on leave per project is a table, hidden for now.
+   All selectors are prefixed .dash- so the shared mobile block above
+   never overrides them.
    ============================================ */
 .dash {
     --dash-ink: #1A1A1A;
@@ -6582,8 +6593,13 @@ body[data-page="print-preview"] #ppSheet {
     --dash-line: #E5E8EC;
     --dash-track: #EEF1F5;
     --dash-present: #2975BB;
-    /* Red is a missing log, one or both, as in the Report; yellow is only for what someone changed
-       (Arcon, via Baldy, 17-12-2026). */
+    /* The candles beside the one that is chosen. */
+    --dash-present-soft: #B9D1E8;
+    /* The closing's candle, yellow as in Arcon's picture (22-12-2026). --feriiz-changed is orange on a whole candle. */
+    --dash-closing: #EDA500;
+    --dash-closing-soft: #F8E2A8;
+    /* Red is a missing log, one or both, as in the Report; yellow is what someone changed (Arcon, via
+       Baldy, 17-12-2026), and an imported closing changes the log. */
     --dash-missing: var(--feriiz-danger);
     --dash-leave: var(--feriiz-neutral);
 }
@@ -6641,37 +6657,6 @@ body[data-page="print-preview"] #ppSheet {
     gap: 10px;
 }
 
-.dash-search {
-    position: relative;
-    display: flex;
-    align-items: center;
-}
-
-.dash-search i {
-    position: absolute;
-    left: 14px;
-    font-size: 13px;
-    color: #98A0AB;
-    pointer-events: none;
-}
-
-.dash-search input {
-    width: 240px;
-    height: 42px;
-    padding: 0 14px 0 38px;
-    border: 1px solid #D9D9D9;
-    border-radius: 8px;
-    background: #fff;
-    font-size: 13px;
-    color: var(--dash-ink);
-    outline: none;
-}
-
-.dash-search input:focus {
-    border-color: var(--dash-present);
-    box-shadow: 0 0 0 3px rgba(41, 117, 187, 0.12);
-}
-
 /* --- Panels --- */
 .dash-panel {
     margin-bottom: 24px;
@@ -6701,6 +6686,11 @@ body[data-page="print-preview"] #ppSheet {
     margin-top: 4px;
     font-size: 13px;
     color: var(--dash-muted);
+}
+
+.dash-scope b {
+    font-weight: 600;
+    color: var(--dash-ink);
 }
 
 .dash-rate {
@@ -6765,220 +6755,448 @@ body[data-page="print-preview"] #ppSheet {
     min-width: 0;
 }
 
-/* --- Attendance per day: an area with a point a day --- */
-.dash-chart-title {
-    margin: 0;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--dash-text);
+/* More than 31 days in the filter. */
+.dash-actions .filter-dropdown label.is-over {
+    color: var(--feriiz-danger);
 }
 
-.dash-chart {
-    --chart-h: 240px;
-    --series: var(--dash-present);
-    position: relative;
-    margin-top: 8px;
-    padding: 8px 0 0 48px;
+.dash-filter-dates .input.is-over {
+    border-color: var(--feriiz-danger);
 }
 
-.dash-chart[hidden],
-.dash-chart-title[hidden] {
+.dash-filter-dates [hidden] {
     display: none;
 }
 
-.dash-chart-grid {
-    position: absolute;
-    top: 8px;
-    left: 0;
-    right: 0;
-    height: var(--chart-h);
+/* The two panels as one shape: one line around both, and for one project a tint from its column into the panel
+   below (22-12-2026), drawn by the page. Without the second panel, on a day off, the first has its own border. */
+.dash-joined {
+    position: relative;
 }
 
-.dash-chart-grid span {
+.dash-joined-line {
+    display: none;
     position: absolute;
+    top: 0;
     left: 0;
-    right: 0;
-    transform: translateY(50%);
+    overflow: visible;
+    fill: none;
+    stroke: var(--dash-line);
+    pointer-events: none;
 }
 
-.dash-chart-grid b {
+#dashJoinedTint {
+    fill: var(--feriiz-primary-soft);
+    stroke: none;
+}
+
+.dash-joined.is-joined .dash-joined-line {
     display: block;
-    width: 40px;
-    font-size: 12px;
-    font-weight: 400;
-    line-height: 16px;
-    text-align: right;
-    color: var(--dash-muted);
-    font-variant-numeric: tabular-nums;
 }
 
-.dash-chart-grid span::after {
+.dash-joined .dash-panel {
+    position: relative;
+}
+
+.dash-joined.is-joined .dash-panel {
+    border-color: transparent;
+    background: none;
+}
+
+/* --- Workers per project: a candle a day (22-12-2026) --- */
+.dash-panel[hidden] {
+    display: none;
+}
+
+.dash-chart-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 4px 24px;
+    margin-bottom: 16px;
+}
+
+.dash-chart-head .dash-scope {
+    font-size: 15px;
+}
+
+/* What the two colours are, in the head and in a candle's box. */
+.dash-chart-key {
+    display: flex;
+    gap: 20px;
+    margin-left: auto;
+    font-size: 13px;
+    line-height: 28px;
+    color: var(--dash-text);
+}
+
+.dash-chart-key[hidden] {
+    display: none;
+}
+
+.dash-key {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.dash-key::before {
+    content: '';
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    background: var(--dash-present);
+}
+
+.dash-key.is-closing::before {
+    background: var(--dash-closing);
+}
+
+/* Which projects are in view, once the chart slides. */
+.dash-chart-place {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    line-height: 28px;
+    color: var(--dash-text);
+}
+
+.dash-chart-place[hidden] {
+    display: none;
+}
+
+.dash-chart-place i {
+    color: var(--dash-present);
+}
+
+/* As tall as leaves Workers per occupation in view under it: a candle is pressed, and what it changes is there. */
+.dash-chart {
+    --chart-h: clamp(220px, calc(100vh - 724px), 420px);
+    position: relative;
+}
+
+/* A side with more projects fades out. */
+.dash-chart-view {
+    position: relative;
+}
+
+.dash-chart-view::before,
+.dash-chart-view::after {
     content: '';
     position: absolute;
-    top: 50%;
-    left: 48px;
-    right: 0;
-    border-top: 1px solid var(--dash-track);
+    top: 0;
+    bottom: 20px;
+    z-index: 2;
+    width: 32px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease;
 }
 
-.dash-chart-days {
+.dash-chart-view::before {
+    left: 0;
+    background: linear-gradient(to right, #fff, rgba(255, 255, 255, 0));
+}
+
+.dash-chart-view::after {
+    right: 0;
+    background: linear-gradient(to left, #fff, rgba(255, 255, 255, 0));
+}
+
+.dash-chart-view.more-left::before,
+.dash-chart-view.more-right::after {
+    opacity: 1;
+}
+
+.dash-chart-scroll {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-padding-inline: 40px;
+}
+
+.dash-chart-scroll::-webkit-scrollbar {
+    height: 12px;
+}
+
+.dash-chart-scroll::-webkit-scrollbar-track {
+    border-radius: 6px;
+    background: var(--dash-track);
+}
+
+.dash-chart-scroll::-webkit-scrollbar-thumb {
+    border-radius: 6px;
+    background: #A9B6C3;
+}
+
+.dash-chart-scroll::-webkit-scrollbar-thumb:hover {
+    background: #8796A5;
+}
+
+/* Firefox has no parts of a scrollbar to style. */
+@supports not selector(::-webkit-scrollbar) {
+    .dash-chart-scroll {
+        scrollbar-color: #A9B6C3 var(--dash-track);
+    }
+}
+
+.dash-chart-scroll.can-slide .dash-chart-projects {
+    padding-bottom: 12px;
+}
+
+.dash-chart-projects {
     position: relative;
     display: flex;
 }
 
-/* The whole height of a day shows its numbers, over its label too. */
-.dash-chart-day {
-    flex: 1 1 0;
-    min-width: 0;
-    padding: 0 0 8px;
+/* Until the attendance is there: grey candles, with the room of the names under them. */
+.dash-chart[aria-busy="true"] .dash-chart-projects {
+    min-height: calc(var(--chart-h) + 48px);
+    background: repeating-linear-gradient(90deg, transparent 0 40px, #EEF1F4 40px 96px, transparent 96px 136px) left bottom 48px / 100% calc(var(--chart-h) * 0.72) no-repeat;
+    animation: dash-wait 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes dash-wait {
+    from { opacity: 1; }
+    to { opacity: 0.5; }
+}
+
+.dash-chart-group {
+    flex: 1 0 var(--project-w, 96px);
+    max-width: 200px;
+}
+
+.dash-chart-candles {
+    display: flex;
+    justify-content: center;
+}
+
+.dash-candle {
+    flex: 1 0 0;
+    padding: 0;
     border: 0;
     border-radius: 8px;
     background: transparent;
     font: inherit;
-    cursor: default;
+    color: inherit;
 }
 
-.dash-chart-day:focus-visible {
-    outline: 2px solid var(--dash-present);
+.dash button.dash-candle:focus-visible {
     outline-offset: -2px;
 }
 
-/* The day under the pointer: a line over the whole height, its point on the area. */
-.dash-chart-col {
-    position: relative;
+/* The number stands in the room at the top, also over the highest candle. */
+.dash-candle-plot {
     display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    height: var(--chart-h);
+    padding-top: 36px;
+    border-bottom: 1px solid #C9D2DB;
+    overflow-x: clip;   /* the yellow's empty room beside a last blue in the middle must not make the chart scroll */
+}
+
+/* The machine's candle and the closing's beside it. */
+.dash-candle-pair {
+    --gap: 4px;
+    display: flex;
+    flex: none;
+    gap: var(--gap);
+    width: calc(2 * clamp(34px, 32%, 48px) + var(--gap));
+    height: 100%;
+}
+
+/* No closing imported: the blue in the middle, half the yellow's room to the right. */
+.dash-candle-pair.is-single {
+    transform: translateX(calc(25% + var(--gap) / 4));
+}
+
+.dash-candle-pair.is-single .is-closing b {
+    opacity: 0;
+}
+
+.dash-candle-bar {
+    display: flex;
+    flex: 1 1 0;
     flex-direction: column;
-    justify-content: flex-end;
     align-items: center;
-    height: var(--chart-h);
+    justify-content: flex-end;
+    min-width: 0;
 }
 
-.dash-chart-day:hover .dash-chart-col::before,
-.dash-chart-day:focus-visible .dash-chart-col::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 50%;
-    border-left: 1px solid #B8C1CC;
+.dash-candle-bar > * {
+    flex: none;
 }
 
-.dash-chart-area {
-    position: absolute;
-    top: 8px;
-    left: 48px;
-    width: calc(100% - 48px);
-    height: var(--chart-h);
-    overflow: visible;
-}
-
-.dash-area-top {
-    stop-color: var(--series);
-    stop-opacity: 0.5;
-}
-
-.dash-area-bottom {
-    stop-color: var(--series);
-    stop-opacity: 0.06;
-}
-
-.dash-area-fill {
-    fill: url(#dashAreaFill);
-}
-
-.dash-area-line {
-    fill: none;
-    stroke: var(--series);
-    stroke-width: 2px;
-    stroke-linejoin: round;
-    stroke-linecap: round;
-    vector-effect: non-scaling-stroke;
-}
-
-/* A day's point, with its number over it while there is room (.is-dense, .is-packed: a long range). */
-.dash-chart-point {
-    position: relative;
-    width: 0;
-}
-
-.dash-chart-point::before {
-    content: '';
-    position: absolute;
-    top: -4px;
-    left: -4px;
-    z-index: 1;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--series);
-    box-shadow: 0 0 0 2px #fff;
-}
-
-.dash-chart-day:hover .dash-chart-point::before,
-.dash-chart-day:focus-visible .dash-chart-point::before {
-    top: -6px;
-    left: -6px;
-    width: 12px;
-    height: 12px;
-}
-
-.dash-chart-point b {
-    position: absolute;
-    bottom: calc(100% + 10px);
-    left: 0;
-    transform: translateX(-50%);
-    font-size: 14px;
+.dash-candle-plot b {
+    margin-bottom: 8px;
+    font-size: 18px;
     font-weight: 600;
-    line-height: 20px;
+    line-height: 24px;
     color: var(--dash-ink);
 }
 
-.dash-chart.is-dense .dash-chart-point b,
-.dash-chart.is-dense .dash-chart-off,
-.dash-chart.is-packed .dash-chart-point::before {
-    display: none;
+.dash-candle-body {
+    width: 100%;
+    border-radius: 6px 6px 0 0;
+    background: var(--candle, var(--dash-present));
+    transition: background-color 0.3s ease;
 }
 
-.dash-chart.is-packed .dash-chart-day:hover .dash-chart-point::before,
-.dash-chart.is-packed .dash-chart-day:focus-visible .dash-chart-point::before {
-    display: block;
+.is-closing .dash-candle-body {
+    background: var(--candle-closing, var(--dash-closing));
 }
 
-.dash-chart-off {
-    padding-bottom: 8px;
-    font-size: 12px;
+.dash-chart-projects.has-pick .dash-chart-group:not(.is-pick) {
+    --candle: var(--dash-present-soft);
+    --candle-closing: var(--dash-closing-soft);
+}
+
+.dash-chart-projects .dash-chart-group .dash-candle:hover,
+.dash-chart-projects:not(.is-days) .dash-chart-group:hover .dash-candle {
+    --candle: #1F5C94;
+    --candle-closing: #C98A00;
+}
+
+.dash-candle-off {
+    margin-bottom: 8px;
+    font-size: 13px;
     color: var(--dash-muted);
 }
 
-.dash-chart-label {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    min-height: 33px;
-    margin-top: 8px;
-    font-size: 12px;
-    line-height: 1.35;
-    color: var(--dash-muted);
-}
-
-.dash-chart-label b {
-    display: block;
-    font-weight: 400;
+.dash-chart-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    /* The end of a name tells two projects apart ("Blok A No.16", "Blok A No.26"): keep it in view. */
+    -webkit-line-clamp: 4;
+    overflow: hidden;
+    margin-top: 10px;
+    padding: 0 6px;
+    font-size: 13px;
+    line-height: 18px;
+    text-align: center;
+    overflow-wrap: break-word;
     color: var(--dash-text);
-    white-space: nowrap;
 }
 
+/* Several days: a slim candle a day with its date, the project's name under them and in view for as long
+   as one of its days is. */
+.is-days .dash-chart-group {
+    flex: 1 0 auto;
+    max-width: none;
+    padding: 0 12px;
+}
+
+.is-days .dash-chart-group + .dash-chart-group {
+    border-left: 1px solid var(--dash-track);
+}
+
+.is-days .dash-candle {
+    flex: 1 0 60px;
+    max-width: 88px;
+}
+
+.is-days .dash-candle-pair {
+    --gap: 2px;
+    width: 84%;
+}
+
+.is-days .dash-candle-plot {
+    padding-top: 24px;
+}
+
+.is-days .dash-candle-plot b {
+    margin-bottom: 4px;
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.is-days .dash-candle-body {
+    border-radius: 4px 4px 0 0;
+}
+
+.is-days .dash-candle-off {
+    margin-bottom: 4px;
+    font-size: 12px;
+}
+
+.dash-candle-day {
+    display: block;
+    margin-top: 6px;
+    font-size: 11px;
+    line-height: 14px;
+    color: var(--dash-muted);
+}
+
+.dash-candle-day b {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 16px;
+    color: var(--dash-text);
+}
+
+.is-days .dash-chart-name {
+    position: sticky;
+    left: 32px;
+    right: 32px;
+    display: block;
+    width: max-content;
+    margin: 8px auto 0;
+    padding: 0;
+    font-weight: 600;
+    color: var(--dash-ink);
+}
+
+/* The mouse on the chart while it scrolls once by itself. */
+.dash-chart-wheel {
+    position: absolute;
+    top: calc(var(--chart-h) * 0.45);
+    left: 50%;
+    z-index: 4;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 56px;
+    padding: 0 20px;
+    border-radius: 28px;
+    background: rgba(26, 26, 26, 0.88);
+    font-size: 24px;
+    color: #fff;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+}
+
+.dash-chart-wheel.is-on {
+    opacity: 1;
+}
+
+.dash-chart-wheel i:not(.fa-computer-mouse) {
+    font-size: 14px;
+    opacity: 0.75;
+}
+
+/* A phone has no mouse: there the movement says it. */
+@media (hover: none) {
+    .dash-chart-wheel {
+        display: none;
+    }
+}
+
+/* --- A candle's numbers --- */
 .dash-chart-tip {
     position: absolute;
-    top: 8px;
     z-index: 5;
-    min-width: 200px;
+    min-width: 176px;
     padding: 12px;
     border: 1px solid var(--dash-line);
     border-radius: 8px;
     background: #fff;
     box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
-    font-size: 12px;
+    font-size: 13px;
     color: var(--dash-text);
     pointer-events: none;
 }
@@ -6987,54 +7205,176 @@ body[data-page="print-preview"] #ppSheet {
     display: none;
 }
 
-.dash-chart-tip strong {
+.dash-chart-tip strong,
+.dash-chart-tip small {
     display: block;
-    margin-bottom: 4px;
+}
+
+.dash-chart-tip strong {
     font-weight: 600;
     color: var(--dash-ink);
+}
+
+.dash-chart-tip small {
+    font-size: 12px;
+    color: var(--dash-muted);
 }
 
 .dash-chart-tip span {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 2px 0;
+    margin-top: 6px;
+}
+
+.dash-chart-tip em {
+    margin-left: auto;
+    font-style: normal;
+    color: var(--dash-muted);
 }
 
 .dash-chart-tip b {
     margin-left: auto;
     font-weight: 600;
     color: var(--dash-ink);
-    font-variant-numeric: tabular-nums;
 }
 
-.dash-chart-tip .dash-chart-tip-total {
-    margin-top: 4px;
-    padding-top: 6px;
-    border-top: 1px solid var(--dash-line);
+/* --- Workers per occupation (22-12-2026): one project, or all of them --- */
+.dash-pick {
+    width: 320px;
+    max-width: 100%;
+}
+
+.dash-pick .occ-picker-trigger {
+    font-size: 14px;
+}
+
+.dash-pick .emp-occ-menu {
+    --bs-dropdown-font-size: 13px;
+    width: 100%;
+}
+
+/* Ten projects without scrolling. */
+.dash-pick .emp-occ-list {
+    max-height: min(384px, 50vh);
+}
+
+.dash-pick .emp-occ-search[hidden] {
+    display: none;
+}
+
+.dash-pick .emp-occ-option {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.dash-pick .emp-occ-option[hidden] {
+    display: none;
+}
+
+.dash-pick .emp-occ-option small {
+    flex: none;
+    font-size: 12px;
+    line-height: 20px;
+    font-variant-numeric: tabular-nums;
+    color: var(--dash-muted);
+}
+
+/* Most workers first, read from left to right, at most five beside each other. A name and its bar start on one line,
+   the number and the bar's ground end on one line, however long the bar is (Baldy: "masih berantakan"). */
+.dash-ranks {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(max(160px, (100% - 160px) / 5), 1fr));
+    align-items: end;
+    gap: 20px 40px;
+    margin: 24px 0 4px;
+    padding: 0;
+    list-style: none;
+}
+
+.dash-ranks li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 6px 8px;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--dash-text);
+}
+
+.dash-ranks b {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--dash-ink);
+}
+
+.dash-rank-bar {
+    grid-column: 1 / -1;
+    height: 10px;
+    overflow: hidden;
+    border-radius: 5px;
+    background: var(--dash-track);
+    transition: background-color 0.5s ease;
+}
+
+.dash-panel.has-pick .dash-rank-bar {
+    background: #fff;
+}
+
+.dash-panel.has-pick .dash-scope {
+    color: var(--dash-text);
+}
+
+/* One worker among many is still a dot. */
+.dash-rank-bar i {
+    display: block;
+    min-width: 10px;
+    height: 100%;
+    border-radius: 5px;
+}
+
+.dash-rank-bar i.is-none {
+    min-width: 0;
+}
+
+/* An occupation the chosen project does not have, on its way out. */
+.dash-ranks .is-gone {
+    position: absolute;
 }
 
 @media (max-width: 768px) {
     .dash-chart {
-        --chart-h: 200px;
-        padding-left: 40px;
+        --chart-h: clamp(220px, calc(100vh - 560px), 320px);
     }
 
-    .dash-chart-grid b {
-        width: 34px;
+    .dash-candle-plot b {
+        font-size: 18px;
     }
 
-    .dash-chart-point b {
-        font-size: 12px;
+    .dash-chart-head .dash-scope {
+        font-size: 14px;
     }
 
-    .dash-chart-grid span::after {
-        left: 40px;
+    .dash-chart-key {
+        margin-left: 0;
     }
 
-    .dash-chart-area {
-        left: 40px;
-        width: calc(100% - 40px);
+    .dash-pick {
+        width: 100%;
+        margin-top: 8px;
+    }
+
+    /* Two on a phone, three on a small tablet. */
+    .dash-ranks {
+        grid-template-columns: repeat(auto-fill, minmax(max(132px, (100% - 48px) / 3), 1fr));
+        gap: 18px 24px;
+        margin-top: 20px;
+    }
+
+    .dash-ranks li {
+        font-size: 13px;
     }
 }
 
@@ -7226,6 +7566,10 @@ body[data-page="print-preview"] #ppSheet {
         transition: none;
     }
 
+    .dash-chart[aria-busy="true"] .dash-chart-projects {
+        animation: none;
+    }
+
     .dash-bar {
         clip-path: none;
     }
@@ -7233,12 +7577,15 @@ body[data-page="print-preview"] #ppSheet {
 
 /* --- Small screens --- */
 @media (max-width: 768px) {
-    .dash-search {
-        flex: 1 1 auto;
+    /* The filter alone needs no row of its own: it stands beside the date. */
+    .main-content .page-header.dash-header {
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        align-items: flex-end !important;
     }
 
-    .dash-search input {
-        width: 100%;
+    .dash-header .page-actions.dash-actions {
+        width: auto !important;
     }
 
     .dash-panel {
@@ -7855,7 +8202,8 @@ div.report-layout .report-search-input {
     pointer-events: none;
 }
 
-.emp-form .emp-occ-search input {
+.emp-form .emp-occ-search input,
+.dash-pick .emp-occ-search input {
     width: 100%;
     height: 34px;
     padding: 6px 10px 6px 28px;
@@ -8058,12 +8406,7 @@ div.report-layout .report-search-input {
     color: #6B7480;
 }
 
-/* Import to feriiz.id: what went, when and by whom, in place of its button */
-/* An address keeps its small letters in a table head. */
-.data-table thead th.th-feriiz-id {
-    text-transform: none !important;
-}
-
+/* Import to Report: what went, when and by whom */
 .closing-imported {
     display: flex;
     align-items: flex-start;
@@ -8077,21 +8420,74 @@ div.report-layout .report-search-input {
     color: var(--feriiz-success);
 }
 
-.closing-imported small,
-.closing-failed {
+.closing-imported small {
     display: block;
     font-size: 12px;
     font-weight: 400;
     color: #6B7480;
 }
 
-.closing-failed {
-    margin-top: 4px;
-    color: var(--feriiz-danger);
+.closing-state {
+    white-space: nowrap;
+    color: #6B7480;
+}
+
+.closing-state.is-failed {
+    font-weight: 600;
+    color: #B42318;
+}
+
+/* The button closes the list: as wide as it, under its last name. */
+.closing-end {
+    margin-top: 20px;
+}
+
+.closing-end .btn {
+    justify-content: center;
+    width: 100%;
+    min-height: 48px;
+}
+
+/* A long list keeps its heads in view. On a phone the table slides sideways in its card instead. */
+@media (min-width: 769px) {
+    #closingDetailsModal .table-container {
+        overflow: visible;
+    }
+
+    #closingDetailsModal .data-table thead th {
+        position: sticky;
+        top: -20px;   /* over the padding of the popup, or the rows would show above it */
+        z-index: 1;
+        background: #fff;
+        box-shadow: inset 0 -1px 0 var(--feriiz-line);
+    }
+
+    #closingDetailsModal .data-table thead th:first-child {
+        border-top-left-radius: 10px;
+    }
+
+    #closingDetailsModal .data-table thead th:last-child {
+        border-top-right-radius: 10px;
+    }
 }
 
 .closing-import-facts {
     margin: 0;
+}
+
+/* Closing > Import to Report: what it replaces, before it does (21-12-2026). */
+.closing-import-warning span {
+    display: block;
+    margin-top: 2px;
+    font-size: 13px;
+    color: var(--feriiz-changed-ink);
+}
+
+.closing-imported a {
+    display: inline-block;
+    margin-top: 2px;
+    font-size: 12px;
+    font-weight: 600;
 }
 
 .closing-import-facts > div {

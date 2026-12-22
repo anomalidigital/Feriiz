@@ -7,14 +7,14 @@
     <title>Feriiz - Anomali - Users</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.203">
-    <link rel="stylesheet" href="assets/css/style.css?v=3.7.203">
+    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.204">
+    <link rel="stylesheet" href="assets/css/style.css?v=3.7.204">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" defer></script>
-    <script src="assets/js/data.js?v=3.7.203" defer></script>
-    <script src="assets/js/app.js?v=3.7.203" defer></script>
-    <script src="assets/js/face-data.js?v=3.7.203" defer></script>
-    <script src="assets/js/activity-log.js?v=3.7.203" defer></script>
-    <script src="assets/js/employee-form.js?v=3.7.203" defer></script>
+    <script src="assets/js/data.js?v=3.7.204" defer></script>
+    <script src="assets/js/app.js?v=3.7.204" defer></script>
+    <script src="assets/js/face-data.js?v=3.7.204" defer></script>
+    <script src="assets/js/activity-log.js?v=3.7.204" defer></script>
+    <script src="assets/js/employee-form.js?v=3.7.204" defer></script>
 </head>
 
 <body data-page="project-activity">
@@ -287,6 +287,13 @@
             // Manage Employees (its Add New Employee button) lives outside this closure.
             window.addProjectEmployee = function (name) { openProjectEmployeeForm(name); };
 
+            // Who was put in the project and who was taken out of it, for its Activity Log.
+            window.logProjectPeople = function (added, removed) {
+                if (!state.project || !window.FeriizActivityLog) return;
+                window.FeriizActivityLog.assigned(state.project.code, added, true);
+                window.FeriizActivityLog.assigned(state.project.code, removed, false);
+            };
+
             // An employee assigned here whose occupation the project does not have yet adds it to
             // the project's Occupation page, a row with no day ticked (Baldy, 17-11-2026: "kalau misal
             // sebuah employee ketika di tambahin di manage employee dan dia itu occupations nya
@@ -413,7 +420,7 @@
         })();
         </script>
 
-        <div class="feriiz-u-032">version : 3.7.203</div>
+        <div class="feriiz-u-032">version : 3.7.204</div>
     </main>
 
     <script>
@@ -956,11 +963,13 @@
         function saveManagedEmployees() {
             const checkboxes = document.querySelectorAll('.manage-emp-cb');
             const selected = document.querySelectorAll('.manage-emp-cb:checked').length;
-            const occupations = [];
+            const occupations = [], added = [], removed = [];
             checkboxes.forEach(cb => {
                 if (cb.checked && !cb.defaultChecked && cb.dataset.occupation) occupations.push(cb.dataset.occupation);
+                if (cb.checked !== cb.defaultChecked) (cb.checked ? added : removed).push({ code: cb.dataset.code, name: cb.dataset.name });
                 cb.defaultChecked = cb.checked;
             });
+            if (window.logProjectPeople) window.logProjectPeople(added, removed);
             closeManageEmpModal();
             if (window.FeriizNotify) {
                 FeriizNotify.success(selected + ' employees are now assigned to this project.', 'Employee assignments saved');

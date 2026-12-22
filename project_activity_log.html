@@ -7,12 +7,12 @@
     <title>Feriiz - Activity Log</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.203">
-    <link rel="stylesheet" href="assets/css/style.css?v=3.7.203">
+    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.204">
+    <link rel="stylesheet" href="assets/css/style.css?v=3.7.204">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" defer></script>
-    <script src="assets/js/data.js?v=3.7.203" defer></script>
-    <script src="assets/js/app.js?v=3.7.203" defer></script>
-    <script src="assets/js/activity-log.js?v=3.7.203" defer></script>
+    <script src="assets/js/data.js?v=3.7.204" defer></script>
+    <script src="assets/js/app.js?v=3.7.204" defer></script>
+    <script src="assets/js/activity-log.js?v=3.7.204" defer></script>
 </head>
 
 <body data-page="project-activity-log">
@@ -20,10 +20,11 @@
     <!-- Sidebar -->
     <aside class="sidebar"></aside>
 
-    <!-- A project's Activity Log (meeting 15-12-2026): every change of a rate, an occupation or a
-         request such as Transport, newest first, with who made it. Everyone is in it, also who is
-         no longer active. Download gives what the filters show, as Excel or PDF. The lines come
-         from assets/js/activity-log.js. -->
+    <!-- A project's Activity Log (meeting 15-12-2026): every change of a rate, an occupation, a request
+         such as Transport or a log, newest first, with who made it. Value is what it is now, one or more
+         per line (21-12-2026); what it was before is found by searching the name (22-12-2026). Everyone
+         is in it, also who is no longer active. Download gives what the filters show, as Excel or PDF.
+         The lines come from assets/js/activity-log.js. -->
     <main class="main-content">
         <div class="page-header flex-wrap">
             <div>
@@ -43,6 +44,18 @@
                     </button>
                     <div class="filter-dropdown feriiz-u-015">
                         <div class="feriiz-u-016">Filter Activity Log</div>
+                        <label for="logPeriod">Period</label>
+                        <select class="input filter-period feriiz-u-017" id="logPeriod">
+                            <option value="today">Today</option>
+                            <option value="this_week">This Week</option>
+                            <option value="this_month">This Month</option>
+                            <option value="this_year">This Year</option>
+                            <option value="yesterday">Yesterday</option>
+                            <option value="last_week">Last Week</option>
+                            <option value="last_month">Last Month</option>
+                            <option value="all_time" selected>All Time</option>
+                            <option value="custom">Custom</option>
+                        </select>
                         <label for="logFrom">Date Range</label>
                         <div class="feriiz-u-095">
                             <input type="date" id="logFrom" class="input filter-date feriiz-u-004" aria-label="Changed from">
@@ -68,7 +81,7 @@
                 </div>
                 <div class="feriiz-u-020">
                     <i class="fa-solid fa-magnifying-glass feriiz-u-067" aria-hidden="true"></i>
-                    <input type="search" id="logSearch" placeholder="Search employee or occupation" aria-label="Search employee or occupation" class="feriiz-u-068" autocomplete="off">
+                    <input type="search" id="logSearch" placeholder="Search employee or value" aria-label="Search employee or value" class="feriiz-u-068" autocomplete="off">
                 </div>
             </div>
         </div>
@@ -81,12 +94,11 @@
                         <th scope="col">Date</th>
                         <th scope="col">Employee</th>
                         <th scope="col">Type</th>
-                        <th scope="col">From</th>
-                        <th scope="col">To</th>
+                        <th scope="col">Value</th>
                         <th scope="col">Changed By</th>
                     </tr>
                 </thead>
-                <tbody id="logRows" aria-busy="true"><tr><td colspan="6" class="closing-empty">Loading…</td></tr></tbody>
+                <tbody id="logRows" aria-busy="true"><tr><td colspan="5" class="closing-empty">Loading…</td></tr></tbody>
             </table>
             </div>
             <div class="table-pager">
@@ -95,7 +107,7 @@
             </div>
         </div>
 
-        <div class="feriiz-u-032">version : 3.7.203</div>
+        <div class="feriiz-u-032">version : 3.7.204</div>
     </main>
 
     <script>
@@ -107,7 +119,8 @@
                       'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js']
             };
             var PER_PAGE = 20;
-            var state = { project: null, all: [], list: [], page: 1, type: '', from: '', to: '' };
+            var state = { project: null, all: [], list: [], page: 1, type: '', period: 'all_time', from: '', to: '',
+                          first: '', today: '' };   // the days of the oldest and the newest line
 
             function $(id) { return document.getElementById(id); }
 
@@ -121,8 +134,20 @@
             function dayText(at) { var d = new Date(at); return two(d.getDate()) + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear(); }
             function timeText(at) { var d = new Date(at); return two(d.getHours()) + ':' + two(d.getMinutes()); }
 
-            // Under the type: which rate, or the days a request is for.
-            function detail(r) { return r.kind === 'rate' ? r.what : r.note || ''; }
+            // Under Save Project User: what it changed.
+            function detail(r) { return r.changed.join(', '); }
+
+            // A value, with its label when the type does not say it: which rate, or each one's with several.
+            function valueHTML(r, v) {
+                return '<div class="activity-log-value">' + (v.label && v.label !== r.type && v.label !== detail(r) ? '<span class="activity-log-label">' + esc(v.label) + '</span>' : '') +
+                    esc(v.value) + '</div>';
+            }
+
+            // No value, no words for it: "-" (Baldy, 22-12-2026: the type says it already).
+            function valuesText(r) {
+                return (r.values.map(function (v) { return (v.label && v.label !== r.type ? v.label + ': ' : '') + v.value; }).join('; ') || '-') +
+                    (r.note ? ' (' + r.note + ')' : '');
+            }
 
             function rowHTML(r) {
                 return '<tr>' +
@@ -130,8 +155,8 @@
                     '<td><span class="activity-log-name">' + esc(r.name) + '</span>' +
                         (r.inactive ? ' <span class="activity-log-off">Inactive</span>' : '') + '<small>' + esc(r.code) + '</small></td>' +
                     '<td>' + esc(r.type) + (detail(r) ? '<small>' + esc(detail(r)) + '</small>' : '') + '</td>' +
-                    '<td>' + esc(r.from || '-') + '</td>' +
-                    '<td class="activity-log-to">' + esc(r.to || '-') + '</td>' +
+                    '<td>' + (r.values.map(function (v) { return valueHTML(r, v); }).join('') || '-') +
+                        (r.note ? '<small>' + esc(r.note) + '</small>' : '') + '</td>' +
                     '<td>' + esc(r.by) + '<small>' + esc(r.role) + '</small></td>' +
                 '</tr>';
             }
@@ -142,8 +167,8 @@
                 var body = $('logRows');
                 body.removeAttribute('aria-busy');
                 body.innerHTML = rows.length ? rows.map(rowHTML).join('')
-                    : '<tr><td colspan="6" class="closing-empty">' + (state.all.length ? 'Nothing matches your search or filter.'
-                        : 'No changes yet. A changed rate, occupation or transport shows here.') + '</td></tr>';
+                    : '<tr><td colspan="5" class="closing-empty">' + (state.all.length ? 'Nothing matches your search or filter.'
+                        : 'No changes yet. A changed rate, occupation, transport or log shows here.') + '</td></tr>';
                 $('logInfo').textContent = rows.length
                     ? 'Showing ' + (start + 1) + ' - ' + (start + rows.length) + ' of ' + state.list.length + ' results' : 'Showing 0 results';
                 FeriizPager.render($('logPager'), state.page, Math.ceil(state.list.length / PER_PAGE) || 1, function (n) {
@@ -157,19 +182,20 @@
                 var q = $('logSearch').value.trim().toLowerCase();
                 state.list = state.all.filter(function (r) {
                     var day = dayISO(r.at);
-                    return (!state.type || r.type === state.type) && (!state.from || day >= state.from) && (!state.to || day <= state.to) &&
-                        (!q || (r.name + ' ' + r.code + (r.kind === 'occupation' ? ' ' + r.from + ' ' + r.to : '')).toLowerCase().indexOf(q) >= 0);
+                    var typed = !state.type || r.type === state.type || r.changed.indexOf(state.type) >= 0;
+                    return typed && (!state.from || day >= state.from) && (!state.to || day <= state.to) &&
+                        (!q || (r.name + ' ' + r.code + ' ' + r.type + ' ' + valuesText(r)).toLowerCase().indexOf(q) >= 0);
                 });
                 state.page = 1;
                 renderPage();
             }
 
             /* ---------- Download: what the filters show, every page ---------- */
-            var HEAD = ['Date', 'Time', 'Code', 'Employee', 'Status', 'Type', 'Detail', 'From', 'To', 'Changed By'];
+            var HEAD = ['Date', 'Time', 'Code', 'Employee', 'Status', 'Type', 'Value', 'Changed By'];
 
             function line(r) {
-                return [dayText(r.at), timeText(r.at), r.code, r.name, r.inactive ? 'Inactive' : 'Active', r.type, detail(r),
-                        r.from || '-', r.to || '-', r.by + ' (' + r.role + ')'];
+                return [dayText(r.at), timeText(r.at), r.code, r.name, r.inactive ? 'Inactive' : 'Active', r.type,
+                        valuesText(r), r.by + ' (' + r.role + ')'];
             }
 
             function loadScript(src) {
@@ -185,7 +211,10 @@
 
             function toExcel(rows, name) {
                 var ws = window.XLSX.utils.aoa_to_sheet([HEAD].concat(rows));
-                ws['!cols'] = [12, 7, 18, 24, 9, 14, 34, 20, 20, 26].map(function (w) { return { wch: w }; });
+                // Each column as wide as its longest text: a file name with its days is a long value.
+                ws['!cols'] = HEAD.map(function (h, i) {
+                    return { wch: Math.min(120, rows.reduce(function (most, r) { return Math.max(most, String(r[i]).length); }, h.length) + 2) };
+                });
                 var wb = window.XLSX.utils.book_new();
                 window.XLSX.utils.book_append_sheet(wb, ws, 'Activity Log');
                 window.XLSX.writeFile(wb, name + '.xlsx');
@@ -193,7 +222,8 @@
 
             function toPDF(rows, name) {
                 var doc = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
-                var period = state.from || state.to ? (state.from ? dayText(state.from + 'T00:00') : 'Start') + ' - ' + (state.to ? dayText(state.to + 'T00:00') : 'Today') : 'All dates';
+                var period = state.period === 'all_time' ? 'All dates'
+                    : (state.from ? dayText(state.from + 'T00:00') : 'Start') + ' - ' + (state.to ? dayText(state.to + 'T00:00') : 'Today');
                 doc.setFont('helvetica', 'bold').setFontSize(14).text('Activity Log', 10, 14);
                 doc.setFont('helvetica', 'normal').setFontSize(9).text(state.project.name + '  |  ' + period + (state.type ? '  |  ' + state.type : ''), 10, 20);
                 doc.autoTable({
@@ -233,6 +263,42 @@
                 });
             }
 
+            /* ---------- Filter: as on the live Feriiz, Period, Date Range and Type ---------- */
+            // The dates of a period, as in the Report: weeks from Sunday, nothing after the last day.
+            function periodDates(period) {
+                var d = new Date(state.today + 'T00:00'), y = d.getFullYear(), m = d.getMonth(), n = d.getDate(), week = n - d.getDay();
+                function day(year, month, date) { return dayISO(new Date(year, month, date)); }
+                return {
+                    today: [state.today, state.today],
+                    yesterday: [day(y, m, n - 1), day(y, m, n - 1)],
+                    this_week: [day(y, m, week), state.today],
+                    last_week: [day(y, m, week - 7), day(y, m, week - 1)],
+                    this_month: [day(y, m, 1), state.today],
+                    last_month: [day(y, m - 1, 1), day(y, m, 0)],
+                    this_year: [day(y, 0, 1), state.today],
+                    all_time: [state.first, state.today]
+                }[period];
+            }
+
+            // All Time until chosen: the value from before a change is an older line, found by searching the name.
+            function showPeriod(period) {
+                var dates = periodDates(period);
+                $('logPeriod').value = period;
+                if (!dates) return;   // Custom: the dates as typed
+                $('logFrom').value = dates[0];
+                $('logTo').value = dates[1];
+            }
+
+            function readFilter() {
+                var from = $('logFrom').value, to = $('logTo').value;
+                if (from && to && to < from) { $('logFrom').value = to; $('logTo').value = from; }
+                state.period = $('logPeriod').value;
+                state.from = $('logFrom').value;
+                state.to = $('logTo').value;
+                state.type = $('logType').value;
+                applyFilter();
+            }
+
             document.addEventListener('DOMContentLoaded', function () {
                 if (!window.FERIIZ_DATA) return;
                 var code = new URLSearchParams(location.search).get('project');
@@ -244,27 +310,34 @@
                     link.href = 'project_employees.html?project=' + encodeURIComponent(state.project.code);
                     document.title = 'Feriiz - ' + state.project.name + ' - Activity Log';
                     state.all = window.FeriizActivityLog.linesOf(state.project);
-                    var types = ['Rate', 'Occupation', 'Transport'];
-                    state.all.forEach(function (r) { if (types.indexOf(r.type) < 0) types.push(r.type); });
+                    // The demo's today is its last day with attendance, or a line written since.
+                    state.today = data.attendance.reduce(function (last, a) { return a.date > last ? a.date : last; }, '');
+                    if (state.all.length) {
+                        var newest = dayISO(state.all[0].at);
+                        if (newest > state.today) state.today = newest;
+                        state.first = dayISO(state.all[state.all.length - 1].at);
+                    } else state.first = state.today;
+                    // The live Feriiz's types and what it did not have: what a Save Project User changed, and Transport.
+                    var types = ['Save Project User', 'Rate', 'Occupation', 'Transport', 'Assign Project User', 'Unassign Project User',
+                                 'Log Create', 'Log Fix', 'Log Import', 'Log Delete'];
+                    state.all.forEach(function (r) { if (types.indexOf(r.type) < 0) types.splice(types.indexOf('Assign Project User'), 0, r.type); });
                     $('logType').innerHTML = '<option value="">All Types</option>' + types.map(function (t) {
                         return '<option value="' + esc(t) + '">' + esc(t) + '</option>';
                     }).join('');
-                    applyFilter();
+                    showPeriod('all_time');
+                    readFilter();
                 });
 
                 // The list changes only on Apply, as with every other filter; the search at once.
-                document.querySelector('.filter-apply-btn').addEventListener('click', function () {
-                    var from = $('logFrom').value, to = $('logTo').value;
-                    if (from && to && to < from) { $('logFrom').value = to; $('logTo').value = from; }
-                    state.from = $('logFrom').value;
-                    state.to = $('logTo').value;
-                    state.type = $('logType').value;
-                    applyFilter();
-                });
+                document.querySelector('.filter-apply-btn').addEventListener('click', readFilter);
                 document.querySelector('.filter-clear-btn').addEventListener('click', function () {
-                    $('logFrom').value = $('logTo').value = $('logType').value = '';
-                    state.from = state.to = state.type = '';
-                    applyFilter();
+                    $('logType').value = '';
+                    showPeriod('all_time');
+                    readFilter();
+                });
+                $('logPeriod').addEventListener('change', function () { showPeriod(this.value); });
+                ['logFrom', 'logTo'].forEach(function (id) {
+                    $(id).addEventListener('input', function () { $('logPeriod').value = 'custom'; });
                 });
                 $('logSearch').addEventListener('input', applyFilter);
 

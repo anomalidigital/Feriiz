@@ -7,11 +7,11 @@
     <title>Feriiz - Dashboard</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.203">
-    <link rel="stylesheet" href="assets/css/style.css?v=3.7.203">
+    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.204">
+    <link rel="stylesheet" href="assets/css/style.css?v=3.7.204">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" defer></script>
-    <script src="assets/js/data.js?v=3.7.203" defer></script>
-    <script src="assets/js/app.js?v=3.7.203" defer></script>
+    <script src="assets/js/data.js?v=3.7.204" defer></script>
+    <script src="assets/js/app.js?v=3.7.204" defer></script>
 </head>
 
 <body data-page="dashboard">
@@ -19,7 +19,7 @@
     <aside class="sidebar"></aside>
 
     <main class="main-content dash">
-        <!-- Header: title, the days on screen, search and filter -->
+        <!-- Header: title, the day on screen and the filter -->
         <div class="page-header dash-header">
             <div class="dash-heading">
                 <h1 class="page-title">Dashboard</h1>
@@ -34,31 +34,26 @@
                 </div>
             </div>
             <div class="page-actions dash-actions">
-                <label class="dash-search">
-                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                    <input type="search" id="dashSearch" placeholder="Search project" autocomplete="off" aria-label="Search project">
-                </label>
                 <div class="filter-wrap position-relative">
                     <button class="btn btn-outline filter-toggle-btn" title="Filter" aria-label="Filter">
                         <i class="fa-solid fa-filter"></i>
                     </button>
                     <div class="filter-dropdown feriiz-u-015">
                         <div class="feriiz-u-016">Filter Dashboard</div>
-                        <label for="dashDateStart">Date Range</label>
+                        <label for="dashDateStart" id="dashDateLabel">Date Range (max 31 days)</label>
                         <div class="dash-filter-dates">
-                            <input type="date" class="input filter-date" id="dashDateStart" aria-label="Start date">
-                            <span class="feriiz-u-005">-</span>
-                            <input type="date" class="input filter-date" id="dashDateEnd" aria-label="End date">
+                            <input type="date" class="input filter-date" id="dashDateStart" aria-label="Start date" aria-describedby="dashDateLabel">
+                            <span class="feriiz-u-005" id="dashDateDash">-</span>
+                            <input type="date" class="input filter-date" id="dashDateEnd" aria-label="End date" aria-describedby="dashDateLabel">
                         </div>
                         <label for="dashPeriod">Period</label>
+                        <!-- Only these four, at most 31 days (Baldy, 22-12-2026: "hanya sebatas this week atau this
+                             month, dan ada custom date range"): the database is small. The arrows by the date
+                             still go to the day, week or month before. -->
                         <select class="input filter-period feriiz-u-017" id="dashPeriod">
+                            <option value="one_day">One Day</option>
                             <option value="this_week">This Week</option>
                             <option value="this_month">This Month</option>
-                            <option value="this_year">This Year</option>
-                            <option value="yesterday">Yesterday</option>
-                            <option value="last_week">Last Week</option>
-                            <option value="last_month">Last Month</option>
-                            <option value="all_time">All Time</option>
                             <option value="custom">Custom</option>
                         </select>
                         <label>Occupation</label>
@@ -74,29 +69,70 @@
             </div>
         </div>
 
-        <!-- The Dashboard is the chart and the projects, nothing else. "Workforce by occupation" went on
-             16-12-2026 (Baldy, for Arcon: "ini kayanya memusingkan dan di hapus aja jadi ada 2 aja"). -->
-        <!-- Attendance for the days in the filter: the headline, the chart and the projects all count
-             the same days (Baldy, 17-12-2026: "belum selaras dengan filter... jangan buat per day"). -->
-        <section class="dash-panel" aria-labelledby="dashHeadline">
+        <!-- Workers per project, per day (Baldy, 22-12-2026, from Arcon's picture: "grafik itu buat per project,
+             dan di jadikan candle"; then "harus pake perhari"). One candle is one project on one day, its number
+             over it, so there are no days before to compare with ("apus yang aku silangin") and no search ("serch
+             nya itu ga perlu"). Blue is the machine's, yellow the closing's. More projects than fit: the chart scrolls sideways, with the
+             mouse wheel or its scrollbar ("jangan handgrab deh tapi scroll juga"). -->
+        <div class="dash-joined" id="dashJoined">
+        <svg class="dash-joined-line" aria-hidden="true" focusable="false"><path id="dashJoinedTint"></path><path id="dashJoinedLine"></path></svg>
+        <section class="dash-panel" id="dashWorkers" aria-labelledby="dashChartTitle">
+            <div class="dash-chart-head">
+                <div>
+                    <h2 class="dash-headline" id="dashChartTitle">Workers per project</h2>
+                    <p class="dash-scope" id="dashChartTotal">&nbsp;</p>
+                </div>
+                <p class="dash-chart-key" id="dashChartKey" hidden><span class="dash-key">Machine</span><span class="dash-key is-closing">Closing</span></p>
+                <p class="dash-chart-place" id="dashChartPlace" hidden><i class="fa-solid fa-arrows-left-right" aria-hidden="true"></i><span></span></p>
+            </div>
+            <div class="dash-chart" id="dashChart" aria-busy="true">
+                <div class="dash-chart-view" id="dashChartView">
+                    <div class="dash-chart-scroll" id="dashChartScroll">
+                        <div class="dash-chart-projects" id="dashChartProjects" role="group" aria-labelledby="dashChartTitle"></div>
+                    </div>
+                    <div class="dash-chart-wheel" id="dashChartWheel" aria-hidden="true"><i class="fa-solid fa-chevron-left"></i><i class="fa-solid fa-computer-mouse"></i><i class="fa-solid fa-chevron-right"></i></div>
+                </div>
+                <div class="dash-chart-tip" id="dashChartTip" aria-hidden="true" hidden></div>
+            </div>
+        </section>
+
+        <!-- Who came, per occupation, in one project or in all of them (Baldy, 22-12-2026: "di bawah nya ada lagi
+             nih, dia itu bisa melihat data occupation per project juga"). -->
+        <section class="dash-panel" id="dashCrew" aria-labelledby="dashCrewTitle" hidden>
+            <div class="dash-chart-head">
+                <div>
+                    <h2 class="dash-headline" id="dashCrewTitle">Workers per occupation</h2>
+                    <p class="dash-scope" id="dashCrewTotal" aria-hidden="true"></p>
+                    <p class="visually-hidden" id="dashCrewSaid" role="status"></p>
+                </div>
+                <div class="dropdown dash-pick" id="dashPick">
+                    <button type="button" class="occ-picker-trigger" data-bs-toggle="dropdown" aria-haspopup="listbox" aria-expanded="false">
+                        <span class="visually-hidden">Project:</span>
+                        <span class="occ-picker-text"></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                    </button>
+                    <div class="dropdown-menu emp-occ-menu">
+                        <div class="emp-occ-search">
+                            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                            <input type="search" placeholder="Search project" aria-label="Search project" autocomplete="off">
+                        </div>
+                        <div class="emp-occ-list" role="listbox" aria-label="Projects"></div>
+                        <p class="emp-occ-empty" hidden>No project matches.</p>
+                    </div>
+                </div>
+            </div>
+            <ol class="dash-ranks" id="dashRanks" aria-labelledby="dashCrewTitle"></ol>
+        </section>
+        </div>
+
+        <!-- Complete, Incomplete and On Leave per project: hidden for now (Baldy, 22-12-2026: "sementara kita
+             hide dulu aja"), still filled in. Take `hidden` off to bring it back. -->
+        <section class="dash-panel" aria-labelledby="dashHeadline" hidden>
             <div class="dash-summary">
                 <div>
                     <h2 class="dash-headline" id="dashHeadline">Loading attendance…</h2>
                     <p class="dash-scope" id="dashScope"></p>
                 </div>
                 <p class="dash-rate" id="dashRate"></p>
-            </div>
-
-            <!-- Attendance as a chart (meeting 15-12-2026). An area with a peak per day (Baldy,
-                 16-12-2026: "grafik yang segitiga aja"): who is complete, as in the headline. The
-                 other statuses are in the day's tooltip; their cards went again the same day
-                 ("ga perlu ada card ini deh cukup grafik"). It shows the days in the filter. -->
-            <h3 class="dash-chart-title" id="dashChartTitle">Complete per day</h3>
-            <div class="dash-chart" id="dashChart">
-                <div class="dash-chart-grid" id="dashChartGrid" aria-hidden="true"></div>
-                <svg class="dash-chart-area" id="dashChartArea" preserveAspectRatio="none" aria-hidden="true" focusable="false"></svg>
-                <div class="dash-chart-days" id="dashChartDays" role="group" aria-labelledby="dashChartTitle"></div>
-                <div class="dash-chart-tip" id="dashChartTip" aria-hidden="true" hidden></div>
             </div>
 
             <div class="dash-projects-wrap">
@@ -125,7 +161,7 @@
             </div>
         </section>
 
-        <div class="feriiz-u-032">version : 3.7.203</div>
+        <div class="feriiz-u-032">version : 3.7.204</div>
     </main>
 
     <script>
@@ -142,6 +178,14 @@
         var SEGMENT_LABELS = { complete: 'complete', missing: 'incomplete', leave: 'on leave' };
         // A project is only Active or Inactive (Baldy, 30-10-2026).
         var STATUS_CLASS = { 'active': 'status-pill--active', 'inactive': 'status-pill--inactive' };
+        var MAX_DAYS = 31;            // the most the filter asks the database for
+        var PROJECT_WIDTH = 96;       // the least room for a project's candle and name, in px
+        // A colour for every occupation, by its place in the master list: the same in every project and on every day.
+        // No red and no yellow, in Feriiz those are a missing log and a changed one. After 25 they start again.
+        var COLORS = ['#D59ED8', '#A44B79', '#1C7D86', '#82CB9B', '#4751A2', '#99683F', '#0E5E8A', '#BA654F', '#2EAFCE',
+                      '#2975BB', '#DF8352', '#A55FB9', '#DE708D', '#7971D0', '#CF74B6', '#7C9EDD', '#C89257', '#5EC4C4',
+                      '#5AA75E', '#8FB35E', '#2D8E6B', '#25A897', '#EA9797', '#AF95DF', '#8EC6E7'];
+        var NO_OCCUPATION = 'No Occupation';
 
         var state = {
             projects: [],
@@ -151,14 +195,23 @@
             onRequest: {},            // 'code|date' of the days an accepted request covers
             today: '',                // the last day with attendance, at most today
             applied: { start: '', end: '', period: '', unit: '', occupations: [] },
-            query: '',
-            chartTips: []
+            candles: [],              // the project, day and count of each candle
+            hinted: false,            // the chart has shown that it scrolls
+            crew: null,               // what Workers per occupation shows: { projects, counts, oneDay }
+            place: {},                // an occupation's place in the master list, by its name
+            project: '',              // the project chosen for it, '' for all
+            shown: {},                // the number each occupation shows, also while it counts
+            joint: null               // where the two panels are joined: its left and right side, in px, its tint and how much of its column is there, 0 to 1
         };
 
         /* ---------- helpers ---------- */
         function $(id) { return document.getElementById(id); }
         function fmt(n) { return NUM.format(n); }
         function norm(v) { return String(v || '').trim().toLowerCase(); }
+        function esc(v) {
+            return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
         function pad(n) { return String(n).padStart(2, '0'); }
         function parseISO(iso) {
             var p = iso.split('-').map(Number);
@@ -173,6 +226,11 @@
             var d = parseISO(iso);
             d.setDate(d.getDate() + n);
             return toISO(d);
+        }
+        function daysBetween(start, end) { return Math.round((parseISO(end) - parseISO(start)) / 86400000) + 1; }
+        function shortDate(iso) {
+            var d = parseISO(iso);
+            return DAYS[d.getDay()].slice(0, 3) + ', ' + d.getDate() + ' ' + MONTHS[d.getMonth()].slice(0, 3);
         }
         // "8 – 14 November 2026"; what both ends share is said once.
         function rangeText(start, end) {
@@ -206,8 +264,13 @@
             }
         }
 
+        // Who came to work: a log in, a log out or a remote day, as the print's "Jumlah Orang Per Hari".
+        function worked(rec) {
+            return rec.status === 'remote' || (rec.status === 'present' && Boolean(rec.inTime || rec.outTime));
+        }
+
         function emptyTally() {
-            return { complete: 0, missing: 0, leave: 0, off: 0, holiday: 0, scheduled: 0 };
+            return { complete: 0, missing: 0, leave: 0, off: 0, holiday: 0, scheduled: 0, workers: 0 };
         }
 
         function matchesOccupation(occupation) {
@@ -215,28 +278,32 @@
             return selected.length === 0 || selected.indexOf(norm(occupation)) >= 0;
         }
 
-        function visibleProjects() {
-            var q = norm(state.query);
-            if (!q) return state.projects;
-            return state.projects.filter(function (p) {
-                return norm(p.name).indexOf(q) >= 0 || norm(p.code).indexOf(q) >= 0;
-            });
+        // Theirs in that project, as in its Report: Project > Occupation can move someone.
+        function occupationOf(rec) {
+            var data = window.FERIIZ_DATA;
+            return data.projectOccupationOf(data.findProjectByCode(rec.projectCode), state.empByCode[rec.employeeCode]).trim() || NO_OCCUPATION;
         }
 
         function tallyDay(date, projects) {
-            var byProject = {};
+            var byProject = {}, closing = {};
             var total = emptyTally();
-            projects.forEach(function (p) { byProject[p.code] = emptyTally(); });
+            projects.forEach(function (p) {
+                byProject[p.code] = emptyTally();
+                closing[p.code] = countClosing(p.code, date);
+            });
 
             (state.byDate[date] || []).forEach(function (rec) {
                 var tally = byProject[rec.projectCode];
                 if (!tally) return;
-                var emp = state.empByCode[rec.employeeCode];
-                if (!matchesOccupation(emp && emp.occupation)) return;
+                if (!matchesOccupation(occupationOf(rec))) return;
 
                 var cat = categorize(rec);
                 tally[cat]++;
                 total[cat]++;
+                if (worked(rec)) {
+                    tally.workers++;
+                    total.workers++;
+                }
                 if (cat === 'off') {
                     if (rec.status === 'holiday') {
                         tally.holiday++;
@@ -247,12 +314,24 @@
                     total.scheduled++;
                 }
             });
-            return { total: total, byProject: byProject };
+            return { total: total, byProject: byProject, closing: closing };
         }
 
-        // The days in the filter that have attendance.
+        // How many workers the day's imported closings have, null when none is imported.
+        function countClosing(code, date) {
+            var workers = window.FERIIZ_DATA.closedWorkers(code, date);
+            if (!workers || !state.applied.occupations.length) return workers && workers.length;
+            return workers.filter(function (who) { return matchesOccupation(occupationOf({ projectCode: code, employeeCode: who })); }).length;
+        }
+
+        // The days in the filter, from the first attendance up to today. A day without any is one of them: the
+        // chart shows its 0 rather than going from Tuesday to Thursday.
         function rangeDates() {
-            return state.dates.filter(function (d) { return d >= state.applied.start && d <= state.applied.end; });
+            var dates = [];
+            if (!state.dates.length) return dates;
+            var day = state.applied.start > state.dates[0] ? state.applied.start : state.dates[0];
+            for (; day <= state.applied.end && day <= state.today; day = addDays(day, 1)) dates.push(day);
+            return dates;
         }
 
         // The days added up, per project and in total.
@@ -272,10 +351,9 @@
             var codes = {}, seen = {};
             projects.forEach(function (p) { codes[p.code] = true; });
             dates.forEach(function (date) {
-                state.byDate[date].forEach(function (rec) {
+                (state.byDate[date] || []).forEach(function (rec) {
                     if (!codes[rec.projectCode] || seen[rec.employeeCode] || categorize(rec) === 'off') return;
-                    var emp = state.empByCode[rec.employeeCode];
-                    if (matchesOccupation(emp && emp.occupation)) seen[rec.employeeCode] = true;
+                    if (matchesOccupation(occupationOf(rec))) seen[rec.employeeCode] = true;
                 });
             });
             return Object.keys(seen).length;
@@ -302,20 +380,20 @@
             return bar;
         }
 
-        /* ---------- attendance panel ---------- */
-        function renderAttendance(projects) {
-            var dates = rangeDates();
-            var days = dates.map(function (d) { return tallyDay(d, projects); });
+        // Nothing to draw: what the day is, and what to do.
+        function nothingText(total, oneDay) {
+            if (!state.projects.length) return ['The attendance could not be loaded', 'Check the connection, then reload the page.'];
+            if (!total.off) return ['No attendance recorded for ' + (oneDay ? 'this day' : 'these days'), 'Choose another date in the filter.'];
+            return ['Day off for every project', (total.holiday > 0 ? 'Public holiday. ' : 'Weekend. ') + 'No one was scheduled to work.'];
+        }
+
+        /* ---------- attendance panel (hidden for now) ---------- */
+        function renderAttendance(dates, days) {
+            var projects = state.projects;
             var result = tallyRange(days, projects);
             var total = result.total;
             var oneDay = state.applied.start === state.applied.end;
-            var scopeParts = [];
-
-            if (projects.length === state.projects.length) {
-                scopeParts.push('Across all ' + fmt(projects.length) + ' projects');
-            } else {
-                scopeParts.push('Across ' + fmt(projects.length) + ' of ' + fmt(state.projects.length) + ' projects');
-            }
+            var scopeParts = ['Across all ' + fmt(projects.length) + ' projects'];
 
             var offProjects = projects.filter(function (p) {
                 var t = result.byProject[p.code];
@@ -329,17 +407,10 @@
                 scopeParts.push(fmt(offProjects) + (offProjects === 1 ? ' project has' : ' projects have') + ' a day off');
             }
 
-            if (projects.length === 0) {
-                $('dashHeadline').textContent = 'No project matches “' + state.query.trim() + '”';
-                $('dashScope').textContent = 'Check the spelling or clear the search to see every project.';
-                $('dashRate').textContent = '';
-            } else if (total.scheduled === 0) {
-                $('dashHeadline').textContent = total.off > 0
-                    ? 'Day off for every project'
-                    : 'No attendance recorded for ' + (oneDay ? 'this day' : 'these days');
-                $('dashScope').textContent = total.off === 0
-                    ? 'Choose other dates in the filter.'
-                    : (total.holiday > 0 ? 'Public holiday. ' : 'Weekend. ') + 'No one was scheduled to work.';
+            if (total.scheduled === 0) {
+                var nothing = nothingText(total, oneDay);
+                $('dashHeadline').textContent = nothing[0];
+                $('dashScope').textContent = nothing[1];
                 $('dashRate').textContent = '';
             } else {
                 $('dashHeadline').textContent = fmt(total.complete) + ' of ' + fmt(total.scheduled) +
@@ -347,112 +418,625 @@
                 $('dashScope').textContent = scopeParts.join('. ') + '.';
                 $('dashRate').textContent = percent(total.complete, total.scheduled) + '% complete';
             }
-
-            renderChart(dates, days.map(function (d) { return d.total; }));
             renderProjectRows(projects, result.byProject);
         }
 
-        /* ---------- attendance per day ---------- */
-        // The top of the scale: a round number over the biggest day, in about five steps.
-        function niceStep(max) {
-            var raw = Math.max(1, max / 5);
-            var ten = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10));
-            return [1, 2, 2.5, 5, 10].map(function (m) { return m * ten; }).filter(function (s) { return s >= raw && s % 1 === 0; })[0] || 1;
+        /* ---------- workers per project, per day ----------
+           Blue is one project on one day, as high as the number of workers who came: a log in, a log out or a remote
+           day, so a running day fills up as people arrive. This is the attendance from the machine. Beside it in
+           yellow, as Arcon's: the workers in that day's closing from the foreman, once it is imported ("itu muncul
+           yang candle kuning nya itu setelah udah di import"). Without one the blue stands alone, in the middle.
+           Closing does not work on dev.feriiz.com yet, so the yellow is a sample here (Baldy, 22-12-2026: "buat
+           simulasi"): closedWorkers in assets/js/data.js. A project keeps its place whatever the numbers are, so
+           its candles are found again on the next day. Several days in the filter: a pair a day in every project.
+           For the API, on a small database (Baldy, 22-12-2026: "apakah filter nya itu bakal memberatkan"):
+           the database counts and sends one row per project per day, never the attendance itself. For 10
+           projects a day is 10 rows instead of 1,320; 31 days are 310 rows instead of 40,920 (6.6 MB).
+             GET /dashboard/workers?from=&to=&occupation=  -> [{ project, date, workers, onLeave, scheduled, closing }]
+           closing: the workers in that day's imported closings, each counted once; null when none is imported.
+           At most 31 days, an index on (date, project), asked once per Apply or arrow. */
+        function lessMotion() { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+
+        function share(part, whole) { return (whole ? part / whole * 100 : 0) + '%'; }
+
+        function candleHTML(x, i, top, oneDay) {
+            var t = x.tally;
+            var off = !t.scheduled && t.off;
+            var day = parseISO(x.date);
+            return '<button type="button" class="dash-candle" data-i="' + i + '" tabindex="' + (i ? -1 : 0) + '" aria-label="' +
+                esc(x.name + (oneDay ? '' : ', ' + shortDate(x.date)) + ': ' + (off ? 'day off' : fmt(t.workers) + ' of ' + fmt(t.scheduled) + ' workers, closing ' +
+                    (x.closing === null ? 'not imported' : fmt(x.closing)))) + '">' +
+                '<span class="dash-candle-plot">' + (off ? '<span class="dash-candle-off">Off</span>' : '<span class="dash-candle-pair' + (x.closing === null ? ' is-single' : '') + '">' +
+                    barHTML(t.workers, top, '') + barHTML(x.closing, top, ' is-closing') + '</span>') + '</span>' +
+                (oneDay ? '' : '<span class="dash-candle-day">' + DAYS[day.getDay()].slice(0, 3) + '<b>' + day.getDate() + '</b></span>') + '</button>';
         }
 
-        function tipHTML(date, t) {
-            if (!t.scheduled) return '<strong>' + longDate(date) + '</strong><span>' + (t.off ? 'Day off' : 'No attendance') + '</span>';
-            return '<strong>' + longDate(date) + '</strong>' + SEGMENTS.map(function (key) {
-                var label = SEGMENT_LABELS[key];
-                return '<span><i class="dash-dot dash-dot--' + key + '"></i>' + label.charAt(0).toUpperCase() + label.slice(1) + '<b>' + fmt(t[key]) + '</b></span>';
-            }).join('') + '<span class="dash-chart-tip-total">Scheduled<b>' + fmt(t.scheduled) + '</b></span>';
+        function barHTML(n, top, kind) {
+            return '<span class="dash-candle-bar' + kind + '"><b>' + (n === null ? '' : fmt(n)) + '</b><span class="dash-candle-body" style="height:' + share(n || 0, top) + '"></span></span>';
         }
 
-        // The area: a straight line from day to day, down to zero. A day off breaks it, so it is not
-        // read as a day when no one came. A day is 100 wide, its point in the middle.
-        function areaSVG(values, top) {
-            var runs = [], run = null;
-            values.forEach(function (v, i) {
-                if (v === null) { run = null; return; }
-                if (!run) runs.push(run = []);
-                run.push((i * 100 + 50) + ' ' + (200 - v / top * 200).toFixed(1));
+        // A finished project no one worked at stays out: the page does not grow with every project there ever was.
+        // An active one with no one stays, with its 0.
+        function shownProjects(days) {
+            return state.projects.filter(function (p) {
+                return norm(p.status || 'Active') !== 'inactive' || days.some(function (d) { return d.byProject[p.code].workers > 0; });
             });
-            return '<defs><linearGradient id="dashAreaFill" x1="0" y1="0" x2="0" y2="200" gradientUnits="userSpaceOnUse">' +
-                '<stop offset="0" class="dash-area-top"/><stop offset="1" class="dash-area-bottom"/></linearGradient></defs>' +
-                runs.filter(function (r) { return r.length > 1; }).map(function (r) {
-                    var line = 'M' + r.join(' L');
-                    return '<path class="dash-area-fill" d="' + line + ' L' + r[r.length - 1].split(' ')[0] + ' 200 L' + r[0].split(' ')[0] + ' 200 Z"/>' +
-                        '<path class="dash-area-line" d="' + line + '"/>';
-                }).join('');
         }
 
-        function renderChart(dates, tallies) {
+        function renderWorkers(projects, dates, days) {
             hideTip();
-            // One day has no line to draw: its numbers are the headline and the projects.
-            var any = dates.length > 1 && tallies.some(function (t) { return t.scheduled > 0; });
-            $('dashChart').hidden = $('dashChartTitle').hidden = !any;
-            if (!any) return;
-            var values = tallies.map(function (t) { return t.scheduled ? t.complete : null; });
-            // Some room over the highest day, for the number over its point.
-            var max = Math.max(1, Math.max.apply(null, values)) * 1.12;
-            var step = niceStep(max);
-            var top = step * Math.ceil(max / step);
-            var lines = '';
-            for (var v = 0; v <= top; v += step) lines += '<span style="bottom:' + (v / top * 100) + '%"><b>' + fmt(v) + '</b></span>';
-            $('dashChartGrid').innerHTML = lines;
-            $('dashChartArea').setAttribute('viewBox', '0 0 ' + dates.length * 100 + ' 200');
-            $('dashChartArea').innerHTML = areaSVG(values, top);
+            var row = $('dashChartProjects');
+            var oneDay = state.applied.start === state.applied.end;
+            var total = tallyRange(days, state.projects).total;
+            var nothing = total.scheduled === 0;
+            $('dashChart').removeAttribute('aria-busy');
+            $('dashChart').hidden = $('dashChartKey').hidden = nothing;
+            if (nothing) {
+                var text = nothingText(total, oneDay);
+                $('dashChartTitle').textContent = text[0];
+                $('dashChartTotal').textContent = text[1];
+                $('dashChartPlace').hidden = true;
+                return;
+            }
+            // Several days: the total of an average work day.
+            var worked = days.filter(function (d) { return d.total.scheduled > 0; }).length;
+            $('dashChartTitle').textContent = 'Workers per project';
+            $('dashChartTotal').innerHTML = '<b>' + fmt(Math.round(total.workers / worked)) + '</b> of ' +
+                fmt(Math.round(total.scheduled / worked)) + ' workers' + (oneDay ? '' : ' a day');
 
-            // A long range has no room for every date and number: the dates that fit, at an even step.
-            var room = $('dashChartDays').offsetWidth / dates.length;
-            var every = Math.ceil(48 / room);
-            $('dashChart').classList.toggle('is-dense', room < 40);
-            $('dashChart').classList.toggle('is-packed', room < 14);
-            $('dashChartDays').innerHTML = dates.map(function (date, i) {
-                var t = tallies[i];
-                var d = parseISO(date);
-                var label = longDate(date) + ': ' + (t.scheduled ? SEGMENTS.map(function (k) { return fmt(t[k]) + ' ' + SEGMENT_LABELS[k]; }).join(', ') : 'day off');
-                return '<button type="button" class="dash-chart-day" data-i="' + i + '" aria-label="' + label + '">' +
-                    '<span class="dash-chart-col">' + (t.scheduled
-                        ? '<span class="dash-chart-point" style="height:' + (values[i] / top * 100) + '%"><b>' + fmt(values[i]) + '</b></span>'
-                        : '<span class="dash-chart-off">Off</span>') + '</span>' +
-                    '<span class="dash-chart-label">' + (i % every ? '' : DAYS[d.getDay()].slice(0, 3) + '<b>' + d.getDate() + ' ' + MONTHS[d.getMonth()].slice(0, 3) + '</b>') + '</span>' +
-                '</button>';
+            var top = 1;
+            projects.forEach(function (p) {
+                days.forEach(function (d) { top = Math.max(top, d.byProject[p.code].workers, d.closing[p.code]); });
+            });
+
+            // Another day or week: each candle and its number go from what they were, so what changed is seen. The
+            // first time they rise from the ground, but not where animations are off.
+            var was = {}, opening = !state.candles.length;
+            row.querySelectorAll('.dash-candle').forEach(function (candle) {
+                var x = state.candles[candle.dataset.i], pair = candle.querySelector('.dash-candle-pair');
+                if (pair) was[x.code + '|' + x.i] = { workers: x.tally.workers, closing: x.closing, at: getComputedStyle(pair).transform,
+                    heights: Array.prototype.map.call(pair.children, function (bar) { return bar.lastChild.offsetHeight + 'px'; }) };
+            });
+            // From one day to several, or back, the chart starts at its first project again.
+            if (row.classList.contains('is-days') === oneDay) $('dashChartScroll').scrollLeft = 0;
+            row.classList.toggle('is-days', !oneDay);
+            state.candles = [];
+            row.innerHTML = projects.map(function (p) {
+                return '<div class="dash-chart-group' + (p.code === state.project ? ' is-pick' : '') + '" data-code="' + esc(p.code) + '"><div class="dash-chart-candles">' + days.map(function (d, i) {
+                    var x = { code: p.code, name: p.name, date: dates[i], i: i, tally: d.byProject[p.code], closing: d.closing[p.code] };
+                    return candleHTML(x, state.candles.push(x) - 1, top, oneDay);
+                }).join('') + '</div><div class="dash-chart-name">' + esc(p.name) + '</div></div>';
             }).join('');
-            state.chartTips = dates.map(function (d, i) { return tipHTML(d, tallies[i]); });
+            var steps = [];
+            // A month of many projects is too much to move.
+            if (state.candles.length <= 120 && !(opening && lessMotion())) {
+                row.querySelectorAll('.dash-candle').forEach(function (candle, i) {
+                    var x = state.candles[i], old = was[x.code + '|' + x.i], pair = candle.querySelector('.dash-candle-pair');
+                    if (!pair) return;
+                    var blue = pair.firstChild, yellow = pair.lastChild, single = x.closing === null;
+                    grow(blue.lastChild, 'height', old ? old.heights[0] : '0px');
+                    grow(yellow.lastChild, 'height', old ? old.heights[1] : '0px');
+                    if (!old) return;
+                    steps.push(count(blue.firstChild, old.workers, x.tally.workers));
+                    if (single && old.closing === null) return;
+                    steps.push(count(yellow.firstChild, old.closing || 0, x.closing || 0));
+                    if (single === (old.closing === null)) return;
+                    // A closing that is in now, or not on this day: the blue makes room for the yellow, or goes back to the middle.
+                    pair.animate([{ transform: old.at }, { transform: getComputedStyle(pair).transform }], MOVE);
+                    yellow.firstChild.animate([{ opacity: single ? 1 : 0 }, { opacity: single ? 0 : 1 }], MOVE);
+                    if (single) steps.push(function (t) { if (t === 1) yellow.firstChild.textContent = ''; });
+                });
+            }
+            play('chart', steps);
+            fitProjects();
+            updateEdges();
+            hintScroll();
+        }
+
+        function groupCode(node) { return node.closest('.dash-chart-group').dataset.code; }
+
+        /* ---------- one movement ----------
+           What a choice changes goes from what it was to what it is now, all of it at once: the neck between the
+           panels, the occupations to their new places, the bars and the numbers (Baldy, 22-12-2026: "kalau
+           berpindah itu ada kaya waktu berubah nya ya jadi smouth ga lanusng nge gap gitu"). Also where animations
+           are off, as on many office PCs, his too: it only answers a press, is over in half a second, and without
+           it no one there sees what went where. */
+        var MOVE = { duration: 520, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' };
+        var playing = {}, frame = 0;  // what is moving now: the numbers of the chart, and what a chosen project changes
+
+        // The same curve, for what is drawn frame by frame.
+        function curve(x) {
+            if (x <= 0 || x >= 1) return x <= 0 ? 0 : 1;
+            var low = 0, high = 1, t = x;
+            for (var i = 0; i < 14; i++) {
+                if (1.2 * t * (1 - t) * (1 - t) + 0.6 * t * t * (1 - t) + t * t * t < x) low = t; else high = t;
+                t = (low + high) / 2;
+            }
+            return t * t * (3 - 2 * t);
+        }
+
+        function between(from, to, x) { return from + (to - from) * x; }
+
+        // steps: functions of the time gone, from 0 to 1. A new movement takes over from where the last one is.
+        function play(what, steps) {
+            playing[what] = { began: 0, steps: steps };
+            if (!frame) frame = window.requestAnimationFrame(draw);
+        }
+
+        function draw(now) {
+            Object.keys(playing).forEach(function (what) {
+                var move = playing[what];
+                move.began = move.began || now;
+                var x = Math.min(1, (now - move.began) / MOVE.duration);
+                if (x === 1) delete playing[what];
+                move.steps.forEach(function (step) { step(x); });
+            });
+            frame = Object.keys(playing).length ? window.requestAnimationFrame(draw) : 0;
+        }
+
+        function grow(bar, side, was) {
+            var from = {}, to = {};
+            from[side] = was;
+            to[side] = bar.style[side];
+            bar.animate([from, to], MOVE);
+        }
+
+        // A number counts to what it is now; name: the occupation it is of.
+        function count(node, from, to, name) {
+            node.innerHTML = people(from);
+            return function (x) {
+                var n = between(from, to, curve(x));
+                if (name) state.shown[name] = n;
+                node.innerHTML = x < 1 ? fmt(Math.round(n)) : people(to);
+            };
+        }
+
+        // Projects that do not fit end in half a candle at the right edge: more follow.
+        function fitProjects() {
+            var row = $('dashChartProjects');
+            var width = $('dashChartScroll').clientWidth;
+            var fits = row.classList.contains('is-days') || row.children.length * PROJECT_WIDTH <= width;
+            if (fits) row.style.removeProperty('--project-w');
+            else row.style.setProperty('--project-w', width / (Math.floor(width / PROJECT_WIDTH - 0.5) + 0.5) + 'px');
+        }
+
+        // The chart fades out on the side that has more projects and says which ones are in view.
+        function updateEdges() {
+            var box = $('dashChartScroll');
+            var groups = $('dashChartProjects').children;
+            var room = box.scrollWidth - box.clientWidth;
+            var from = box.scrollLeft, till = from + box.clientWidth, first = 0, last = 0;
+            box.classList.toggle('can-slide', room > 1);
+            $('dashChartView').classList.toggle('more-left', from > 1);
+            $('dashChartView').classList.toggle('more-right', from < room - 1);
+            $('dashChartPlace').hidden = room <= 1;
+            if (room <= 1) return;
+            Array.prototype.forEach.call(groups, function (g, i) {
+                var seen = Math.min(till, g.offsetLeft + g.offsetWidth) - Math.max(from, g.offsetLeft);
+                if (seen < Math.min(g.offsetWidth * 0.6, box.clientWidth * 0.4)) return;
+                first = first || i + 1;
+                last = i + 1;
+            });
+            $('dashChartPlace').lastChild.textContent = (first === last ? first : first + '–' + last) + ' of ' + fmt(groups.length) + ' projects';
+        }
+
+        /* The chart shows by itself that it scrolls: when the page opens with more projects than fit, it goes a
+           little to the left and back, with a mouse on it (Baldy, 22-12-2026: "coba di geser lewat sistem deh,
+           biar admin ke distrek itu bisa di geser"). Whatever the admin does on the chart ends it. A computer
+           with its animations off, as many office PCs, gets half the way, so half the speed: without it the
+           admin there would never be told. */
+        function hintScroll() {
+            var box = $('dashChartScroll'), wheel = $('dashChartWheel');
+            var far = Math.min(lessMotion() ? 100 : 200, box.clientWidth * 0.45, box.scrollWidth - box.clientWidth);
+            if (state.hinted || far < 2) return;
+            state.hinted = true;
+            var WAIT = 900, OUT = 1000, HOLD = 450, BACK = 900;
+            var began = 0, over = false;
+            function ease(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(2 - 2 * t, 2) / 2; }
+            function end() {
+                over = true;
+                wheel.classList.remove('is-on');
+            }
+            state.endHint = end;
+            ['pointerdown', 'wheel', 'keydown', 'touchstart'].forEach(function (type) {
+                box.addEventListener(type, end, { passive: true, once: true });
+            });
+            window.requestAnimationFrame(function frame(now) {
+                began = began || now;
+                var t = now - began - WAIT;
+                if (over) return;
+                if (t > OUT + HOLD + BACK) { box.scrollLeft = 0; end(); return; }
+                // The mouse is there first, then the chart goes.
+                if (t > -400) wheel.classList.add('is-on');
+                if (t > 0) box.scrollLeft = far * (t < OUT ? ease(t / OUT) : t < OUT + HOLD ? 1 : 1 - ease((t - OUT - HOLD) / BACK));
+                window.requestAnimationFrame(frame);
+            });
         }
 
         function showTip(e) {
-            var btn = e.target.closest('.dash-chart-day');
-            if (!btn) return;
+            var row = $('dashChartProjects');
+            var group = e.target.closest('.dash-chart-group');
+            // The name of a project stands for its candle, when it has one.
+            var candle = e.target.closest('.dash-candle') || (group && !row.classList.contains('is-days') ? group.querySelector('.dash-candle') : null);
+            if (!candle) return;
+            var x = state.candles[candle.dataset.i], t = x.tally;
+            // No row for who has no log (Baldy, 22-12-2026: "apus dulu aja").
+            var rows = [['Machine', t.workers, 'dash-key'], ['Closing', x.closing, 'dash-key is-closing'], ['On Leave', t.leave, '']];
             var tip = $('dashChartTip');
-            tip.innerHTML = state.chartTips[btn.dataset.i];
+            tip.innerHTML = '<strong>' + esc(x.name) + '</strong>' + (row.classList.contains('is-days') ? '<small>' + shortDate(x.date) + '</small>' : '') +
+                (!t.scheduled && t.off ? '<span>Day off</span>' : rows.filter(function (r, i) { return i < 2 || r[1] > 0; }).map(function (r) {
+                    return '<span class="' + r[2] + '">' + r[0] + (r[1] === null ? '<em>Not imported</em>' : '<b>' + fmt(r[1]) + '</b>') + '</span>';
+                }).join(''));
             tip.hidden = false;
-            var chart = $('dashChart');
-            // Beside the day's point, on its left when the right has no room.
-            var box = btn.getBoundingClientRect();
-            var mid = box.left + box.width / 2 - chart.getBoundingClientRect().left;
-            tip.style.left = (mid + 16 + tip.offsetWidth <= chart.offsetWidth ? mid + 16 : Math.max(0, mid - 16 - tip.offsetWidth)) + 'px';
+            tip.style.left = '0px';   // measured with all the room, and 1px more: near the right edge a long name wraps
+            // Beside the candles at their numbers, on their left when the right has no room.
+            var chart = $('dashChart').getBoundingClientRect(), wide = tip.offsetWidth + 1, tall = tip.offsetHeight, room = chart.width - wide;
+            var bars = candle.querySelectorAll('.dash-candle-body');
+            var blue = (bars[0] || candle).getBoundingClientRect(), last = x.closing === null || !bars[1] ? blue : bars[1].getBoundingClientRect();
+            var from = blue.left - chart.left, till = last.right - chart.left;
+            var left = till + 12 <= room ? till + 12 : from - 12 - wide;
+            var top = Math.min(blue.top, last.top) - chart.top - 32, over = top - 8 - tall, under = Math.max(blue.top, last.top) - chart.top + 8;
+            top = Math.max(0, Math.min(top, candle.firstChild.offsetHeight - tall - 8));
+            // A phone has no room on either side: under the numbers, or over them, so that they stay in view.
+            if (left < 0) {
+                left = Math.max(0, Math.min((from + till - wide) / 2, room));
+                top = over >= 0 || under + tall > chart.height ? over : under;
+            }
+            tip.style.left = left + 'px';
+            tip.style.top = top + 'px';
         }
 
         function hideTip() { $('dashChartTip').hidden = true; }
 
+        /* The mouse wheel over the chart scrolls it sideways (Baldy, 22-12-2026: "jangan handgrab deh tapi scroll
+           juga"; pressing and pulling it went out). A finger, the scrollbar and the keyboard need nothing for it.
+           A turn of the wheel stays with what it started on: a page on its way down does not stop because the
+           chart passes under the mouse (the turn that brought it there has scrolled the page already, so it can
+           not be cancelled), and with the chart at its end the next turn goes down the page. */
+        function bindScroll(box) {
+            var last = -1000, own = false, at = 0, goal = 0, drawn = 0;
+            function end() { return box.scrollWidth - box.clientWidth; }
+            window.addEventListener('wheel', function (e) {
+                if (e.timeStamp - last > 300) own = e.cancelable && box.contains(e.target) && (e.deltaY > 0 ? box.scrollLeft < end() - 1 : box.scrollLeft > 1);
+                last = e.timeStamp;
+            }, { capture: true, passive: true });
+            box.addEventListener('wheel', function (e) {
+                // Ctrl zooms the page; Shift and a touchpad's swipe to the side scroll sideways by themselves.
+                if (!own || !e.cancelable || e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+                e.preventDefault();
+                var by = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? box.clientWidth : 1);   // lines, pages or px
+                if (lessMotion()) { box.scrollLeft += by; return; }
+                if (!drawn) at = goal = box.scrollLeft;
+                goal = Math.max(0, Math.min(end(), goal + by));
+                if (!drawn) { drawn = performance.now(); window.requestAnimationFrame(glide); }
+            }, { passive: false });
+            function glide(now) {
+                at += (goal - at) * (1 - Math.exp(-Math.max(0, now - drawn) / 60));
+                if (Math.abs(goal - at) < 0.5) at = goal;
+                box.scrollLeft = at;
+                drawn = at === goal ? 0 : now;
+                if (drawn) window.requestAnimationFrame(glide);
+            }
+            box.addEventListener('scroll', function () {
+                hideTip();
+                updateEdges();
+                settle();
+            }, { passive: true });
+            // Whoever scrolls the chart takes it over from a choice that is still bringing its candle in view.
+            ['wheel', 'pointerdown', 'touchstart'].forEach(function (type) {
+                box.addEventListener(type, function () { bringing = false; }, { capture: true, passive: true });
+            });
+        }
+
         function bindChart() {
-            var days = $('dashChartDays');
-            // A tap on a phone has no hover.
-            days.addEventListener('click', showTip);
-            days.addEventListener('mouseover', showTip);
-            days.addEventListener('focusin', showTip);
-            days.addEventListener('mouseleave', hideTip);
-            days.addEventListener('focusout', hideTip);
-            var width = days.offsetWidth, timer;
+            var row = $('dashChartProjects');
+            // A tap on a phone has no hover. A candle also chooses its project in the panel below; again: all.
+            row.addEventListener('click', function (e) {
+                showTip(e);
+                var group = e.target.closest('.dash-chart-group');
+                if (group) chooseProject(group.dataset.code === state.project ? '' : group.dataset.code);
+            });
+            row.addEventListener('mouseover', showTip);
+            // After a scroll the mouse is on a candle it did not go to.
+            row.addEventListener('mousemove', function (e) { if ($('dashChartTip').hidden) showTip(e); });
+            row.addEventListener('focusin', function (e) { if (e.target.matches(':focus-visible')) showTip(e); });
+            row.addEventListener('mouseleave', hideTip);
+            row.addEventListener('focusout', hideTip);
+            // One stop for the Tab key however many candles; the arrow keys go from candle to candle.
+            row.addEventListener('keydown', function (e) {
+                var candle = e.target.closest('.dash-candle');
+                var all = row.querySelectorAll('.dash-candle');
+                var last = all.length - 1;
+                var i = candle ? Number(candle.dataset.i) : 0;
+                var to = { ArrowRight: Math.min(last, i + 1), ArrowLeft: Math.max(0, i - 1), Home: 0, End: last }[e.key];
+                if (!candle || to === undefined) return;
+                e.preventDefault();
+                candle.tabIndex = -1;
+                all[to].tabIndex = 0;
+                all[to].focus();
+                // Its numbers, after the chart has slid to it.
+                window.requestAnimationFrame(function () { showTip({ target: all[to] }); });
+            });
+            bindScroll($('dashChartScroll'));
             window.addEventListener('resize', function () {
-                clearTimeout(timer);
-                timer = setTimeout(function () {
-                    if (days.offsetWidth === width) return;
-                    width = days.offsetWidth;
-                    render();
-                }, 150);
+                hideTip();
+                fitProjects();
+                updateEdges();
+                settle();
+            });
+            // Also when only a panel's height changes: the list has another number of rows.
+            var sizes = new window.ResizeObserver(settle);
+            [$('dashJoined'), $('dashWorkers'), $('dashCrew')].forEach(function (node) { sizes.observe(node); });
+        }
+
+        /* ---------- the two panels as one shape ----------
+           One line runs around both (Baldy, 22-12-2026: "apakah bisa colom nya kaya nyambung"). All Projects: joined
+           over their whole width. One project: its column goes through a neck into the panel below, one tinted shape
+           as a folder with its tab ("kalau salah satu itu jadi seperti di foto"). It slides to the next project, the
+           side in front first; it follows the chart when that scrolls, and while the project is out of view a small
+           neck waits at that edge, without the column. */
+        var WAITING = 32, ROUND = 12, NECK_TOP = 5, NECK_FOOT = 19;
+        var bringing = false;         // the chart is bringing the chosen candle in view
+
+        // Where the neck belongs, from the panels' left side: as wide as the project's name, at most its column.
+        function neckSides() {
+            var all = $('dashJoined').getBoundingClientRect(), row = $('dashChartProjects');
+            var group = state.project && row.querySelector('.is-pick');
+            if (!group) return [0, all.width, 0, 1];
+            var g = group.getBoundingClientRect(), box = $('dashChartScroll').getBoundingClientRect(), width = g.width;
+            if (!row.classList.contains('is-days')) {
+                var name = document.createRange();
+                name.selectNodeContents(group.lastChild);
+                width = Math.min(width, Math.max(132, name.getBoundingClientRect().width + 24));
+            }
+            var left = g.left + (g.width - width) / 2, seen = Math.min(box.right, left + width) - Math.max(box.left, left);
+            return [Math.max(box.left, Math.min(left, box.right - WAITING)) - all.left,
+                    Math.min(box.right, Math.max(left + width, box.left + WAITING)) - all.left, 1, Math.max(0, Math.min(1, seen / WAITING))];
+        }
+
+        function drawJoint() {
+            var all = $('dashJoined').getBoundingClientRect(), first = $('dashWorkers').getBoundingClientRect(), second = $('dashCrew').getBoundingClientRect();
+            // Sharp as a border, also on a screen at 125%: 1px wide and on a whole pixel of the screen.
+            var ratio = window.devicePixelRatio, dot = Math.max(1, Math.floor(ratio)) / ratio, p = dot / 2, r = ROUND - p;
+            function whole(px) { return Math.round(px * ratio) / ratio; }
+            var w = whole(all.width), tall = whole(second.bottom - all.top), end = tall - p;
+            var a = whole(first.bottom - all.top) - p, b = whole(second.top - all.top) + p;   // the lines between the panels
+            var top = between(a, $('dashChart').getBoundingClientRect().top - all.top - 8, state.joint[3]);
+            var left = Math.max(p, state.joint[0]), right = Math.min(w - p, state.joint[1]);
+            // Near the panels' own side there is less room to be round: at it, all is one straight line.
+            function round(room) { return Math.min(1, Math.max(0, room) / (r + NECK_FOOT)); }
+            var kl = round(left - p), kr = round(w - p - right), tab = ROUND * state.joint[3];
+            function arc(size, turn, x, y) { return 'a' + size + ' ' + size + ' 0 0 ' + turn + ' ' + x * size + ' ' + y * size; }
+            // Around the second panel, from the neck's right foot to its left one.
+            var below = arc(NECK_FOOT * kr, 0, 1, 1) + 'H' + (w - p - r * kr) + arc(r * kr, 1, 1, 1) + 'V' + (end - r) + arc(r, 1, -1, 1) + 'H' + ROUND + arc(r, 1, -1, -1) +
+                'V' + (b + r * kl) + arc(r * kl, 1, 1, -1) + 'H' + (left - NECK_FOOT * kl) + arc(NECK_FOOT * kl, 0, 1, -1);
+            var foot = 'V' + (b - NECK_FOOT * kr) + below;
+            $('dashJoinedTint').setAttribute('d', 'M' + left + ' ' + (top + tab) + arc(tab, 1, 1, -1) + 'H' + (right - tab) + arc(tab, 1, 1, 1) + foot + 'Z');
+            $('dashJoinedTint').style.opacity = state.joint[2];
+            $('dashJoinedLine').parentNode.style.width = w + 'px';
+            $('dashJoinedLine').parentNode.style.height = tall + 'px';
+            $('dashJoinedLine').style.strokeWidth = dot;
+            $('dashJoinedLine').setAttribute('d', 'M' + ROUND + ' ' + p + 'H' + (w - ROUND) + arc(r, 1, 1, 1) +
+                'V' + (a - r * kr) + arc(r * kr, 1, -1, 1) + 'H' + (right + NECK_TOP * kr) + arc(NECK_TOP * kr, 0, -1, 1) + foot +
+                'V' + (a + NECK_TOP * kl) + arc(NECK_TOP * kl, 0, -1, -1) + 'H' + (p + r * kl) + arc(r * kl, 1, -1, -1) + 'V' + ROUND + arc(r, 1, 1, -1) + 'Z');
+        }
+
+        // At its place at once: the page opens, the chart scrolls, the window changes.
+        function settle() {
+            if (playing.crew || !state.joint) return;
+            state.joint = neckSides();
+            drawJoint();
+        }
+
+        // To its place, and the chart to the chosen candle when that is out of view.
+        function joinSteps() {
+            var from = state.joint, box = $('dashChartScroll'), group = state.project && $('dashChartProjects').querySelector('.is-pick');
+            var start = box.scrollLeft, goal = start, steps = [];
+            if (group) {
+                var g = [group.offsetLeft, group.offsetLeft + group.offsetWidth], edge = 40;
+                if (g[0] < start + edge || g[1] > start + box.clientWidth - edge) {
+                    goal = Math.max(0, Math.min(box.scrollWidth - box.clientWidth, (g[0] + g[1] - box.clientWidth) / 2));
+                }
+            }
+            bringing = Math.abs(goal - start) > 1;
+            if (bringing) steps.push(function (x) { if (bringing) box.scrollLeft = between(start, goal, curve(x)); });
+            steps.push(function (x) {
+                var to = neckSides(), slides = from[2] && to[2], toRight = to[0] + to[1] > from[0] + from[1];
+                var first = slides ? curve(x / 0.8) : curve(x), last = slides ? curve((x - 0.2) / 0.8) : first;
+                state.joint = [between(from[0], to[0], toRight ? last : first), between(from[1], to[1], toRight ? first : last),
+                    between(from[2], to[2], curve(x)), between(from[3], to[3], curve(x))];
+                drawJoint();
+            });
+            return steps;
+        }
+
+        /* ---------- workers per occupation ----------
+           Who came, counted per occupation, in one project or in all of them (Baldy, 22-12-2026: "per project dia
+           kayanya pengen lihat detail per grouping occupation itu di project tersebut yang hadir berapa"). The
+           project is chosen in the dropdown or by its candle above. Arcon drew one bar per project in colours, the
+           name under the mouse; Baldy chose this one ("udah ini fix yang opsi 2 aja"): every name and number is read
+           at once, the colours only tell the bars apart ("di kasih warna warni").
+           For the API: the database adds up, one row per project per occupation however many days; 250 rows for 10
+           projects.
+             GET /dashboard/occupations?from=&to=&occupation=  -> [{ project, occupation, workers }] */
+        function placeOf(name) {
+            var key = norm(name);
+            // One that is not in the master list comes after it.
+            if (!(key in state.place)) state.place[key] = Object.keys(state.place).length;
+            return state.place[key];
+        }
+
+        function colorOf(name) { return name === NO_OCCUPATION ? '#98A2AE' : COLORS[placeOf(name) % COLORS.length]; }
+
+        // Per project, and under '' for all of them: { workers, off, list: [{ name, workers }] }. Several days: an
+        // average work day. An occupation of which no one came that day is in it, with 0.
+        function countOccupations(projects, dates, days) {
+            var sums = { '': {} };
+            projects.forEach(function (p) { sums[p.code] = {}; });
+            dates.forEach(function (date) {
+                (state.byDate[date] || []).forEach(function (rec) {
+                    if (!sums[rec.projectCode] || categorize(rec) === 'off') return;
+                    var name = occupationOf(rec);
+                    if (!matchesOccupation(name)) return;
+                    [sums[rec.projectCode], sums['']].forEach(function (sum) { sum[name] = (sum[name] || 0) + (worked(rec) ? 1 : 0); });
+                });
+            });
+            var counts = {};
+            Object.keys(sums).forEach(function (code) {
+                var tallies = days.map(function (d) { return code ? d.byProject[code] : d.total; });
+                var n = tallies.filter(function (t) { return t.scheduled > 0; }).length || 1;
+                var list = Object.keys(sums[code]).map(function (name) { return { name: name, workers: sums[code][name] / n }; });
+                counts[code] = {
+                    list: list,
+                    workers: list.reduce(function (sum, o) { return sum + o.workers; }, 0),
+                    off: !list.length && tallies.some(function (t) { return t.off > 0; })
+                };
+            });
+            return counts;
+        }
+
+        // Whole people, also for an average day; someone who came on a few of the days is not 0.
+        function people(n) { return n > 0 && n < 0.5 ? '&lt;1' : fmt(Math.round(n)); }
+
+        function renderOccupations(projects, dates, days) {
+            var nothing = !days.some(function (d) { return d.total.scheduled > 0; });
+            $('dashCrew').hidden = nothing;
+            $('dashJoined').classList.toggle('is-joined', !nothing);
+            if (nothing) {
+                delete playing.crew;
+                state.joint = null;
+                state.shown = {};
+                $('dashRanks').innerHTML = '';
+            }
+            state.crew = nothing ? null : { projects: projects, counts: countOccupations(projects, dates, days), oneDay: state.applied.start === state.applied.end };
+            renderCrew();
+        }
+
+        function renderCrew() {
+            var crew = state.crew, row = $('dashChartProjects'), box = $('dashRanks'), pick = $('dashPick');
+            if (!crew) return;
+            var chosen = crew.projects.filter(function (p) { return p.code === state.project; })[0];
+            if (!chosen) state.project = '';   // not in these days
+            // The candle of the chosen project stays blue, the others go pale.
+            row.classList.toggle('has-pick', Boolean(chosen));
+            $('dashCrew').classList.toggle('has-pick', Boolean(chosen));
+            row.querySelectorAll('.dash-chart-group').forEach(function (g) { g.classList.toggle('is-pick', g.dataset.code === state.project); });
+            row.querySelectorAll('.dash-candle').forEach(function (c) { c.setAttribute('aria-pressed', String(groupCode(c) === state.project)); });
+
+            var now = crew.counts[state.project], unit = ' workers' + (crew.oneDay ? '' : ' a day');
+            $('dashCrewTotal').innerHTML = '<b>' + people(now.workers) + '</b>' + unit;
+            $('dashCrewSaid').innerHTML = (chosen ? esc(chosen.name) + ': ' : '') + people(now.workers) + unit;
+            pick.querySelector('.occ-picker-text').textContent = chosen ? chosen.name : 'All Projects';
+            pick.querySelector('.emp-occ-search').hidden = crew.projects.length <= 12;   // a short list is quicker read than searched
+            pick.querySelector('.emp-occ-list').innerHTML = [{ code: '', name: 'All Projects' }].concat(crew.projects).map(function (p) {
+                var on = p.code === state.project;
+                return '<button type="button" class="dropdown-item emp-occ-option' + (p.code ? '' : ' is-none') + (on ? ' active' : '') + '" role="option" aria-selected="' + on +
+                    '" data-code="' + esc(p.code) + '"><span>' + esc(p.name) + '</span><small>' + (crew.counts[p.code].off ? 'Off' : people(crew.counts[p.code].workers)) + '</small></button>';
+            }).join('');
+
+            var was = {}, tall = box.offsetHeight, opening = !state.joint;
+            box.querySelectorAll('[data-occ]').forEach(function (li) {
+                was[li.dataset.occ] = { li: li, at: li.getBoundingClientRect(), bar: li.querySelector('i').offsetWidth, seen: getComputedStyle(li.firstChild).opacity };
+            });
+            var list = now.list.slice().sort(function (a, b) { return b.workers - a.workers || placeOf(a.name) - placeOf(b.name); });
+            // Against its own largest occupation, at least 5: one worker is not a full bar.
+            var top = Math.max(5, list.length ? list[0].workers : 0);
+            box.innerHTML = list.length ? list.map(function (o) {
+                return '<li data-occ="' + esc(o.name) + '"><span>' + esc(o.name) + '</span><b>' + people(o.workers) + '</b><div class="dash-rank-bar"><i' +
+                    (o.workers ? '' : ' class="is-none"') + ' style="width:' + share(o.workers, top) + ';background:' + colorOf(o.name) + '"></i></div></li>';
+            }).join('') : '<li>' + (now.off ? 'Day off' : 'No workers') + '</li>';
+
+            if (opening) {
+                state.joint = neckSides();
+                drawJoint();
+                list.forEach(function (o) { state.shown[o.name] = o.workers; });
+                if (!lessMotion()) box.querySelectorAll('i').forEach(function (bar) { grow(bar, 'width', '0px'); });
+                return;
+            }
+            moveRanks(box, list, was, tall);
+        }
+
+        // Every occupation goes from its old place to its new one. Its bar, in its own colour, is what is seen going
+        // there: the words of 25 of them would cross each other, so they fade out and are back at the end. One that
+        // goes to the other side of the panel would cross all the others: it fades out there and in here.
+        function moveRanks(box, list, was, tall) {
+            var here = box.getBoundingClientRect(), shown = state.shown, steps = joinSteps();
+            var items = Array.prototype.map.call(box.querySelectorAll('[data-occ]'), function (li) { return { li: li, at: li.getBoundingClientRect() }; });
+            state.shown = {};
+            steps.push(count($('dashCrewTotal').firstChild, sumOf(shown), list.reduce(function (sum, o) { return sum + o.workers; }, 0)));
+            if (Math.abs(here.height - tall) > 1) box.animate([{ height: tall + 'px' }, { height: here.height + 'px' }], MOVE);
+            items.forEach(function (item, i) {
+                var o = list[i], old = was[o.name];
+                var dx = old ? old.at.left - item.at.left : 0, dy = old ? old.at.top - item.at.top : 0;
+                var near = old && Math.abs(dx) < item.at.width * 2.5 && Math.abs(dy) < item.at.height * 5;
+                if (!near) item.li.animate([{ opacity: 0 }, { opacity: 0, offset: 0.3 }, { opacity: 1 }], MOVE.duration);
+                else if (Math.abs(dx) + Math.abs(dy) > 1) {
+                    item.li.animate([{ transform: 'translate(' + dx + 'px, ' + dy + 'px)' }, { transform: 'none' }], MOVE);
+                    item.li.querySelectorAll('span, b').forEach(function (word) {
+                        word.animate([{ opacity: old.seen }, { opacity: 0, offset: 0.2 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], MOVE.duration);
+                    });
+                }
+                grow(item.li.querySelector('i'), 'width', (old ? old.bar : 0) + 'px');
+                steps.push(count(item.li.querySelector('b'), shown[o.name] || 0, o.workers, o.name));
+                if (near) delete was[o.name];
+            });
+            // What went far, or is not in the project, fades out where it was.
+            Object.keys(was).forEach(function (name) {
+                var li = was[name].li, at = was[name].at;
+                li.removeAttribute('data-occ');
+                li.setAttribute('aria-hidden', 'true');
+                li.className = 'is-gone';
+                li.style.cssText = 'left:' + (at.left - here.left) + 'px;top:' + (at.top - here.top) + 'px;width:' + at.width + 'px';
+                box.appendChild(li);
+                li.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }).onfinish = function () { li.remove(); };
+            });
+            play('crew', steps);
+        }
+
+        function sumOf(numbers) { return Object.keys(numbers).reduce(function (sum, k) { return sum + numbers[k]; }, 0); }
+
+        function chooseProject(code) {
+            state.project = code;
+            if (state.endHint) state.endHint();
+            renderCrew();
+        }
+
+        function bindOccupations() {
+            var pick = $('dashPick');
+            var trigger = pick.querySelector('.occ-picker-trigger'), search = pick.querySelector('input'), list = pick.querySelector('.emp-occ-list');
+
+            function options() {
+                return Array.prototype.filter.call(list.children, function (o) { return !o.hidden; });
+            }
+            function filter() {
+                var q = norm(search.value);
+                Array.prototype.forEach.call(list.children, function (o) {
+                    o.hidden = Boolean(q) && (!o.dataset.code || norm(o.firstChild.textContent).indexOf(q) < 0);
+                });
+                pick.querySelector('.emp-occ-empty').hidden = options().length > 0;
+            }
+            search.addEventListener('input', filter);
+            search.addEventListener('keydown', function (e) {
+                var first = options()[0];
+                if (!first || (e.key !== 'Enter' && e.key !== 'ArrowDown')) return;
+                e.preventDefault();
+                if (e.key === 'Enter') first.click(); else first.focus();
+            });
+            pick.addEventListener('show.bs.dropdown', function () {
+                search.value = '';
+                filter();
+            });
+            pick.addEventListener('shown.bs.dropdown', function () {
+                if (search.offsetParent) search.focus();
+                var on = list.querySelector('.active');
+                if (on) on.scrollIntoView({ block: 'nearest' });
+            });
+            list.addEventListener('click', function (e) {
+                var option = e.target.closest('[data-code]');
+                if (!option) return;
+                window.bootstrap.Dropdown.getOrCreateInstance(trigger).hide();
+                trigger.focus({ preventScroll: true });
+                chooseProject(option.dataset.code);
             });
         }
 
@@ -513,19 +1097,14 @@
         }
 
         /* ---------- days + filter state ---------- */
-        // The Period choices, as in the Report without Today (Baldy, 17-12-2026): weeks run Sunday to Saturday, up to the held "today".
+        // The Period choices: weeks run Sunday to Saturday, up to the held "today". One Day starts at the
+        // last day with attendance; its date is picked in the filter or with the arrows.
         function presetRange(value) {
             var today = state.today;
-            var sunday = addDays(today, -parseISO(today).getDay());
-            var monthStart = today.slice(0, 8) + '01';
             switch (value) {
-                case 'yesterday': return [addDays(today, -1), addDays(today, -1)];
-                case 'this_week': return [sunday, today];
-                case 'last_week': return [addDays(sunday, -7), addDays(sunday, -1)];
-                case 'this_month': return [monthStart, today];
-                case 'last_month': return [addDays(monthStart, -1).slice(0, 8) + '01', addDays(monthStart, -1)];
-                case 'this_year': return [today.slice(0, 5) + '01-01', today];
-                case 'all_time': return [state.dates[0], today];
+                case 'one_day': return [today, today];
+                case 'this_week': return [addDays(today, -parseISO(today).getDay()), today];
+                case 'this_month': return [today.slice(0, 8) + '01', today];
                 default: return null;   // Custom: keep the dates as typed
             }
         }
@@ -534,7 +1113,7 @@
             state.applied.start = start;
             state.applied.end = end;
             state.applied.period = period;
-            state.applied.unit = unit || (/_(week|month|year)$/.exec(period) || [])[1] || 'day';
+            state.applied.unit = unit || (/_(week|month)$/.exec(period) || [])[1] || 'day';
         }
 
         function setPreset(value) {
@@ -549,14 +1128,12 @@
             if (a.unit === 'week') {
                 start = addDays(a.start, 7 * dir);
                 end = addDays(start, 6);
-            } else if (a.unit === 'month' || a.unit === 'year') {
+            } else if (a.unit === 'month') {
                 var d = parseISO(a.start);
-                var year = a.unit === 'year';
-                start = toISO(new Date(d.getFullYear() + (year ? dir : 0), d.getMonth() + (year ? 0 : dir), 1));
-                d = parseISO(start);
-                end = toISO(year ? new Date(d.getFullYear(), 12, 0) : new Date(d.getFullYear(), d.getMonth() + 1, 0));
+                start = toISO(new Date(d.getFullYear(), d.getMonth() + dir, 1));
+                end = toISO(new Date(d.getFullYear(), d.getMonth() + dir + 1, 0));
             } else {
-                var count = Math.round((parseISO(a.end) - parseISO(a.start)) / 86400000) + 1;
+                var count = daysBetween(a.start, a.end);
                 return [addDays(a.start, count * dir), addDays(a.end, count * dir)];
             }
             return [start, end > state.today ? state.today : end];
@@ -564,12 +1141,11 @@
 
         function step(dir) {
             var range = steppedRange(dir);
-            var period = ['yesterday', 'this_week', 'last_week', 'this_month', 'last_month', 'this_year'].filter(function (v) {
-                var r = presetRange(v);
-                var unit = (/_(week|month|year)$/.exec(v) || [])[1] || 'day';
-                return unit === state.applied.unit && r[0] === range[0] && r[1] === range[1];
-            })[0] || 'custom';
-            setRange(range[0], range[1], period, state.applied.unit);
+            var unit = state.applied.unit;
+            var preset = unit === 'day' ? null : presetRange('this_' + unit);
+            var period = unit === 'day' && range[0] === range[1] ? 'one_day'
+                : preset && preset[0] === range[0] && preset[1] === range[1] ? 'this_' + unit : 'custom';
+            setRange(range[0], range[1], period, unit);
             render();
         }
 
@@ -581,6 +1157,23 @@
             $('dashDateStart').value = a.start;
             $('dashDateEnd').value = a.end;
             $('dashPeriod').value = a.period;
+            syncDates();
+        }
+
+        // One Day has one date; the others a range of at most 31 days, and Apply waits until it is.
+        function syncDates() {
+            var start = $('dashDateStart'), end = $('dashDateEnd');
+            var one = $('dashPeriod').value === 'one_day';
+            if (one) end.value = start.value;
+            end.hidden = $('dashDateDash').hidden = one;
+            $('dashDateLabel').textContent = one ? 'Date' : 'Date Range (max ' + MAX_DAYS + ' days)';
+            var long = Boolean(start.value && end.value) && Math.abs(daysBetween(start.value, end.value) - 1) >= MAX_DAYS;
+            $('dashDateLabel').classList.toggle('is-over', long);
+            [start, end].forEach(function (input) {
+                input.classList.toggle('is-over', long);
+                input.setAttribute('aria-invalid', String(long));
+            });
+            document.querySelector('.filter-apply-btn').disabled = long;
         }
 
         function render() {
@@ -589,39 +1182,40 @@
             } else {
                 renderRange();
             }
-            renderAttendance(visibleProjects());
+            var dates = rangeDates();
+            var days = dates.map(function (d) { return tallyDay(d, state.projects); });
+            var projects = shownProjects(days);
+            renderWorkers(projects, dates, days);
+            renderOccupations(projects, dates, days);
+            renderAttendance(dates, days);
         }
 
         function bindControls() {
             $('dashPrev').addEventListener('click', function () { step(-1); });
             $('dashNext').addEventListener('click', function () { step(1); });
 
-            // A period fills the dates; a date typed by hand makes it Custom, as in the Report.
+            // A period fills the dates; a date typed by hand makes it Custom, as in the Report, but One Day
+            // keeps its own date.
             $('dashPeriod').addEventListener('change', function () {
                 var range = presetRange(this.value);
-                if (!range) return;
-                $('dashDateStart').value = range[0];
-                $('dashDateEnd').value = range[1];
+                if (range) {
+                    $('dashDateStart').value = range[0];
+                    $('dashDateEnd').value = range[1];
+                }
+                syncDates();
             });
             ['dashDateStart', 'dashDateEnd'].forEach(function (id) {
-                $(id).addEventListener('input', function () { $('dashPeriod').value = 'custom'; });
-            });
-
-            var timer;
-            $('dashSearch').addEventListener('input', function () {
-                var input = this;
-                clearTimeout(timer);
-                timer = setTimeout(function () {
-                    state.query = input.value;
-                    render();
-                }, 150);
+                $(id).addEventListener('input', function () {
+                    if ($('dashPeriod').value !== 'one_day') $('dashPeriod').value = 'custom';
+                    syncDates();
+                });
             });
 
             // Dropdown fields are drafts: only Apply changes the dashboard.
             document.querySelector('.filter-apply-btn').addEventListener('click', function () {
                 var start = $('dashDateStart').value || $('dashDateEnd').value;
                 var end = $('dashDateEnd').value || start;
-                if (!start) setPreset('this_week');
+                if (!start) setPreset('one_day');
                 else setRange(start < end ? start : end, start < end ? end : start, $('dashPeriod').value);
                 state.applied.occupations = window.FeriizFilters ? window.FeriizFilters.getOccupationValues(document) : [];
                 render();
@@ -629,12 +1223,16 @@
 
             document.querySelector('.filter-clear-btn').addEventListener('click', function () {
                 if (window.FeriizFilters) window.FeriizFilters.resetOccupationFilter(document);
-                setPreset('this_week');
+                setPreset('one_day');
                 state.applied.occupations = [];
                 render();
             });
 
             bindChart();
+            bindOccupations();
+            // A closing imported meanwhile: in another tab, or before coming back here with the Back button.
+            window.addEventListener('storage', function (e) { if (e.key === 'feriiz_closing_imports_v1') render(); });
+            window.addEventListener('pageshow', function (e) { if (e.persisted) render(); });
         }
 
         /* ---------- boot ---------- */
@@ -643,6 +1241,7 @@
 
             window.FERIIZ_DATA.ready.then(function (data) {
                 state.projects = data.projects.slice();
+                (data.occupations || []).forEach(placeOf);
                 if (window.FeriizFilters) window.FeriizFilters.setOccupationPeople(data.employees);
 
                 data.employees.forEach(function (emp) {
@@ -663,9 +1262,9 @@
                 var now = toISO(new Date());
                 state.today = now < last && now >= state.dates[0] ? now : last;
 
-                // It opens on This Week, as the Report does.
+                // It opens on the last day with attendance: the chart is per day (Baldy, 22-12-2026).
                 if (state.dates.length) {
-                    setPreset('this_week');
+                    setPreset('one_day');
                     ['dashDateStart', 'dashDateEnd'].forEach(function (id) {
                         $(id).min = state.dates[0];
                         $(id).max = state.today;

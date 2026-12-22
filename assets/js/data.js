@@ -186,14 +186,29 @@
     // With the API each closing lists its own people; here the next few
     // employees of the project stand in for them. What "Others" means is still
     // being confirmed; on dev they are extra people in the details with no status.
+    // Inside the demo's days (until 21-12-2026 on 27 Aug and 1 Oct, as dev.feriiz.com), so a closing
+    // imported to the Report lands on days it shows. in/out: the times written at closing. Two of them
+    // have a whole crew (22-12-2026), so the list has an end to scroll to.
     var SAMPLE_CLOSINGS = [
-        { id: 'CLS-0006', closedAt: '2026-10-01T15:55:00+07:00', employees: 0, others: 1, note: '' },
-        { id: 'CLS-0005', closedAt: '2026-10-01T15:55:00+07:00', employees: 0, others: 1, note: '' },
-        { id: 'CLS-0004', closedAt: '2026-08-27T14:00:00+07:00', employees: 2, others: 1, note: 'Percobaan' },
-        { id: 'CLS-0003', closedAt: '2026-08-27T13:53:00+07:00', employees: 3, others: 1, note: 'Tambahan' },
-        { id: 'CLS-0002', closedAt: '2026-08-27T13:49:00+07:00', employees: 3, others: 1, note: 'Tambahan hari ini' },
-        { id: 'CLS-0001', closedAt: '2026-08-27T13:49:00+07:00', employees: 5, others: 1, note: '' }
+        { id: 'CLS-0006', closedAt: '2026-11-13T15:55:00+07:00', employees: 0, others: 1, note: '' },
+        { id: 'CLS-0005', closedAt: '2026-11-13T15:55:00+07:00', employees: 0, others: 1, note: '' },
+        { id: 'CLS-0004', closedAt: '2026-11-13T14:00:00+07:00', employees: 28, others: 1, note: 'Percobaan', in: '07:30', out: '16:00' },
+        { id: 'CLS-0003', closedAt: '2026-11-12T13:53:00+07:00', employees: 3, others: 1, note: 'Tambahan', in: '08:00', out: '17:00' },
+        { id: 'CLS-0002', closedAt: '2026-11-12T13:49:00+07:00', employees: 3, others: 1, note: 'Tambahan hari ini', in: '08:00', out: '17:00' },
+        { id: 'CLS-0001', closedAt: '2026-11-12T13:49:00+07:00', employees: 24, others: 1, note: '', in: '07:45', out: '17:00' }
     ];
+
+    // The closings imported in this browser: { 'project|closing id': { at, by } } (project_closing.html).
+    var CLOSING_IMPORTS_KEY = 'feriiz_closing_imports_v1';
+    var recordsOf = null;   // the attendance per 'project|date', made when a closing first asks for it
+
+    // The same text always gives the same number, from 0 to 1: a sample that is alike on every load.
+    function chance(text) {
+        var h = 2166136261;
+        for (var i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+        h = Math.imul(h ^ (h >>> 16), 73244475);
+        return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    }
 
     var API = {
         meta: null,
@@ -216,8 +231,9 @@
         closingsForProject: function (projectCode) {
             var team = this.employees.filter(function (e) { return (e.projects || []).indexOf(projectCode) >= 0; });
             var next = 0;
-            function person(e, status) {
-                return { name: e.name, code: e.code, occupation: e.occupation || '', status: status, clockIn: '', clockOut: '' };
+            function person(e, status, c) {
+                return { name: e.name, code: e.code, occupation: e.occupation || '', status: status,
+                         clockIn: (c && c.in) || '', clockOut: (c && c.out) || '' };
             }
             return SAMPLE_CLOSINGS.map(function (c, i) {
                 var people = team.slice(next, next + c.employees);
@@ -226,10 +242,40 @@
                 for (var k = 0; k < c.others; k++) others.push(ANOMALI_EMPLOYEES[(3 + i + k) % ANOMALI_EMPLOYEES.length]);
                 return {
                     id: c.id, projectCode: projectCode, closedAt: c.closedAt, note: c.note,
-                    employees: people.map(function (e) { return person(e, 'manual'); }),
+                    employees: people.map(function (e) { return person(e, 'manual', c); }),
                     others: others.map(function (e) { return person(e, ''); })
                 };
             });
+        },
+        // The workers in a project's imported closings of a day, by code; null when none is imported. The Dashboard's
+        // yellow candle counts them (Baldy, 22-12-2026: "tambahin candle kuning nya deh buat simulasi"). On the days
+        // of SAMPLE_CLOSINGS it is what was imported in Closing, so importing one there brings its candle. Any other
+        // day is a sample as if imported, made from that day's attendance: the foreman left out a few the machine
+        // saw and wrote down a few it did not.
+        closedWorkers: function (projectCode, date) {
+            if (SAMPLE_CLOSINGS.some(function (c) { return c.closedAt.slice(0, 10) === date; })) {
+                var imported = {}, codes = {};
+                try { imported = JSON.parse(localStorage.getItem(CLOSING_IMPORTS_KEY) || '{}') || {}; } catch (e) { /* none */ }
+                var closings = this.closingsForProject(projectCode).filter(function (c) {
+                    return c.closedAt.slice(0, 10) === date && imported[projectCode + '|' + c.id];
+                });
+                closings.forEach(function (c) { c.employees.forEach(function (p) { codes[p.code] = true; }); });
+                return closings.length ? Object.keys(codes) : null;
+            }
+            if (!recordsOf) {
+                recordsOf = {};
+                this.attendance.forEach(function (rec) {
+                    var key = rec.projectCode + '|' + rec.date;
+                    (recordsOf[key] || (recordsOf[key] = [])).push(rec);
+                });
+            }
+            var missed = chance(projectCode + date) * 0.06;
+            var there = (recordsOf[projectCode + '|' + date] || []).filter(function (rec) {
+                var seen = rec.status === 'present' && (rec.inTime || rec.outTime);
+                var luck = chance(rec.employeeCode + rec.date);
+                return seen ? luck >= missed : rec.status === 'absent' && luck < 0.7;
+            });
+            return there.length ? there.map(function (rec) { return rec.employeeCode; }) : null;
         },
         requestTypes: REQUEST_TYPES,
         findRequestType: function (name) {

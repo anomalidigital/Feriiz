@@ -7,11 +7,12 @@
     <title>Feriiz - Closing</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.203">
-    <link rel="stylesheet" href="assets/css/style.css?v=3.7.203">
+    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.204">
+    <link rel="stylesheet" href="assets/css/style.css?v=3.7.204">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" defer></script>
-    <script src="assets/js/data.js?v=3.7.203" defer></script>
-    <script src="assets/js/app.js?v=3.7.203" defer></script>
+    <script src="assets/js/data.js?v=3.7.204" defer></script>
+    <script src="assets/js/app.js?v=3.7.204" defer></script>
+    <script src="assets/js/activity-log.js?v=3.7.204" defer></script>
 </head>
 
 <body data-page="project-closing">
@@ -67,7 +68,7 @@
                         <th>Others</th>
                         <th>Note</th>
                         <th>Employee Details</th>
-                        <th class="th-feriiz-id">feriiz.id</th>
+                        <th>Report</th>
                     </tr>
                 </thead>
                 <tbody id="closingTableBody">
@@ -75,7 +76,7 @@
             </table>
         </div>
 
-        <div class="feriiz-u-032">version : 3.7.203</div>
+        <div class="feriiz-u-032">version : 3.7.204</div>
     </main>
 
     <script>
@@ -102,6 +103,7 @@
                     return (!state.from || day >= state.from) && (!state.to || day <= state.to);
                 });
                 var tbody = document.getElementById('closingTableBody');
+                if (opened) part('End').innerHTML = endHTML(opened);
                 if (!rows.length) {
                     tbody.innerHTML = '<tr><td colspan="6" class="closing-empty">' +
                         (state.from || state.to ? 'No closing in this date range.' : 'This project has no closing yet.') + '</td></tr>';
@@ -115,17 +117,58 @@
                         '<td>' + (c.note ? esc(c.note) : '—') + '</td>' +
                         '<td><button class="btn btn-outline" type="button" data-closing="' + esc(c.id) + '">' +
                             '<i class="fa-solid fa-users" aria-hidden="true"></i> View Details</button></td>' +
-                        '<td>' + importCell(c) + '</td>' +
+                        '<td>' + statusCell(c) + '</td>' +
                     '</tr>';
                 }).join('');
             }
 
-            /* ---------- Import to feriiz.id ----------
-               Meeting 15-12-2026: "button untuk import ke feriiz.id". The closing goes there at once, no
-               file to download and upload again; a question first, then the row says when it went and by
-               whom, so a closing is not sent twice. The sending itself is the backend's:
+            /* ---------- Import to Report ----------
+               Meeting 15-12-2026: "button untuk import ke feriiz.id"; it imports to the Report (Baldy,
+               21-12-2026: "fungsi nya itu buat import ke report… di histori bakal ada histori dari
+               import atau dari closing"). The employees' log in and log out written at closing replace
+               that day's in the Report, as one version of its History, "From Closing"; the old
+               ones stay there. A warning first, then the row says when it went and by whom, so a
+               closing is not imported twice. Others are not in the project, so not in its Report.
+               A closing comes from the foreman's machine at the project site; the admin checks it
+               with View Details, then imports it (Baldy, 21-12-2026). So the button is in there, under
+               the last name of the list, and nowhere else: who imports has been past everyone
+               (Baldy, 22-12-2026: "dia harus di paling bawah list jadi user harus scroll paling bawah
+               dulu… agar dia itu bener bener makesure dari view detail nya").
                  POST /projects/{code}/closings/{id}/import  -> { importedAt, importedBy } */
             var IMPORT_KEY = 'feriiz_closing_imports_v1';
+            var REPORT_KEY = 'feriiz_report_imports_v1';   // the Report's versions (assets/js/report.js)
+            var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+            // "Friday, 13 Nov 2026": the Report day a closing goes to, the day it was closed.
+            function dayOf(c) {
+                var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(c.closedAt);
+                var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+                return DAYS[d.getDay()] + ', ' + m[3] + ' ' + MONTHS[d.getMonth()] + ' ' + m[1];
+            }
+
+            // Who of a closing has a log in or log out to bring.
+            function withLogs(c) { return c.employees.filter(function (p) { return p.clockIn || p.clockOut; }); }
+
+            function secs(t) { return t ? String(t).slice(0, 5) + ':00' : ''; }
+
+            // The closing as a version of the Report's History.
+            function toReport(c) {
+                var all = {};
+                try { all = JSON.parse(localStorage.getItem(REPORT_KEY) || '{}') || {}; } catch (e) { all = {}; }
+                var p = all[c.projectCode] || (all[c.projectCode] = { rates: {}, batches: [] });
+                if (!p.batches) p.batches = [];
+                var user = {};
+                try { user = JSON.parse(localStorage.getItem('feriiz_user') || '{}') || {}; } catch (e) { /* no session */ }
+                var version = { id: 'CLS-' + Date.now().toString(36).toUpperCase(), kind: 'closing', closing: 'Closing ' + fmtClosedAt(c.closedAt),
+                                at: new Date().toISOString(), by: user.name || 'Baldyas Satrio', role: user.role || 'Admin', cells: {} };
+                var date = c.closedAt.slice(0, 10);
+                withLogs(c).forEach(function (person) {
+                    version.cells[person.code + '|' + date] = { inTime: secs(person.clockIn), outTime: secs(person.clockOut) };
+                });
+                if (Object.keys(version.cells).length) p.batches.push(version);
+                localStorage.setItem(REPORT_KEY, JSON.stringify(all));
+                window.FeriizActivityLog.imported(c.projectCode, Object.keys(version.cells), 'From Closing');
+            }
             var sending = {};          // closings on their way
             var failed = {};           // closings that did not arrive
 
@@ -135,18 +178,28 @@
 
             function importKey(c) { return c.projectCode + '|' + c.id; }
 
-            function importCell(c) {
+            // When it went and by whom, in its row and at the end of its details.
+            function doneHTML(c, done) {
+                return '<div class="closing-imported"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><div>Imported' +
+                    '<small>' + fmtClosedAt(done.at) + ', ' + esc(done.by) + '</small>' +
+                    '<a href="project_report.html?project=' + encodeURIComponent(c.projectCode) + '">View in Report</a></div></div>';
+            }
+
+            function statusCell(c) {
                 var done = readImports()[importKey(c)];
-                if (done) {
-                    return '<div class="closing-imported"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><div>Imported' +
-                        '<small>' + fmtClosedAt(done.at) + ', ' + esc(done.by) + '</small></div></div>';
-                }
-                if (sending[c.id]) {
-                    return '<button class="btn btn-primary" type="button" disabled><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Importing...</button>';
-                }
-                return '<button class="btn btn-primary" type="button" data-import="' + esc(c.id) + '">' + (failed[c.id]
-                    ? '<i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Try Again</button><small class="closing-failed">Import failed</small>'
-                    : '<i class="fa-solid fa-file-import" aria-hidden="true"></i> Import to feriiz.id</button>');
+                if (done) return doneHTML(c, done);
+                if (sending[c.id]) return '<span class="closing-state"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Importing...</span>';
+                return failed[c.id] ? '<span class="closing-state is-failed">Import failed</span>' : '<span class="closing-state">Not imported</span>';
+            }
+
+            // The end of the list: on every closing, also one with only others (Baldy, 21-12-2026: "dia bakal selalu ada").
+            function endHTML(c) {
+                var done = readImports()[importKey(c)];
+                if (done) return doneHTML(c, done);
+                return '<button class="btn btn-primary" type="button" id="closingImportAsk"' + (sending[c.id] ? ' disabled' : '') + '>' +
+                    (sending[c.id] ? '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Importing...'
+                        : failed[c.id] ? '<i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Try Again'
+                        : '<i class="fa-solid fa-file-import" aria-hidden="true"></i> Import to Report') + '</button>';
             }
 
             function closingOf(id) { return state.all.filter(function (x) { return x.id === id; })[0]; }
@@ -169,96 +222,122 @@
                     if (navigator.onLine) {
                         var all = readImports();
                         all[importKey(c)] = { at: localStamp(new Date()), by: accountName() };
-                        try { localStorage.setItem(IMPORT_KEY, JSON.stringify(all)); kept = true; } catch (e) { /* said below */ }
+                        try {
+                            toReport(c);
+                            localStorage.setItem(IMPORT_KEY, JSON.stringify(all));
+                            kept = true;
+                        } catch (e) { /* said below */ }
                     }
                     delete sending[c.id];
                     if (!kept) failed[c.id] = true;
                     render();
                     if (!window.FeriizNotify) return;
-                    if (kept) FeriizNotify.success('The closing of ' + fmtClosedAt(c.closedAt) + ' is in feriiz.id.', 'Imported');
-                    else FeriizNotify.error('The closing was not sent. Check the internet connection, then press Try Again.', 'Import failed');
+                    if (kept) FeriizNotify.success(c.employees.length
+                        ? c.employees.length + (c.employees.length === 1 ? ' employee' : ' employees') + ' on ' + dayOf(c) + ' are in the Report.'
+                        : 'No employee of this project in it: the Report stays as it was.', 'Imported');
+                    else FeriizNotify.error('The closing was not sent. Check the internet connection, then import it again in View Details.', 'Import failed');
                 }, 1200);
             }
 
-            var importModal = null;
-            var asked = null;
+            /* ---------- View Details: the list, then the warning ---------- */
+            var opened = null;         // the closing in the popup
+            var listAt = 0;            // how far its list was scrolled when the warning came
+            var askedAt = 0;
 
-            function askImport(c) {
-                if (!importModal) {
-                    importModal = document.createElement('div');
-                    importModal.className = 'modal fade';
-                    importModal.id = 'closingImportModal';
-                    importModal.tabIndex = -1;
-                    importModal.setAttribute('aria-labelledby', 'closingImportTitle');
-                    importModal.setAttribute('aria-hidden', 'true');
-                    importModal.innerHTML =
-                        '<div class="modal-dialog modal-dialog-centered">' +
-                            '<div class="modal-content">' +
-                                '<div class="modal-header">' +
-                                    '<h2 class="modal-title" id="closingImportTitle">Import to feriiz.id?</h2>' +
-                                    '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>' +
-                                '</div>' +
-                                '<div class="modal-body"><dl class="closing-import-facts" id="closingImportFacts"></dl></div>' +
-                                '<div class="modal-footer">' +
-                                    '<button type="button" class="btn btn-outline" data-bs-dismiss="modal">Cancel</button>' +
-                                    '<button type="button" class="btn btn-primary" id="closingImportGo">Import</button>' +
-                                '</div>' +
-                            '</div>' +
-                        '</div>';
-                    document.body.appendChild(importModal);
-                    importModal.querySelector('#closingImportGo').addEventListener('click', function () {
-                        window.bootstrap.Modal.getInstance(importModal).hide();
-                        if (asked) sendClosing(asked);
-                        asked = null;
-                    });
-                }
-                asked = c;
-                importModal.querySelector('#closingImportFacts').innerHTML = [['Project', state.project.name], ['Closed at', fmtClosedAt(c.closedAt)],
-                    ['Employees', c.employees.length], ['Others', c.others.length]].map(function (f) {
-                        return '<div><dt>' + f[0] + '</dt><dd>' + esc(f[1]) + '</dd></div>';
-                    }).join('');
-                window.bootstrap.Modal.getOrCreateInstance(importModal).show();
-            }
+            function part(name) { return modal.querySelector('#closingDetails' + name); }
 
             function buildModal() {
-                var el = document.createElement('div');
-                el.className = 'modal fade';
-                el.id = 'closingDetailsModal';
-                el.tabIndex = -1;
-                el.setAttribute('aria-labelledby', 'closingDetailsTitle');
-                el.setAttribute('aria-hidden', 'true');
-                el.innerHTML =
+                modal = document.createElement('div');
+                modal.className = 'modal fade';
+                modal.id = 'closingDetailsModal';
+                modal.tabIndex = -1;
+                modal.setAttribute('aria-labelledby', 'closingDetailsTitle');
+                modal.setAttribute('aria-hidden', 'true');
+                modal.innerHTML =
                     '<div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">' +
                         '<div class="modal-content">' +
                             '<div class="modal-header">' +
                                 '<div>' +
-                                    '<h2 class="modal-title" id="closingDetailsTitle">Employee Details</h2>' +
+                                    '<h2 class="modal-title" id="closingDetailsTitle"></h2>' +
                                     '<p class="closing-context" id="closingDetailsContext"></p>' +
                                 '</div>' +
                                 '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>' +
                             '</div>' +
-                            '<div class="modal-body">' +
-                                '<div class="table-container">' +
-                                    '<table class="data-table">' +
-                                        '<thead><tr><th>Name</th><th>Occupation</th><th>Status</th><th>Clock In</th><th>Clock Out</th></tr></thead>' +
-                                        '<tbody id="closingDetailsRows"></tbody>' +
-                                    '</table>' +
+                            '<div class="modal-body" id="closingDetailsBody">' +
+                                '<div id="closingDetailsList">' +
+                                    '<div class="table-container">' +
+                                        '<table class="data-table">' +
+                                            '<thead><tr><th>Name</th><th>Occupation</th><th>Status</th><th>Clock In</th><th>Clock Out</th></tr></thead>' +
+                                            '<tbody id="closingDetailsRows"></tbody>' +
+                                        '</table>' +
+                                    '</div>' +
+                                    '<div class="closing-end" id="closingDetailsEnd"></div>' +
                                 '</div>' +
+                                '<div id="closingDetailsAsk" hidden>' +
+                                    '<div class="apply-hours-warning closing-import-warning" role="status">' +
+                                        '<i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>' +
+                                        '<div><strong id="closingImportHeadline"></strong><span id="closingImportKept"></span></div>' +
+                                    '</div>' +
+                                    '<dl class="closing-import-facts" id="closingImportFacts"></dl>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="modal-footer" id="closingDetailsFoot" hidden>' +
+                                '<button type="button" class="btn btn-outline" id="closingImportBack">Cancel</button>' +
+                                '<button type="button" class="btn btn-primary" id="closingImportGo">Import</button>' +
                             '</div>' +
                         '</div>' +
                     '</div>';
-                document.body.appendChild(el);
-                return el;
+                document.body.appendChild(modal);
+                part('End').addEventListener('click', function (e) { if (e.target.closest('#closingImportAsk')) showAsk(true); });
+                modal.querySelector('#closingImportBack').addEventListener('click', function () { showAsk(false); });
+                modal.querySelector('#closingImportGo').addEventListener('click', function () {
+                    // The second click of a double click on Import to Report is not an answer to the warning.
+                    if (Date.now() - askedAt < 500) return;
+                    var c = opened;
+                    window.bootstrap.Modal.getInstance(modal).hide();
+                    sendClosing(c);
+                });
+                modal.addEventListener('hidden.bs.modal', function () { opened = null; });
+            }
+
+            // The warning takes the place of the list; Cancel goes back to where the list was.
+            function showAsk(on) {
+                if (on) {
+                    listAt = part('Body').scrollTop;
+                    askedAt = Date.now();
+                    fillAsk(opened);
+                }
+                modal.querySelector('.modal-dialog').classList.toggle('modal-lg', !on);
+                part('Title').textContent = on ? 'Import to Report?' : 'Employee Details';
+                part('Context').hidden = part('List').hidden = on;
+                part('Ask').hidden = part('Foot').hidden = !on;
+                part('Body').scrollTop = on ? 0 : listAt;
+                var next = modal.querySelector(on ? '#closingImportBack' : '#closingImportAsk');
+                if (next) next.focus({ preventScroll: true });
+            }
+
+            function fillAsk(c) {
+                var n = c.employees.length;
+                modal.querySelector('#closingImportHeadline').textContent = n
+                    ? 'The log in and log out of ' + n + (n === 1 ? ' employee' : ' employees') + ' replace theirs on ' + dayOf(c) + '.'
+                    : 'No employee of this project in this closing.';
+                modal.querySelector('#closingImportKept').textContent = n ? 'The old ones stay in the Report\u2019s History.' : 'The Report stays as it was.';
+                modal.querySelector('#closingImportFacts').innerHTML = [['Project', state.project.name], ['Closed at', fmtClosedAt(c.closedAt)],
+                    ['Report day', dayOf(c)], ['Employees', n], ['Others (not in the Report)', c.others.length]].map(function (f) {
+                        return '<div><dt>' + f[0] + '</dt><dd>' + esc(f[1]) + '</dd></div>';
+                    }).join('');
             }
 
             function dash(v) { return v ? esc(v) : '\u2014'; }
 
             // Same table as dev.feriiz.com: the "others" first, then the employees.
             function openDetails(c) {
-                if (!modal) modal = buildModal();
-                modal.querySelector('#closingDetailsContext').textContent = fmtClosedAt(c.closedAt);
+                if (!modal) buildModal();
+                opened = c;
+                listAt = 0;
+                part('Context').textContent = fmtClosedAt(c.closedAt);
                 var people = c.others.concat(c.employees);
-                modal.querySelector('#closingDetailsRows').innerHTML = people.length ? people.map(function (p) {
+                part('Rows').innerHTML = people.length ? people.map(function (p) {
                     return '<tr>' +
                         '<td>' + esc(p.name) + '</td>' +
                         '<td>' + esc(p.occupation || 'No Occupation') + '</td>' +
@@ -267,6 +346,8 @@
                         '<td>' + dash(p.clockOut) + '</td>' +
                     '</tr>';
                 }).join('') : '<tr><td colspan="5" class="closing-empty">No one in this closing.</td></tr>';
+                part('End').innerHTML = endHTML(c);
+                showAsk(false);
                 window.bootstrap.Modal.getOrCreateInstance(modal).show();
             }
 
@@ -308,12 +389,6 @@
                     render();
                 });
                 document.getElementById('closingTableBody').addEventListener('click', function (e) {
-                    var send = e.target.closest('[data-import]');
-                    if (send) {
-                        var picked = closingOf(send.getAttribute('data-import'));
-                        if (picked) askImport(picked);
-                        return;
-                    }
                     var btn = e.target.closest('[data-closing]');
                     if (!btn) return;
                     var c = closingOf(btn.getAttribute('data-closing'));

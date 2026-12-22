@@ -6950,7 +6950,7 @@ body[data-page="print-preview"] #ppSheet {
 }
 
 .dash-chart-group {
-    flex: 1 0 var(--project-w, 96px);
+    flex: 1 0 var(--project-w, 160px);
     max-width: 200px;
 }
 
@@ -6984,13 +6984,14 @@ body[data-page="print-preview"] #ppSheet {
     overflow-x: clip;   /* the yellow's empty room beside a last blue in the middle must not make the chart scroll */
 }
 
-/* The machine's candle and the closing's beside it. */
+/* The machine's candle and the closing's beside it, 48px each on every screen: what does not fit scrolls, no
+   candle gets thinner for it (Baldy, 22-12-2026: "jangan di paksa sempit"). */
 .dash-candle-pair {
     --gap: 4px;
     display: flex;
     flex: none;
     gap: var(--gap);
-    width: calc(2 * clamp(34px, 32%, 48px) + var(--gap));
+    width: calc(2 * 48px + var(--gap));
     height: 100%;
 }
 

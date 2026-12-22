@@ -7,11 +7,11 @@
     <title>Feriiz - Dashboard</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.209">
-    <link rel="stylesheet" href="assets/css/style.css?v=3.7.209">
+    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.210">
+    <link rel="stylesheet" href="assets/css/style.css?v=3.7.210">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" defer></script>
-    <script src="assets/js/data.js?v=3.7.209" defer></script>
-    <script src="assets/js/app.js?v=3.7.209" defer></script>
+    <script src="assets/js/data.js?v=3.7.210" defer></script>
+    <script src="assets/js/app.js?v=3.7.210" defer></script>
 </head>
 
 <body data-page="dashboard">
@@ -169,7 +169,7 @@
             </div>
         </section>
 
-        <div class="feriiz-u-032">version : 3.7.209</div>
+        <div class="feriiz-u-032">version : 3.7.210</div>
     </main>
 
     <script>
@@ -187,7 +187,8 @@
         // A project is only Active or Inactive (Baldy, 30-10-2026).
         var STATUS_CLASS = { 'active': 'status-pill--active', 'inactive': 'status-pill--inactive' };
         var MAX_DAYS = 31;            // the most days drawn one by one; a longer period is one average day per project
-        var PROJECT_WIDTH = 96;       // the least room for a project's candle and name, in px
+        var PROJECT_WIDTH = 160;      // the least room for a project's two candles and its name, in px
+        var PROJECT_WIDTH_PHONE = 128;
         // A colour for every occupation, by its place in the master list: the same in every project and on every day.
         // No red and no yellow, in Feriiz those are a missing log and a changed one. After 25 they start again.
         var COLORS = ['#D59ED8', '#A44B79', '#1C7D86', '#82CB9B', '#4751A2', '#99683F', '#0E5E8A', '#BA654F', '#2EAFCE',
@@ -621,9 +622,10 @@
         function fitProjects() {
             var row = $('dashChartProjects');
             var width = $('dashChartScroll').clientWidth;
-            var fits = row.classList.contains('is-days') || row.children.length * PROJECT_WIDTH <= width;
+            var least = width < 560 ? PROJECT_WIDTH_PHONE : PROJECT_WIDTH;
+            var fits = row.classList.contains('is-days') || row.children.length * least <= width;
             if (fits) row.style.removeProperty('--project-w');
-            else row.style.setProperty('--project-w', width / (Math.floor(width / PROJECT_WIDTH - 0.5) + 0.5) + 'px');
+            else row.style.setProperty('--project-w', width / (Math.floor(width / least - 0.5) + 0.5) + 'px');
         }
 
         // The chart fades out on the side that has more projects and says which ones are in view.
@@ -654,7 +656,8 @@
         function hintScroll() {
             var box = $('dashChartScroll'), wheel = $('dashChartWheel');
             var far = Math.min(lessMotion() ? 100 : 200, box.clientWidth * 0.45, box.scrollWidth - box.clientWidth);
-            if (state.hinted || far < 2) return;
+            // Not with a project chosen: its candle stays in view.
+            if (state.hinted || state.project || far < 2) return;
             state.hinted = true;
             var WAIT = 900, OUT = 1000, HOLD = 450, BACK = 900;
             var began = 0, over = false;
@@ -787,6 +790,7 @@
             window.addEventListener('resize', function () {
                 hideTip();
                 fitProjects();
+                $('dashChartScroll').scrollLeft = placeOfChosen();
                 updateEdges();
                 settle();
             });
@@ -854,16 +858,18 @@
             drawJoint();
         }
 
-        // To its place, and the chart to the chosen candle when that is out of view.
+        // How far the chart is to be scrolled: as it is, or to the chosen candle when that is out of view or cut off.
+        function placeOfChosen() {
+            var box = $('dashChartScroll'), at = box.scrollLeft, group = state.project && $('dashChartProjects').querySelector('.is-pick');
+            if (!group) return at;
+            var g = [group.offsetLeft, group.offsetLeft + group.offsetWidth], edge = 40;
+            if (g[0] >= at + edge && g[1] <= at + box.clientWidth - edge) return at;
+            return Math.max(0, Math.min(box.scrollWidth - box.clientWidth, (g[0] + g[1] - box.clientWidth) / 2));
+        }
+
+        // To its place, and the chart to the chosen candle.
         function joinSteps() {
-            var from = state.joint, box = $('dashChartScroll'), group = state.project && $('dashChartProjects').querySelector('.is-pick');
-            var start = box.scrollLeft, goal = start, steps = [];
-            if (group) {
-                var g = [group.offsetLeft, group.offsetLeft + group.offsetWidth], edge = 40;
-                if (g[0] < start + edge || g[1] > start + box.clientWidth - edge) {
-                    goal = Math.max(0, Math.min(box.scrollWidth - box.clientWidth, (g[0] + g[1] - box.clientWidth) / 2));
-                }
-            }
+            var from = state.joint, box = $('dashChartScroll'), start = box.scrollLeft, goal = placeOfChosen(), steps = [];
             bringing = Math.abs(goal - start) > 1;
             if (bringing) steps.push(function (x) { if (bringing) box.scrollLeft = between(start, goal, curve(x)); });
             steps.push(function (x) {

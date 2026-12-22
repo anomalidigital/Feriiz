@@ -7,12 +7,12 @@
     <title>Feriiz - Closing</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.207">
-    <link rel="stylesheet" href="assets/css/style.css?v=3.7.207">
+    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.208">
+    <link rel="stylesheet" href="assets/css/style.css?v=3.7.208">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" defer></script>
-    <script src="assets/js/data.js?v=3.7.207" defer></script>
-    <script src="assets/js/app.js?v=3.7.207" defer></script>
-    <script src="assets/js/activity-log.js?v=3.7.207" defer></script>
+    <script src="assets/js/data.js?v=3.7.208" defer></script>
+    <script src="assets/js/app.js?v=3.7.208" defer></script>
+    <script src="assets/js/activity-log.js?v=3.7.208" defer></script>
 </head>
 
 <body data-page="project-closing">
@@ -76,7 +76,7 @@
             </table>
         </div>
 
-        <div class="feriiz-u-032">version : 3.7.207</div>
+        <div class="feriiz-u-032">version : 3.7.208</div>
     </main>
 
     <script>
@@ -127,8 +127,10 @@
                21-12-2026: "fungsi nya itu buat import ke report… di histori bakal ada histori dari
                import atau dari closing"). The employees' log in and log out written at closing replace
                that day's in the Report, as one version of its History, "From Closing"; the old
-               ones stay there. A warning first, then the row says when it went and by whom, so a
-               closing is not imported twice. Others are not in the project, so not in its Report.
+               ones stay there. A warning first, then the row says when it last went and by whom. Others are
+               not in the project, so not in its Report. A closing can be imported as often as needed
+               (Baldy, 22-12-2026: "bisa di import berkali kali ya"). Every time is a version of its own, with
+               the days it changes: a day that already has these logs from a closing gets no history.
                A closing comes from the foreman's machine at the project site; the admin checks it
                with View Details, then imports it (Baldy, 21-12-2026). So the button is in there, under
                the last name of the list, and nowhere else: who imports has been past everyone
@@ -163,7 +165,10 @@
                                 at: new Date().toISOString(), by: user.name || 'Baldyas Satrio', role: user.role || 'Admin', cells: {} };
                 var date = c.closedAt.slice(0, 10);
                 withLogs(c).forEach(function (person) {
-                    version.cells[person.code + '|' + date] = { inTime: secs(person.clockIn), outTime: secs(person.clockOut) };
+                    var key = person.code + '|' + date, inTime = secs(person.clockIn), outTime = secs(person.clockOut);
+                    var last = p.batches.filter(function (b) { return b.cells && b.cells[key]; }).pop();
+                    if (last && last.kind === 'closing' && last.cells[key].inTime === inTime && last.cells[key].outTime === outTime) return;
+                    version.cells[key] = { inTime: inTime, outTime: outTime };
                 });
                 if (Object.keys(version.cells).length) p.batches.push(version);
                 localStorage.setItem(REPORT_KEY, JSON.stringify(all));
@@ -178,7 +183,7 @@
 
             function importKey(c) { return c.projectCode + '|' + c.id; }
 
-            // When it went and by whom, in its row and at the end of its details.
+            // When it last went and by whom, in its row and at the end of its details.
             function doneHTML(c, done) {
                 return '<div class="closing-imported"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><div>Imported' +
                     '<small>' + fmtClosedAt(done.at) + ', ' + esc(done.by) + '</small>' +
@@ -187,19 +192,19 @@
 
             function statusCell(c) {
                 var done = readImports()[importKey(c)];
-                if (done) return doneHTML(c, done);
                 if (sending[c.id]) return '<span class="closing-state"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Importing...</span>';
-                return failed[c.id] ? '<span class="closing-state is-failed">Import failed</span>' : '<span class="closing-state">Not imported</span>';
+                return (failed[c.id] ? '<span class="closing-state is-failed">Import failed</span>' : '') +
+                    (done ? doneHTML(c, done) : failed[c.id] ? '' : '<span class="closing-state">Not imported</span>');
             }
 
-            // The end of the list: on every closing, also one with only others (Baldy, 21-12-2026: "dia bakal selalu ada").
+            // The end of the list: the button, on every closing, also one with only others or imported before
+            // (Baldy, 21-12-2026: "dia bakal selalu ada").
             function endHTML(c) {
                 var done = readImports()[importKey(c)];
-                if (done) return doneHTML(c, done);
-                return '<button class="btn btn-primary" type="button" id="closingImportAsk"' + (sending[c.id] ? ' disabled' : '') + '>' +
+                return (done ? doneHTML(c, done) : '') + '<button class="btn btn-primary" type="button" id="closingImportAsk"' + (sending[c.id] ? ' disabled' : '') + '>' +
                     (sending[c.id] ? '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Importing...'
                         : failed[c.id] ? '<i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Try Again'
-                        : '<i class="fa-solid fa-file-import" aria-hidden="true"></i> Import to Report') + '</button>';
+                        : '<i class="fa-solid fa-file-import" aria-hidden="true"></i> ' + (done ? 'Import Again' : 'Import to Report')) + '</button>';
             }
 
             function closingOf(id) { return state.all.filter(function (x) { return x.id === id; })[0]; }

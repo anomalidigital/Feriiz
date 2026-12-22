@@ -8424,6 +8424,10 @@ div.report-layout .report-search-input {
     margin-top: 20px;
 }
 
+.closing-end .closing-imported {
+    margin-bottom: 16px;
+}
+
 .closing-end .btn {
     justify-content: center;
     width: 100%;

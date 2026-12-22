@@ -6755,19 +6755,6 @@ body[data-page="print-preview"] #ppSheet {
     min-width: 0;
 }
 
-/* More than 31 days in the filter. */
-.dash-actions .filter-dropdown label.is-over {
-    color: var(--feriiz-danger);
-}
-
-.dash-filter-dates .input.is-over {
-    border-color: var(--feriiz-danger);
-}
-
-.dash-filter-dates [hidden] {
-    display: none;
-}
-
 /* The two panels as one shape: one line around both, and for one project a tint from its column into the panel
    below (22-12-2026), drawn by the page. Without the second panel, on a day off, the first has its own border. */
 .dash-joined {

@@ -916,6 +916,40 @@ function feriizLogout() {
     }, true);
 })();
 
+/* =============================================
+   PERIOD FILTER
+   The dates of a choice in Period, the same on every page that has it (the list is the live
+   Feriiz's, Baldy, 22-12-2026). Weeks run Sunday to Saturday; this week, month and year stop
+   at today. Null for Custom: the dates stay as typed. Select Period empties them.
+   ============================================= */
+window.FeriizPeriods = {
+    range: function (period, today, first) {
+        const p = today.split('-').map(Number);
+        const y = p[0], m = p[1] - 1, d = p[2];
+        const sunday = d - new Date(y, m, d).getDay();
+        const day = function (year, month, date) {
+            const at = new Date(year, month, date);
+            return at.getFullYear() + '-' + String(at.getMonth() + 1).padStart(2, '0') + '-' + String(at.getDate()).padStart(2, '0');
+        };
+        return {
+            '': ['', ''],
+            today: [today, today],
+            yesterday: [day(y, m, d - 1), day(y, m, d - 1)],
+            tomorrow: [day(y, m, d + 1), day(y, m, d + 1)],
+            this_week: [day(y, m, sunday), today],
+            this_month: [day(y, m, 1), today],
+            this_year: [day(y, 0, 1), today],
+            last_week: [day(y, m, sunday - 7), day(y, m, sunday - 1)],
+            last_month: [day(y, m - 1, 1), day(y, m, 0)],
+            last_year: [day(y - 1, 0, 1), day(y - 1, 11, 31)],
+            next_week: [day(y, m, sunday + 7), day(y, m, sunday + 13)],
+            next_month: [day(y, m + 1, 1), day(y, m + 2, 0)],
+            next_year: [day(y + 1, 0, 1), day(y + 1, 11, 31)],
+            all_time: [first || today, today]
+        }[period] || null;
+    }
+};
+
 /* === Employee attendance ===
    Projects > Activity > Attendance (?project=&employee=) and Employees > Attendance
    (?employee=, every project). Built from FERIIZ_DATA for that person; it used to be
@@ -1128,23 +1162,9 @@ function feriizLogout() {
         applyAttendanceSearch();
     }
 
-    // The Period presets count back from the held "today".
+    // The Period choices count from the held "today".
     function presetRange(value) {
-        const today = ctx.today;
-        const sunday = addDays(today, -fromISO(today).getDay());   // weeks run Sunday to Saturday
-        const monthStart = today.slice(0, 8) + '01';
-        if (value === 'today') return [today, today];
-        if (value === 'yesterday') return [addDays(today, -1), addDays(today, -1)];
-        if (value === 'this_week') return [sunday, today];
-        if (value === 'last_week') return [addDays(sunday, -7), addDays(sunday, -1)];
-        if (value === 'this_month') return [monthStart, today];
-        if (value === 'last_month') {
-            const end = addDays(monthStart, -1);
-            return [end.slice(0, 8) + '01', end];
-        }
-        if (value === 'this_year') return [today.slice(0, 5) + '01-01', today];
-        if (value === 'all_time') return [ctx.first || today, today];
-        return null;   // Custom: keep what was typed
+        return window.FeriizPeriods.range(value, ctx.today, ctx.first);
     }
 
     function applyAttendanceSearch() {
@@ -1193,6 +1213,7 @@ function feriizLogout() {
 
         if (applyButton && dateInputs.length >= 2) {
             applyButton.addEventListener('click', function () {
+                if (!dateInputs[0].value && !dateInputs[1].value) showDefault();
                 appliedAttendanceFilters.dateStart = dateInputs[0].value;
                 appliedAttendanceFilters.dateEnd = dateInputs[1].value;
                 renderAttendanceReport();

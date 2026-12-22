@@ -7,12 +7,12 @@
     <title>Feriiz - Activity Log</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.205">
-    <link rel="stylesheet" href="assets/css/style.css?v=3.7.205">
+    <link rel="stylesheet" href="assets/css/customize.css?v=3.7.206">
+    <link rel="stylesheet" href="assets/css/style.css?v=3.7.206">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" defer></script>
-    <script src="assets/js/data.js?v=3.7.205" defer></script>
-    <script src="assets/js/app.js?v=3.7.205" defer></script>
-    <script src="assets/js/activity-log.js?v=3.7.205" defer></script>
+    <script src="assets/js/data.js?v=3.7.206" defer></script>
+    <script src="assets/js/app.js?v=3.7.206" defer></script>
+    <script src="assets/js/activity-log.js?v=3.7.206" defer></script>
 </head>
 
 <body data-page="project-activity-log">
@@ -46,15 +46,21 @@
                         <div class="feriiz-u-016">Filter Activity Log</div>
                         <label for="logPeriod">Period</label>
                         <select class="input filter-period feriiz-u-017" id="logPeriod">
+                            <option value="">-- Select Period --</option>
+                            <option value="custom">Custom</option>
                             <option value="today">Today</option>
+                            <option value="yesterday">Yesterday</option>
+                            <option value="tomorrow">Tomorrow</option>
                             <option value="this_week">This Week</option>
                             <option value="this_month">This Month</option>
                             <option value="this_year">This Year</option>
-                            <option value="yesterday">Yesterday</option>
-                            <option value="last_week">Last Week</option>
-                            <option value="last_month">Last Month</option>
+                            <option value="last_week">Past Week</option>
+                            <option value="last_month">Past Month</option>
+                            <option value="last_year">Past Year</option>
+                            <option value="next_week">Next Week</option>
+                            <option value="next_month">Next Month</option>
+                            <option value="next_year">Next Year</option>
                             <option value="all_time" selected>All Time</option>
-                            <option value="custom">Custom</option>
                         </select>
                         <label for="logFrom">Date Range</label>
                         <div class="feriiz-u-095">
@@ -107,7 +113,7 @@
             </div>
         </div>
 
-        <div class="feriiz-u-032">version : 3.7.205</div>
+        <div class="feriiz-u-032">version : 3.7.206</div>
     </main>
 
     <script>
@@ -264,25 +270,9 @@
             }
 
             /* ---------- Filter: as on the live Feriiz, Period, Date Range and Type ---------- */
-            // The dates of a period, as in the Report: weeks from Sunday, nothing after the last day.
-            function periodDates(period) {
-                var d = new Date(state.today + 'T00:00'), y = d.getFullYear(), m = d.getMonth(), n = d.getDate(), week = n - d.getDay();
-                function day(year, month, date) { return dayISO(new Date(year, month, date)); }
-                return {
-                    today: [state.today, state.today],
-                    yesterday: [day(y, m, n - 1), day(y, m, n - 1)],
-                    this_week: [day(y, m, week), state.today],
-                    last_week: [day(y, m, week - 7), day(y, m, week - 1)],
-                    this_month: [day(y, m, 1), state.today],
-                    last_month: [day(y, m - 1, 1), day(y, m, 0)],
-                    this_year: [day(y, 0, 1), state.today],
-                    all_time: [state.first, state.today]
-                }[period];
-            }
-
             // All Time until chosen: the value from before a change is an older line, found by searching the name.
             function showPeriod(period) {
-                var dates = periodDates(period);
+                var dates = window.FeriizPeriods.range(period, state.today, state.first);
                 $('logPeriod').value = period;
                 if (!dates) return;   // Custom: the dates as typed
                 $('logFrom').value = dates[0];
@@ -290,6 +280,7 @@
             }
 
             function readFilter() {
+                if (!$('logFrom').value && !$('logTo').value) showPeriod('all_time');
                 var from = $('logFrom').value, to = $('logTo').value;
                 if (from && to && to < from) { $('logFrom').value = to; $('logTo').value = from; }
                 state.period = $('logPeriod').value;

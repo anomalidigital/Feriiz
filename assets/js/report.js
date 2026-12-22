@@ -2145,18 +2145,9 @@
         var di = document.querySelectorAll('.filter-date');
         if (!ps || di.length < 2) return;
         ps.addEventListener('change', function () {
-            var v = this.value, today = reportToday, s = '', e = '';
-            var monthStart = today.slice(0, 8) + '01';
-            if (v === 'today') { s = e = today; }
-            else if (v === 'yesterday') { s = e = addDays(today, -1); }
-            else if (v === 'this_week') { s = sundayOf(today); e = today; }
-            else if (v === 'last_week') { s = addDays(sundayOf(today), -7); e = addDays(s, 6); }
-            else if (v === 'this_month') { s = monthStart; e = today; }
-            else if (v === 'last_month') { e = addDays(monthStart, -1); s = e.slice(0, 8) + '01'; }
-            else if (v === 'this_year') { s = today.slice(0, 4) + '-01-01'; e = today; }
-            else if (v === 'all_time') { s = dataStart || ''; e = today; }
-            else return; // Custom: leave the dates as typed
-            di[0].value = s; di[1].value = e;
+            var range = window.FeriizPeriods.range(this.value, reportToday, dataStart);
+            if (!range) return; // Custom: leave the dates as typed
+            di[0].value = range[0]; di[1].value = range[1];
         });
         // Typing a date by hand turns the period into Custom (as in the old Feriiz).
         di.forEach(function (input) {
@@ -2177,11 +2168,12 @@
         var di = document.querySelectorAll('.filter-date');
         var s = di[0] ? di[0].value : '';
         var e = di[1] ? di[1].value : '';
-        if (!s && !e) return datesInRange();
+        if (!s && !e) { resetDateDraft(); return datesInRange(); }
         if (s && e && s > e) { var t = s; s = e; e = t; }
         var dates = datesInRange(s || e, e || s);
         if (dates.length === 0 && window.FeriizNotify) {
-            FeriizNotify.info('There is no attendance for these days yet. Only days up to today are shown.', 'Nothing to show yet');
+            if ((s || e) > reportToday) FeriizNotify.info('There is no attendance for these days yet. Only days up to today are shown.', 'Nothing to show yet');
+            else FeriizNotify.info('There is no attendance for these days.', 'Nothing to show');
         }
         return dates;
     }

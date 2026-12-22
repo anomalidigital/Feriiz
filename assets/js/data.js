@@ -200,7 +200,7 @@
 
     // The closings imported in this browser: { 'project|closing id': { at, by } } (project_closing.html).
     var CLOSING_IMPORTS_KEY = 'feriiz_closing_imports_v1';
-    var recordsOf = null;   // the attendance per 'project|date', made when a closing first asks for it
+    var demoDays = null;   // the attendance per date and per 'project|date', made when it is first asked for
 
     // The same text always gives the same number, from 0 to 1: a sample that is alike on every load.
     function chance(text) {
@@ -208,6 +208,26 @@
         for (var i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
         h = Math.imul(h ^ (h >>> 16), 73244475);
         return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    }
+
+    // The day whose attendance a date shows: its own, or for a date the demo has none of (it is 9 Oct - 14 Nov 2026) the
+    // same weekday from one of its weeks, another one every week. So the Dashboard shows any day up to today (Baldy,
+    // 22-12-2026: "yang bisa di pilih tanggal 22 kebawah"). With the API a date only has its own.
+    function demoDay(date) {
+        if (!demoDays) {
+            demoDays = { of: {}, sameWeekday: [[], [], [], [], [], [], []] };
+            API.attendance.forEach(function (rec) {
+                [rec.date, rec.projectCode + '|' + rec.date].forEach(function (key) {
+                    (demoDays.of[key] || (demoDays.of[key] = [])).push(rec);
+                });
+            });
+            Object.keys(demoDays.of).filter(function (key) { return key.length === 10; }).sort().forEach(function (day) {
+                demoDays.sameWeekday[new Date(day).getUTCDay()].push(day);
+            });
+        }
+        if (demoDays.of[date]) return date;
+        var at = new Date(date), days = demoDays.sameWeekday[at.getUTCDay()] || [];
+        return days.length ? days[Math.abs(Math.floor(at.getTime() / 604800000)) % days.length] : date;
     }
 
     var API = {
@@ -247,6 +267,11 @@
                 };
             });
         },
+        // Everyone's attendance on a day.
+        attendanceOn: function (date) {
+            var day = demoDay(date);
+            return demoDays.of[day] || [];
+        },
         // The workers in a project's imported closings of a day, by code; null when none is imported. The Dashboard's
         // yellow candle counts them (Baldy, 22-12-2026: "tambahin candle kuning nya deh buat simulasi"). On the days
         // of SAMPLE_CLOSINGS it is what was imported in Closing, so importing one there brings its candle. Any other
@@ -262,17 +287,10 @@
                 closings.forEach(function (c) { c.employees.forEach(function (p) { codes[p.code] = true; }); });
                 return closings.length ? Object.keys(codes) : null;
             }
-            if (!recordsOf) {
-                recordsOf = {};
-                this.attendance.forEach(function (rec) {
-                    var key = rec.projectCode + '|' + rec.date;
-                    (recordsOf[key] || (recordsOf[key] = [])).push(rec);
-                });
-            }
-            var missed = chance(projectCode + date) * 0.06;
-            var there = (recordsOf[projectCode + '|' + date] || []).filter(function (rec) {
+            var missed = chance(projectCode + date) * 0.06, day = demoDay(date);
+            var there = (demoDays.of[projectCode + '|' + day] || []).filter(function (rec) {
                 var seen = rec.status === 'present' && (rec.inTime || rec.outTime);
-                var luck = chance(rec.employeeCode + rec.date);
+                var luck = chance(rec.employeeCode + date);
                 return seen ? luck >= missed : rec.status === 'absent' && luck < 0.7;
             });
             return there.length ? there.map(function (rec) { return rec.employeeCode; }) : null;

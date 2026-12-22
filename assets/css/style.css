@@ -7269,8 +7269,9 @@ body[data-page="print-preview"] #ppSheet {
 }
 
 /* Most workers first, read from left to right, at most five beside each other. A name and its bar start on one line,
-   the numbers end on one line, however long the bar is (Baldy: "masih berantakan"). The bar has no ground: its
-   empty rest read as people who did not come (Baldy, 22-12-2026: "hilangkan aja bagian putihnya"). */
+   the number stands at the end of its bar, as on the candles above: at the right edge it was nearer to the next
+   occupation's name than to its own (Baldy, 22-12-2026: "aku agak linglung dia nomor nya yang kiri atas kanan").
+   The bar has no ground: its empty rest read as people who did not come ("hilangkan aja bagian putihnya"). */
 .dash-ranks {
     position: relative;
     display: grid;
@@ -7283,26 +7284,23 @@ body[data-page="print-preview"] #ppSheet {
 }
 
 .dash-ranks li {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: end;
-    gap: 6px 8px;
     font-size: 14px;
     line-height: 20px;
     color: var(--dash-text);
 }
 
 .dash-ranks b {
+    margin-left: 8px;
     font-size: 16px;
     font-weight: 600;
     color: var(--dash-ink);
 }
 
+/* The longest bar leaves room for its number. */
 .dash-rank-bar {
-    grid-column: 1 / -1;
-    height: 10px;
-    overflow: hidden;
-    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    padding-right: 48px;
 }
 
 .dash-panel.has-pick .dash-scope {
@@ -7311,14 +7309,18 @@ body[data-page="print-preview"] #ppSheet {
 
 /* One worker among many is still a dot. */
 .dash-rank-bar i {
-    display: block;
+    flex: none;
     min-width: 10px;
-    height: 100%;
+    height: 10px;
     border-radius: 5px;
 }
 
 .dash-rank-bar i.is-none {
     min-width: 0;
+}
+
+.dash-rank-bar i.is-none + b {
+    margin-left: 0;
 }
 
 /* An occupation the chosen project does not have, on its way out. */

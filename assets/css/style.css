@@ -7269,7 +7269,8 @@ body[data-page="print-preview"] #ppSheet {
 }
 
 /* Most workers first, read from left to right, at most five beside each other. A name and its bar start on one line,
-   the number and the bar's ground end on one line, however long the bar is (Baldy: "masih berantakan"). */
+   the numbers end on one line, however long the bar is (Baldy: "masih berantakan"). The bar has no ground: its
+   empty rest read as people who did not come (Baldy, 22-12-2026: "hilangkan aja bagian putihnya"). */
 .dash-ranks {
     position: relative;
     display: grid;
@@ -7302,12 +7303,6 @@ body[data-page="print-preview"] #ppSheet {
     height: 10px;
     overflow: hidden;
     border-radius: 5px;
-    background: var(--dash-track);
-    transition: background-color 0.5s ease;
-}
-
-.dash-panel.has-pick .dash-rank-bar {
-    background: #fff;
 }
 
 .dash-panel.has-pick .dash-scope {
